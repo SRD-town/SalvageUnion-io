@@ -12,10 +12,15 @@
  * reset. Importing `index.css` bare would instead make it compete with every
  * app rule on specificity, and flip whichever ones it out-specifies.
  *
+ * `su-kit` holds the srdtown/ui stylesheets the site wears (`prose.css`, for
+ * `st-prose`): below the reset, so the site's own rules always win and the
+ * kit's fill only what the site leaves unset.
+ *
  * `theme.css` is the token set (`:root` custom properties) plus a few
  * deliberately unlayered rules; see its header.
  */
-@layer su-reset, su-base;
+@layer su-kit, su-reset, su-base;
 @import './theme.css';
+@import 'srdtown/ui/prose.css' layer(su-kit);
 @import './reset.css' layer(su-reset);
 @import './index.css' layer(su-base);

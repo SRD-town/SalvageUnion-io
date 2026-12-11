@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { createElement } from 'react'
 import { fontSize, space } from '../../design/tokens'
 import { SlabSection } from '../containers/SlabSection'
 import { InlineMarkdown } from './InlineMarkdown'
@@ -11,6 +12,13 @@ type MarkdownSectionProps = {
 
 const SECTION = {
   display: 'flex',
+  // The kit's prose sheet gives way: the page's measure holds it, and the
+  // section's ink and face are its host's, as they were.
+  maxInlineSize: 'none',
+  color: 'inherit',
+  fontFamily: 'inherit',
+  fontWeight: 'inherit',
+  fontStyle: 'inherit',
   flexDirection: 'column',
   gap: space[12],
   fontSize: fontSize.lede,
@@ -27,7 +35,7 @@ const LIST = {
 
 /**
  * MarkdownSection — a `#` heading plus its blocks, rendered from a raw markdown
- * string. The heading is a solid `Slab`, the canonical section head on the
+ * string, the blocks in the kit's `st-prose`. The heading is a solid `Slab`, the canonical section head on the
  * about/back pages. Blocks are paragraphs and `- ` bullet lists;
  * `[label](href)` links are the only inline markdown interpreted.
  *
@@ -56,10 +64,15 @@ export function MarkdownSection({ markdown }: MarkdownSectionProps) {
     )
   )
 
-  if (!heading) return <section style={SECTION}>{body}</section>
+  // The blocks are srdtown/ui's long-form text, `st-prose`, worn through
+  // the kit's prose sheet (`styles/entry.css`'s `su-kit` layer) under this
+  // site's own rules. Its script is never loaded: it would adopt that sheet
+  // over the site's.
+  const prose = createElement('st-prose', { style: SECTION }, body)
+  if (!heading) return <section>{prose}</section>
   return (
     <SlabSection as="h2" title={heading} page bodyStyle={SECTION}>
-      {body}
+      {prose}
     </SlabSection>
   )
 }

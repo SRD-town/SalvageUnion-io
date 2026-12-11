@@ -30,8 +30,8 @@ prefixes, rust allowlist and entry; its messages say the fix.
   hands a class back with `revert-layer` (`styles/build/libHandback.css`).
 - Class-string exports (`buttonVariants`, `capsLabel`, `FOCUS_*`, …) are public
   API by their `.su-*` names. No speculative style object.
-- **The one entry**, `apps/web/src/styles/entry.css`: `@layer su-reset, su-base;`,
-  `theme.css` unlayered, `reset.css` and `index.css` into their layers; both
+- **The one entry**, `apps/web/src/styles/entry.css`: `@layer su-kit, su-reset, su-base;`,
+  `theme.css` unlayered, kit `prose.css`, `reset.css`, `index.css` in their layers; both
   render modes import it and keep their own stylesheets unlayered.
 - `el.focus()` does not trigger `:focus-visible` (a real key press does); read
   layer order from the `@layer` declaration, not block position.

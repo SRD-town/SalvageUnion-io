@@ -13,6 +13,7 @@
  * (`retiredSitePage`, `lib/redirects.ts`), as does the 404 hero's
  * no-JavaScript form, and the island mounts at once for it (`mountNow.ts`).
  */
+import { StSearch } from 'srdtown/ui/search'
 import type { CSSProperties } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getEntitySlug, suggestSearchQuery } from 'salvageunion-reference'
@@ -33,6 +34,8 @@ import { islandsCopy } from '../../messages/components-islands'
 import { clientSwap } from '../../runtime/clientSwap'
 import { InlineRef } from '../atoms/InlineRef'
 import { POPUP_SURFACE } from '../atoms/popupSurface'
+import { defineSearchBox } from '../compositions/defineSearchBox'
+import { SearchBox } from '../compositions/SearchBox'
 import { SearchListbox } from '../compositions/SearchListbox'
 import { SEARCHING } from '../containers/loadingCopy'
 import { HeroSearchForm } from '../HeroSearch'
@@ -40,6 +43,9 @@ import type { SearchComboboxResult } from '../index'
 import { SearchField, useModKeyHint, useSearchCombobox } from '../index'
 import { DocumentLinks } from './DocumentLinks'
 import { IslandErrorBoundary } from './IslandErrorBoundary'
+
+// The search's element, defined before its field can be focused (`SearchBox`).
+defineSearchBox(StSearch)
 
 type SearchIslandProps = {
   /** Injectable navigation function — defaults to window.location.assign.
@@ -83,7 +89,8 @@ const LISTBOX_BAR = {
   width: '34rem',
 } satisfies CSSProperties
 
-const RELATIVE = { position: 'relative' } satisfies CSSProperties
+/** The bar's box: the list hangs from it. */
+const RELATIVE = { display: 'block', position: 'relative' } satisfies CSSProperties
 
 /** An empty result's next step, under its line. */
 const NEXT = { margin: 0 } satisfies CSSProperties
@@ -142,7 +149,7 @@ export function SearchIsland({ navigate, variant = 'bar' }: SearchIslandProps = 
   // The results page's bar holds its query shut until the field is reached (RR6-02).
   const [quiet, setQuiet] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
+  const containerRef = useRef<HTMLElement | null>(null)
 
   const doNavigate = useCallback(
     (url: string) => {
@@ -159,12 +166,11 @@ export function SearchIsland({ navigate, variant = 'bar' }: SearchIslandProps = 
     query,
     results,
     hasSearched,
-    selectedIndex,
     handleInput,
-    handleKeyDown,
+    pick,
+    submitQuery,
     listboxId,
     optionId,
-    inputProps,
     announcement,
     clear,
   } = useSearchCombobox({
@@ -217,16 +223,19 @@ export function SearchIsland({ navigate, variant = 'bar' }: SearchIslandProps = 
     (e: React.KeyboardEvent) => {
       // Escape ends the lookup: the list closes and the field empties, so the
       // next one starts clean, and the focus stays in it to type it (RR7-08).
-      if (e.key === 'Escape' && (isOpen || query)) {
-        clear()
-        return
-      }
-      if (!isOpen) return
-      // Arrows move the highlight; Enter opens it, or the page of every result.
-      handleKeyDown(e)
+      if (e.key === 'Escape' && (isOpen || query)) clear()
     },
-    [isOpen, query, clear, handleKeyDown]
+    [isOpen, query, clear]
   )
+
+  // The arrows move the highlight over the open list (`SearchBox`); Enter
+  // opens it, or, with none, the page of every result. With the list shut,
+  // Enter is the field's own (the hero's form submits).
+  const onSubmitQuery = useCallback(() => {
+    if (!isOpen) return false
+    submitQuery()
+    return true
+  }, [isOpen, submitQuery])
 
   // The hero, and the bar on the Reference page, open on the address's query
   // (`/reference/?q=mule`), once, as if typed.
@@ -308,12 +317,8 @@ export function SearchIsland({ navigate, variant = 'bar' }: SearchIslandProps = 
       className={hero ? undefined : 'su-union-bar__search-input'}
       containerClassName={hero ? 'su-hero-search__field' : undefined}
       glyph={hero ? 'full' : undefined}
-      {...inputProps}
+      // The combobox's role and wiring are the kit's (`SearchBox`).
       aria-label={islandsCopy('searchTheReference')}
-      role="combobox"
-      aria-expanded={isOpen}
-      // Only while the list is there to point at.
-      aria-controls={isOpen ? listboxId : undefined}
     />
   )
 
@@ -327,7 +332,6 @@ export function SearchIsland({ navigate, variant = 'bar' }: SearchIslandProps = 
         size="mini"
         ready={ready || (early && !pending)}
         results={results}
-        selectedIndex={selectedIndex}
         optionId={optionId}
         modelOf={(result) => models.get(result.id)}
         target={{ href: resultUrl }}
@@ -372,11 +376,17 @@ export function SearchIsland({ navigate, variant = 'bar' }: SearchIslandProps = 
     return (
       <IslandErrorBoundary>
         <HeroSearchForm onSubmit={onSubmit}>
-          <div className="su-hero-search__box" ref={containerRef} onClickCapture={markFollowed}>
+          <SearchBox
+            ref={containerRef}
+            className="su-hero-search__box"
+            onPick={pick}
+            onSubmitQuery={onSubmitQuery}
+            onClickCapture={markFollowed}
+          >
             {live}
             {field}
             {listbox}
-          </div>
+          </SearchBox>
         </HeroSearchForm>
       </IslandErrorBoundary>
     )
@@ -384,11 +394,17 @@ export function SearchIsland({ navigate, variant = 'bar' }: SearchIslandProps = 
 
   return (
     <IslandErrorBoundary>
-      <div style={RELATIVE} ref={containerRef} onClickCapture={markFollowed}>
+      <SearchBox
+        ref={containerRef}
+        style={RELATIVE}
+        onPick={pick}
+        onSubmitQuery={onSubmitQuery}
+        onClickCapture={markFollowed}
+      >
         {live}
         {field}
         {listbox}
-      </div>
+      </SearchBox>
     </IslandErrorBoundary>
   )
 }

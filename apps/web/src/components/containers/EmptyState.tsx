@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { borderWidth, color, font, fontSize, radius, space } from '../../design/tokens'
 import { Badge } from '../atoms/Badge'
+import { State } from './State'
 
 type StampEmptyStateProps = {
   /** Default 'stamp' — the dashed, stamp-headlined empty slot. */
@@ -116,6 +117,8 @@ const BODY_INHERIT = { ...BODY, color: 'currentcolor' } satisfies CSSProperties
  * - 'inline', in a list that is already framed: the quiet message alone, one
  *   unframed line.
  *
+ * 'stamp' and 'quiet' are the kit's `st-state` (`State`), in this look.
+ *
  * A search that matched nothing says `NO_RESULTS` (`compositions/searchCopy`).
  */
 export function EmptyState({
@@ -136,7 +139,7 @@ export function EmptyState({
   }
   const quiet = variant === 'quiet'
   return (
-    <div className={className} style={quiet ? QUIET : STAMP}>
+    <State kind="empty" className={className} style={quiet ? QUIET : STAMP} actions={action}>
       {quiet ? (
         icon && (
           <span aria-hidden="true" style={GLYPH}>
@@ -149,7 +152,6 @@ export function EmptyState({
         </Badge>
       )}
       {body && <p style={bodyInk === 'inherit' ? BODY_INHERIT : BODY}>{body}</p>}
-      {action}
-    </div>
+    </State>
   )
 }

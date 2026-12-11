@@ -237,6 +237,25 @@ describe('SearchIsland', () => {
     expect(navigate).toHaveBeenCalledWith('/search/?q=chassis')
   })
 
+  test('arrowing back up to the field, Enter opens the page of every result again', async () => {
+    const navigate = mock(() => {})
+    render(<SearchIsland navigate={navigate} />)
+    const input = screen.getByRole('combobox')
+
+    await typeAndSettle(input, 'chassis')
+    await act(async () => {
+      fireEvent.keyDown(input, { key: 'ArrowDown' })
+    })
+    await act(async () => {
+      fireEvent.keyDown(input, { key: 'ArrowUp' })
+    })
+    expect(input.hasAttribute('aria-activedescendant')).toBe(false)
+    await act(async () => {
+      fireEvent.keyDown(input, { key: 'Enter' })
+    })
+    expect(navigate).toHaveBeenCalledWith('/search/?q=chassis')
+  })
+
   test('Enter with arrow selection navigates to the selected result', async () => {
     const navigate = mock(() => {})
     render(<SearchIsland navigate={navigate} />)

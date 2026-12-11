@@ -27,6 +27,7 @@
  * are built only once `useGameData()` is `ready` — never at module scope.
  */
 
+import { StSearch } from 'srdtown/ui/search'
 import type { CSSProperties, ReactNode } from 'react'
 import { useMemo, useState } from 'react'
 import type { RefEntity, RefEnumSchemaName } from 'salvageunion-reference'
@@ -36,9 +37,11 @@ import {
   ChipButton,
   CloseButton,
   ContentsChapter,
+  defineSearchBox,
   EntitySearcher,
   Pending,
   ReferenceEntityCard,
+  SearchBox,
   SearchField,
   SearchListbox,
   Stack,
@@ -55,6 +58,9 @@ import { mediatorCopy } from '../../messages/play-mediator'
 
 const HIDE_CHOICES = { choices: true } as const
 const NOTHING_SELECTED: string[] = []
+
+// The search's element, defined before its field can be focused (`SearchBox`).
+defineSearchBox(StSearch)
 
 /**
  * The chapters as the home page sets them: columns of at least 15rem, filled
@@ -105,13 +111,12 @@ function SrdHome({
     query,
     results,
     hasSearched,
-    selectedIndex,
     handleInput,
-    handleKeyDown,
+    pick,
+    submitQuery,
     submit,
     listboxId,
     optionId,
-    inputProps,
     announcement,
   } = useSearchCombobox({
     ready,
@@ -132,7 +137,13 @@ function SrdHome({
 
   return (
     <Stack gap={12}>
-      <div>
+      <SearchBox
+        onPick={pick}
+        onSubmitQuery={() => {
+          submitQuery()
+          return true
+        }}
+      >
         <SearchField
           type="text"
           name="srd-explorer-search"
@@ -140,11 +151,8 @@ function SrdHome({
           autoComplete="off"
           value={query}
           onChange={(e) => handleInput(e.target.value)}
-          onKeyDown={handleKeyDown}
-          {...inputProps}
+          // The combobox's role, wiring and keys are the kit's (`SearchBox`).
           aria-label={mediatorCopy('searchTheReference')}
-          aria-expanded={open}
-          aria-controls={open ? listboxId : undefined}
         />
         <div className="su-sr-only" aria-live="polite">
           {announcement}
@@ -158,14 +166,13 @@ function SrdHome({
             size="compact"
             ready={ready}
             results={results}
-            selectedIndex={selectedIndex}
             optionId={optionId}
             modelOf={(r) => (r.kind === 'entity' ? toEntityModel(r.entity) : undefined)}
             target={{ open: submit }}
             style={LISTBOX}
           />
         )}
-      </div>
+      </SearchBox>
 
       {ready ? (
         <div style={CHAPTERS}>

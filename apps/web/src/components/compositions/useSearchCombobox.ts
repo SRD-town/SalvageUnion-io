@@ -4,9 +4,10 @@
  * reference pages and the app) and Play's SRD Explorer.
  *
  * It owns the 150 ms debounce, category+entity result blending (3 schema
- * slots inside a 10-row budget), ArrowUp/Down/Enter selection and the
- * combobox ARIA id wiring; the callers own their shells, row rendering, and
- * what "open a result" means (onSubmit).
+ * slots inside a 10-row budget) and what Enter opens (`pick`, `submitQuery`);
+ * the keys and the combobox ARIA are the kit's (`SearchBox`, srdtown/ui's
+ * `st-search`), and the callers own their shells, row rendering, and what
+ * "open a result" means (onSubmit).
  *
  * Deliberately headless and router/persistence-agnostic: results are
  * normalized ({kind, id, title, group, schemaId, entity?}) and every
@@ -192,7 +193,6 @@ export function useSearchCombobox({
   const [query, setQuery] = useState('')
   const [rawResults, setRawResults] = useState<SearchComboboxResult[]>([])
   const [hasSearched, setHasSearched] = useState(false)
-  const [selectedIndex, setSelectedIndex] = useState(-1)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const idPrefix = useId()
@@ -211,7 +211,6 @@ export function useSearchCombobox({
       if (!searchQuery.trim()) {
         setRawResults([])
         setHasSearched(false)
-        setSelectedIndex(-1)
         return
       }
       const schemaResults = matchSchemas(searchQuery, schemaSlots)
@@ -222,7 +221,6 @@ export function useSearchCombobox({
       const more = total > hits.length ? [allResults(searchQuery.trim(), total)] : []
       setRawResults([...schemaResults, ...hits.map(toEntityResult), ...more])
       setHasSearched(true)
-      setSelectedIndex(-1)
     },
     [ready, limit, schemaSlots, countAll, searchFn]
   )
@@ -264,28 +262,28 @@ export function useSearchCombobox({
     [onSubmit, onSubmitQuery]
   )
 
-  /** Arrow/Enter handling — callers chain their own Escape behavior. */
-  const handleKeyDown = useCallback(
-    (e: { key: string; preventDefault: () => void }) => {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault()
-        setSelectedIndex((prev) => Math.min(prev + 1, results.length - 1))
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault()
-        setSelectedIndex((prev) => Math.max(prev - 1, -1))
-      } else if (e.key === 'Enter') {
-        e.preventDefault()
-        // One result listed is the answer: Enter opens it (r8 G2).
-        if (selectedIndex < 0 && onSubmitQuery && query.trim() && listed !== 1) {
-          onSubmitQuery(query.trim())
-          return
-        }
-        const target = selectedIndex >= 0 ? results[selectedIndex] : results[0]
-        if (target) submit(target)
-      }
+  /** Enter on the row the arrow keys reached (`SearchBox`'s `onPick`): opens it. */
+  const pick = useCallback(
+    (index: number) => {
+      const target = results[index]
+      if (target) submit(target)
     },
-    [results, selectedIndex, submit, onSubmitQuery, query, listed]
+    [results, submit]
   )
+
+  /**
+   * Enter with no row highlighted (`SearchBox`'s `onSubmitQuery`): the page of
+   * every result, or, with one result listed or no such page, the first row.
+   */
+  const submitQuery = useCallback(() => {
+    // One result listed is the answer: Enter opens it (r8 G2).
+    if (onSubmitQuery && query.trim() && listed !== 1) {
+      onSubmitQuery(query.trim())
+      return
+    }
+    const target = results[0]
+    if (target) submit(target)
+  }, [results, submit, onSubmitQuery, query, listed])
 
   /** Screen-reader result-count announcement (render in an aria-live region). */
   const announcement = !hasSearched
@@ -298,32 +296,22 @@ export function useSearchCombobox({
         ? `${listed} result${listed === 1 ? '' : 's'} found${more ? `, ${more.title}` : ''}`
         : NO_RESULTS
 
-  /** Spread onto the <input>; add aria-expanded (open semantics differ per shell). */
-  const inputProps = {
-    role: 'combobox' as const,
-    'aria-controls': listboxId,
-    'aria-activedescendant':
-      selectedIndex >= 0 && results[selectedIndex] ? optionId(selectedIndex) : undefined,
-  }
-
   const clear = useCallback(() => {
     setQuery('')
     setRawResults([])
     setHasSearched(false)
-    setSelectedIndex(-1)
   }, [])
 
   return {
     query,
     results,
     hasSearched,
-    selectedIndex,
     handleInput,
-    handleKeyDown,
+    pick,
+    submitQuery,
     submit,
     listboxId,
     optionId,
-    inputProps,
     announcement,
     clear,
   }

@@ -192,6 +192,8 @@ const ROSTER = {
     'PhoneVitalsGlance', // the same block at a glance row's size: Play's pinned cells
     'FrontPitch', // the home page's pitch
     'EntitySearcher',
+    'SearchBox', // the kit's st-search driving a search's own field and list
+    'defineSearchBox',
     'SearchListbox',
     'useSearchCombobox',
     'StartHere',

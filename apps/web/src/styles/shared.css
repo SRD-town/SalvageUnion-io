@@ -119,6 +119,26 @@
   max-width: 40rem;
 }
 
+/*
+ * The kit's state element (`containers/State.tsx`): laid out by the classes
+ * and style it is given, as the frame it replaced was. Its own defaults
+ * (centred, muted, padded, a gap) give way to any class (hence `:where`);
+ * its actions row is no box of its own, so the row the site slots in lays
+ * itself out.
+ */
+:where(st-state.su-state) {
+  display: block;
+  padding: 0;
+  gap: normal;
+  color: inherit;
+  justify-items: normal;
+  text-align: start;
+}
+
+st-state.su-state::part(actions) {
+  display: contents;
+}
+
 /* The offline page's exits (`offline.page.tsx`): one row under the lede, from its edge. */
 .su-offline__exits {
   display: flex;
