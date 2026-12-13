@@ -140,7 +140,7 @@ export function renderGallery(result: GalleryResult, run: GalleryRun): string {
   <h1>${escapeHtml(title)}</h1>
   <p class="mast__meta">Captured ${escapeHtml(run.capturedAt)} from ${escapeHtml(run.sha.slice(0, 7))}${
     run.pr
-      ? ` · <a href="https://github.com/jrvs-works/SalvageUnion-io/pull/${run.pr}">PR #${run.pr}</a>`
+      ? ` · <a href="https://github.com/srdtown/SalvageUnion-io/pull/${run.pr}">PR #${run.pr}</a>`
       : ''
   }. Desktop 1440×900 with the phone (390×844) inset.</p>
 </div></header>

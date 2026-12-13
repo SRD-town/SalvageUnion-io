@@ -226,7 +226,7 @@
     "srdtown": {
       "source": {
         "source": "github",
-        "repo": "jrvs-works/srdtown"
+        "repo": "srdtown/srdtown"
       }
     }
   },

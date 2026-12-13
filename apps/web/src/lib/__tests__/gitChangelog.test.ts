@@ -18,14 +18,14 @@ describe('changelogFromLog', () => {
     expect(changelogFromLog(LOG)).toEqual([
       {
         date: '2026-10-09',
-        items: ['release 3.0.0 ([#1344](https://github.com/jrvs-works/SalvageUnion-io/pull/1344))'],
+        items: ['release 3.0.0 ([#1344](https://github.com/srdtown/SalvageUnion-io/pull/1344))'],
       },
       {
         date: '2026-10-08',
         items: [
-          'the Starter Set is read-only reference ([#1114](https://github.com/jrvs-works/SalvageUnion-io/pull/1114))',
-          'mount nothing when chunk recovery swallows an import ([#1108](https://github.com/jrvs-works/SalvageUnion-io/pull/1108))',
-          'send an absent side as null ([#1107](https://github.com/jrvs-works/SalvageUnion-io/pull/1107))',
+          'the Starter Set is read-only reference ([#1114](https://github.com/srdtown/SalvageUnion-io/pull/1114))',
+          'mount nothing when chunk recovery swallows an import ([#1108](https://github.com/srdtown/SalvageUnion-io/pull/1108))',
+          'send an absent side as null ([#1107](https://github.com/srdtown/SalvageUnion-io/pull/1107))',
         ],
       },
       { date: '2026-10-06', items: ['a direct push with no PR number'] },
@@ -40,7 +40,7 @@ describe('changelogFromLog', () => {
     expect(changelogFromLog(log)).toEqual([
       {
         date: '2026-10-16',
-        items: ['one app ([#3](https://github.com/jrvs-works/SalvageUnion-io/pull/3))'],
+        items: ['one app ([#3](https://github.com/srdtown/SalvageUnion-io/pull/3))'],
       },
     ])
   })

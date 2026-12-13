@@ -43,5 +43,5 @@ export const GAME: GameConfig = defineGame({
     // The licence covers game text and mechanics only.
     excluded: [endpointsCopy('licenceNote')],
   },
-  rules: { repo: 'jrvs-works/su-rules', extracted: 'extracted' },
+  rules: { repo: 'srdtown/su-rules', extracted: 'extracted' },
 })

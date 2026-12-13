@@ -49,7 +49,7 @@
  * admin token (`SETTINGS_READ_TOKEN`, from 1Password), with which every check can run.
  *
  * `SETTINGS_READ_TOKEN` is the owner's fine-grained token on
- * jrvs-works/SalvageUnion-io only, with Read-only repository permissions and nothing else:
+ * srdtown/SalvageUnion-io only, with Read-only repository permissions and nothing else:
  * Metadata, Actions (Environments, branch policies, reviewers), Administration
  * (the ruleset's bypass actors), Environments and Secrets (secret names; the
  * API never returns a value). It lives in the jrvs-works-ci 1Password
@@ -70,7 +70,7 @@
 import type { BypassActorSpec, CodeScanningSpec, RulesetSpec } from './mainRuleset'
 import { ACTIONS_APP_ID, MAIN_RULESET } from './mainRuleset'
 
-export const REPO = 'jrvs-works/SalvageUnion-io'
+export const REPO = 'srdtown/SalvageUnion-io'
 
 export type EnvironmentSpec = {
   name: string
