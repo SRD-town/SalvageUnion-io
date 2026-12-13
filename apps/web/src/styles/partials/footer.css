@@ -252,11 +252,13 @@
 
 /* Under the site links (`Marks`): the family's stamps, then the mark, on one
  * line. The stamps are 24px tall to the mark's 40px, so the line is the
- * mark's height at every width. Their ink is the band's text colour (both
- * draw in currentColor). */
+ * mark's height down to a 320px screen; narrower, the row wraps rather than
+ * spill past the band. Their ink is the band's text colour (all draw in
+ * currentColor). */
 .su-footer__marks {
   align-items: center;
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-16);
   grid-area: marks;
 }
@@ -277,9 +279,14 @@ randsum-rolls-by.su-footer__stamp {
   aspect-ratio: 290.9 / 100;
 }
 
-/* A tap target over 44px each way (ruleset §4.6) that takes no room: the
- * link grows past the stamp (12px up and down, 6px to each side, so the
- * 35px-wide JRVS.works stamp reaches 47px) and gives it back in margin. */
+st-srdtown-stamp.su-footer__stamp {
+  aspect-ratio: 248.9 / 64;
+}
+
+/* A tap target over 44px each way (ruleset §4.6) for every stamp, that takes
+ * no room: the link grows past the stamp (12px up and down, 6px to each side,
+ * so the narrowest, the 35px-wide JRVS.works stamp, reaches 47px) and gives it
+ * back in margin. */
 @media (pointer: coarse), not (width >= 40rem) {
   .su-footer__stamp::part(link) {
     margin: calc(-1 * var(--space-12)) calc(-1 * var(--space-6));

@@ -15,9 +15,10 @@ const footer = (): string =>
   renderToStaticMarkup(<Footer links={[]} poweredBySalvageUrl="/mark.webp" />)
 
 describe('renderStamps', () => {
-  it('fills in both stamps the footer draws, with their links', async () => {
+  it('fills in the three stamps the footer draws, with their links', async () => {
     const html = await renderStamps(footer())
     for (const [tag, href] of [
+      ['st-srdtown-stamp', 'https://srd.town'],
       ['st-jrvs-works-stamp', 'https://jrvs.works'],
       ['randsum-rolls-by', 'https://randsum.dev'],
     ] as const) {
