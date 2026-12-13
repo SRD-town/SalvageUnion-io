@@ -13,7 +13,7 @@ export type CodeScanningSpec = {
 
 /**
  * A `bypass_actors` entry. `actor_id` is null for `OrganizationAdmin`, a role:
- * `gh api repos/srdtown/SalvageUnion-io/rulesets/<id>` returns null, not 1.
+ * `gh api repos/SRD-town/SalvageUnion-io/rulesets/<id>` returns null, not 1.
  */
 export type BypassActorSpec = { actor_type: string; actor_id: number | null; bypass_mode: string }
 

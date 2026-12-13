@@ -14,7 +14,7 @@
 import { SITE_URL } from '../../lib/constants'
 import type { EndpointModule } from '../types'
 
-const REPO = 'https://github.com/srdtown/SalvageUnion-io'
+const REPO = 'https://github.com/SRD-town/SalvageUnion-io'
 
 /** How long one build's file stands: under the year the RFC recommends. */
 const VALID_DAYS = 180

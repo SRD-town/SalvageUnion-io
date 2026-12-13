@@ -42,7 +42,7 @@
   //   OAuth client (its redirect: <origin>/auth/callback). Without them
   //   /auth/sign-in answers 503 and nobody signs in (src/worker/auth/).
   //   TEST_AUTH=true belongs only in a test build's `.dev.vars`.
-  // - GITHUB_FEEDBACK_TOKEN, a GitHub token that may open issues on SU-SRD.
+  // - GITHUB_FEEDBACK_TOKEN, a GitHub token that may open issues on FEEDBACK_REPO (this repo).
   //   Without it feedback waits in the shared database and is never filed.
   // - ADMIN_DISCORD_IDS, the site admins' Discord ids, comma-separated.
   //   Without it nobody can moderate Homebrew (src/worker/sharedRoutes.ts).

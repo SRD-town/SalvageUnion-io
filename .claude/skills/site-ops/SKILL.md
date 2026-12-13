@@ -99,13 +99,13 @@ beats writing garbage into production auth. Only a real sign-in proves it.
 
 The nightly `environments` job (`e2e-nightly.yml`) runs
 `bun tools/environments.ts --require-all` only when `SETTINGS_READ_TOKEN` is in
-the jrvs-works-ci 1Password Environment (loaded with the repository secret
+the srd-town-ci 1Password Environment (loaded with the repository secret
 `OP_SERVICE_ACCOUNT_TOKEN`); without it, the checks GITHUB_TOKEN cannot make
 (secret names, the ruleset's bypass actors) print `not run`. The owner creates
-it as a fine-grained token on srdtown/SalvageUnion-io only, every permission
+it as a fine-grained token on SRD-town/SalvageUnion-io only, every permission
 **read-only**: Metadata, Actions, Administration, Environments, Secrets. The
 header of `tools/environments.ts` says what each one reads. Add it to the
-jrvs-works-ci Environment in the 1Password desktop app and dispatch the workflow
+srd-town-ci Environment in the 1Password desktop app and dispatch the workflow
 to check it.
 
 ## Convex, deleted

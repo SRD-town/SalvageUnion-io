@@ -14,7 +14,7 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import type { ChangelogEntry } from '../reference/Changelog'
 
-const REPO = 'https://github.com/srdtown/SalvageUnion-io'
+const REPO = 'https://github.com/SRD-town/SalvageUnion-io'
 /** The app's scope, then the ones its history used. */
 const SCOPES: readonly string[] = ['web', 'srd', 'cantina', 'itun']
 const SUBJECT = /^(?:feat|fix|perf)\(([a-z0-9./-]+(?:,[a-z0-9./-]+)*)\)!?: (.+?)(?: \(#(\d+)\))?$/

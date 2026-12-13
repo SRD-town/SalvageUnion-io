@@ -1,8 +1,8 @@
 # SUSRD
 
-[![CI](https://github.com/srdtown/SalvageUnion-io/actions/workflows/ci.yml/badge.svg)](https://github.com/srdtown/SalvageUnion-io/actions/workflows/ci.yml)
-[![E2E (nightly)](https://github.com/srdtown/SalvageUnion-io/actions/workflows/e2e-nightly.yml/badge.svg?branch=main)](https://github.com/srdtown/SalvageUnion-io/actions/workflows/e2e-nightly.yml)
-[![CodeQL](https://github.com/srdtown/SalvageUnion-io/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/srdtown/SalvageUnion-io/actions/workflows/codeql.yml)
+[![CI](https://github.com/SRD-town/SalvageUnion-io/actions/workflows/ci.yml/badge.svg)](https://github.com/SRD-town/SalvageUnion-io/actions/workflows/ci.yml)
+[![E2E (nightly)](https://github.com/SRD-town/SalvageUnion-io/actions/workflows/e2e-nightly.yml/badge.svg?branch=main)](https://github.com/SRD-town/SalvageUnion-io/actions/workflows/e2e-nightly.yml)
+[![CodeQL](https://github.com/SRD-town/SalvageUnion-io/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/SRD-town/SalvageUnion-io/actions/workflows/codeql.yml)
 
 [![Bun](https://img.shields.io/badge/Bun-runtime-f9f1e1?logo=bun&logoColor=000)](https://bun.com)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=fff)](https://www.typescriptlang.org)

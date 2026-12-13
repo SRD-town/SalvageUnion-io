@@ -46,7 +46,7 @@ function page(): PageResult {
         <p style={PROSE}>
           {pagesCopy('featuresFixesAndSpeedUps')}{' '}
           <InlineRef
-            href="https://github.com/srdtown/SalvageUnion-io/commits/main"
+            href="https://github.com/SRD-town/SalvageUnion-io/commits/main"
             target="_blank"
             rel="noopener noreferrer"
             style={BOLD}

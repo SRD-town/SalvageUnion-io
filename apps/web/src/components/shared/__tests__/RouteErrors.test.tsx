@@ -144,7 +144,7 @@ describe('a crash screen’s report', () => {
     const link = screen.getByRole('link', { name: /Report it/ })
     expect(link.getAttribute('target')).toBe('_blank')
     const url = new URL(link.getAttribute('href') ?? '')
-    expect(url.pathname).toBe('/srdtown/SalvageUnion-io/issues/new')
+    expect(url.pathname).toBe('/SRD-town/SalvageUnion-io/issues/new')
     expect(url.searchParams.get('body')).toContain('Error: Error: boom')
   })
 

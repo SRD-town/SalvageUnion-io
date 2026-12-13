@@ -49,10 +49,10 @@
  * admin token (`SETTINGS_READ_TOKEN`, from 1Password), with which every check can run.
  *
  * `SETTINGS_READ_TOKEN` is the owner's fine-grained token on
- * srdtown/SalvageUnion-io only, with Read-only repository permissions and nothing else:
+ * SRD-town/SalvageUnion-io only, with Read-only repository permissions and nothing else:
  * Metadata, Actions (Environments, branch policies, reviewers), Administration
  * (the ruleset's bypass actors), Environments and Secrets (secret names; the
- * API never returns a value). It lives in the jrvs-works-ci 1Password
+ * API never returns a value). It lives in the srd-town-ci 1Password
  * Environment; the job that loads it stays outside every Environment.
  *
  * It never reads, prints or writes a secret value. `--apply` creates or updates
@@ -70,7 +70,7 @@
 import type { BypassActorSpec, CodeScanningSpec, RulesetSpec } from './mainRuleset'
 import { ACTIONS_APP_ID, MAIN_RULESET } from './mainRuleset'
 
-export const REPO = 'srdtown/SalvageUnion-io'
+export const REPO = 'SRD-town/SalvageUnion-io'
 
 export type EnvironmentSpec = {
   name: string
@@ -119,7 +119,7 @@ export const ENVIRONMENTS: readonly EnvironmentSpec[] = [
 ]
 
 /**
- * The deploy credentials, which live in the jrvs-works-ci 1Password
+ * The deploy credentials, which live in the srd-town-ci 1Password
  * Environment since deploys moved to the shared Deploy (ADR-033 §4, amended
  * 2026-12-11): the Cloudflare token, and the bot's Discord token (there
  * `SU_DISCORD_TOKEN`). GitHub holds no copy, so no job may read one
@@ -130,7 +130,7 @@ export const RETIRED_SECRETS: readonly string[] = ['CLOUDFLARE_API_TOKEN', 'DISC
 /**
  * Secrets allowed at repository level, readable from any branch. Only a
  * credential that reaches no deploy belongs here: the 1Password service
- * account's token reads the jrvs-works-ci 1Password Environment (the read-only
+ * account's token reads the srd-town-ci 1Password Environment (the read-only
  * `SETTINGS_READ_TOKEN`), loaded by `.github/scripts/op-env.sh` (the nightly) and the shared Deploy's `op-env`. Every deploy
  * secret stays in its Environment. No Claude token: reviews run on the owner's
  * machine and CI only checks their stamps (`shared.yml`).
@@ -274,7 +274,7 @@ export function compare(
     for (const name of live.readableOutside.filter((s) => retired.includes(s))) {
       failures.push(
         `${name} is readable in GitHub Actions, so a repository- or organisation-level copy ` +
-          'exists — delete it; the credential lives in the jrvs-works-ci 1Password Environment'
+          'exists — delete it; the credential lives in the srd-town-ci 1Password Environment'
       )
     }
   }

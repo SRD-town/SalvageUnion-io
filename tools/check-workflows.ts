@@ -27,7 +27,7 @@
  *                 exact version: it runs in jobs holding deploy credentials.
  *                 zizmor's `unpinned-uses` covers action SHAs only.
  *   secrets-env   no job reads a deploy credential from GitHub: they live in
- *                 the jrvs-works-ci 1Password Environment (`RETIRED_SECRETS` in
+ *                 the srd-town-ci 1Password Environment (`RETIRED_SECRETS` in
  *                 `tools/environments.ts`, ADR-033 §4), so a GitHub copy is
  *                 only a leak. Every job that
  *                 reads an Environment secret declared there declares an
@@ -361,7 +361,7 @@ export function checkSecretsEnv(
       for (const name of names.filter((n) => decl.retired.includes(n))) {
         failures.push(
           `${f.path} job \`${id}\` reads secrets.${name}, a deploy credential that lives in ` +
-            'the jrvs-works-ci 1Password Environment (ADR-033 §4) — GitHub holds no copy. Deploy through deploy.yml.'
+            'the srd-town-ci 1Password Environment (ADR-033 §4) — GitHub holds no copy. Deploy through deploy.yml.'
         )
       }
       const owned = names.filter((n) => owner.has(n))

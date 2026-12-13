@@ -458,7 +458,7 @@ describe('secrets-env', () => {
     expect(runMoved(job('GITHUB_TOKEN'))).toEqual([])
     expect(runMoved(job('CLOUDFLARE_API_TOKEN', 'github-pages'))).toEqual([
       expect.stringContaining(
-        'reads secrets.CLOUDFLARE_API_TOKEN, a deploy credential that lives in the jrvs-works-ci 1Password Environment'
+        'reads secrets.CLOUDFLARE_API_TOKEN, a deploy credential that lives in the srd-town-ci 1Password Environment'
       ),
     ])
   })

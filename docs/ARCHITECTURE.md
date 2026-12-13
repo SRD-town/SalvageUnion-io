@@ -114,7 +114,7 @@ An Area's headline names the ADRs folded into it; its detail is the spec doc it 
     `tools/check-observability.ts` guards it.
 37. **Identifiers** <a id="identifiers"></a>
     The deleted Convex project was `alex-jarvis:susrd` (production `exuberant-porpoise-183`); its last export is `su-archive/convex/`.
-    Repo `srdtown/SalvageUnion-io`, branch `main`; the deployed commit is the release (ADR-041).
+    Repo `SRD-town/SalvageUnion-io`, branch `main`; the deployed commit is the release (ADR-041).
 38. **Contributions and provenance** · ADR-029 · [spec](architecture/contributions.md) <a id="contributions"></a>
     One source / op / target model in `salvageunion-reference/lib/rules/contributions.ts`; derivations return parts, so provenance shows wherever a value does.
     Duration effects are Play's and never persisted; every stated mechanical change is a contribution or a reasoned exemption.
