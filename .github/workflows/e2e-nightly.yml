@@ -183,7 +183,7 @@ jobs:
       - name: Install 1Password CLI
         uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50 # v4.1.0
 
-      # Workflow secrets live in the jrvs-works-ci 1Password Environment; GitHub
+      # Workflow secrets live in the srd-town-ci 1Password Environment; GitHub
       # holds only OP_SERVICE_ACCOUNT_TOKEN and the OP_ENVIRONMENT_ID variable.
       - name: Load the settings token from 1Password (optional)
         env:
@@ -195,7 +195,7 @@ jobs:
 
       # GITHUB_TOKEN cannot list Environment secrets or read the ruleset's
       # bypass actors, so those checks print `not run` and a warning. With the
-      # owner's read-only admin token (SETTINGS_READ_TOKEN, in the jrvs-works-ci
+      # owner's read-only admin token (SETTINGS_READ_TOKEN, in the srd-town-ci
       # 1Password Environment) every check runs, and `--require-all` fails one
       # that could not.
       - name: Compare live Environments and the main ruleset against tools/environments.ts

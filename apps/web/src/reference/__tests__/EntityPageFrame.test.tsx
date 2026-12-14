@@ -118,7 +118,7 @@ describe('EntityPageFrame', () => {
     )
     expect(report.getAttribute('target')).toBe('_blank')
     const url = new URL(report.getAttribute('href') ?? '')
-    expect(url.pathname).toBe('/jrvs-works/SalvageUnion-io/issues/new')
+    expect(url.pathname).toBe('/SRD-town/SalvageUnion-io/issues/new')
     expect(url.searchParams.get('title')).toBe('Correction: Mule')
     expect(url.searchParams.get('body')).toContain('Page: Mule (Chassis)')
   })

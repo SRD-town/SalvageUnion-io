@@ -26,7 +26,7 @@
  * - `deploy-bot`: the bot's `wrangler deploy`, then its slash commands, with
  *   `DISCORD_TOKEN` (`SU_DISCORD_TOKEN` in 1Password).
  *
- * The deploy holds the jrvs-works-ci Cloudflare token (`CLOUDFLARE_API_TOKEN`,
+ * The deploy holds the srd-town-ci Cloudflare token (`CLOUDFLARE_API_TOKEN`,
  * D1 Edit included); nothing here prints a secret.
  *
  * Usage: bun tools/workers-builds.ts <build|deploy|preview|deploy-bot>
@@ -123,7 +123,7 @@ function deployBot(env: BuildEnv, sh: Shell): void {
   onlyOn(branchOf(env, sh), PRODUCTION_BRANCH, true, 'deploy-bot')
   if (!env.DISCORD_TOKEN) {
     throw new Error(
-      'no DISCORD_TOKEN (SU_DISCORD_TOKEN in the jrvs-works-ci 1Password Environment), so the slash commands could not be registered'
+      'no DISCORD_TOKEN (SU_DISCORD_TOKEN in the srd-town-ci 1Password Environment), so the slash commands could not be registered'
     )
   }
   sh.run(['bunx', 'wrangler', 'deploy'], { cwd: BOT })

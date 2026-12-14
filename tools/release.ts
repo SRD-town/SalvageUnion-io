@@ -193,7 +193,7 @@ export function liveDeps(
   return {
     version: () => JSON.parse(readFileSync(join(root, 'package.json'), 'utf-8')).version,
     api: githubApi(env.GITHUB_TOKEN ?? '', fetchFn),
-    repo: env.GITHUB_REPOSITORY ?? 'jrvs-works/SalvageUnion-io',
+    repo: env.GITHUB_REPOSITORY ?? 'SRD-town/SalvageUnion-io',
     log: console.log,
     error: console.error,
   }

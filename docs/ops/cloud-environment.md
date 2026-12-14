@@ -15,7 +15,7 @@ The record of the claude.ai/code environment (selector → Cloud); no CLI or API
 7. **`bun run dev` needs no env file.** It runs the site Worker beside the dev server, with the test sign-in.
 8. **Playwright.** The image's Chromium is older than `@playwright/test`'s: run e2e specs with `executablePath: '/opt/pw-browsers/chromium'`, never `playwright install`.
 9. **Setup script.** Paste the script below; it runs as root, must exit 0, and is snapshotted, so the hook is a no-op at start.
-10. **Rules text.** Attach private `jrvs-works/su-rules` as a second repo; `bun run rules:find` reads it.
+10. **Rules text.** Attach private `SRD-town/su-rules` as a second repo; `bun run rules:find` reads it.
     `bun run rules:fidelity` finds the sibling checkout itself.
 11. **Multi-repo.** The project dir is `/home/user`, so the script copies `.claude/settings.json` there.
 12. **1Password.** The token reads the whole `JrvsWorks` vault (`susrd-discord-bot` included: fields `token`, `client-id`, `client-secret`); the hook adds `op`.

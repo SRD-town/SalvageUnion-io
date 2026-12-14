@@ -4,7 +4,7 @@
 
 Report it privately through GitHub: the repository's **Security** tab, then
 **Report a vulnerability**
-(<https://github.com/jrvs-works/SalvageUnion-io/security/advisories/new>). Please
+(<https://github.com/SRD-town/SalvageUnion-io/security/advisories/new>). Please
 do not open a public issue, pull request or discussion for it.
 
 Include what is affected, how to reproduce it, and what an attacker gains.
