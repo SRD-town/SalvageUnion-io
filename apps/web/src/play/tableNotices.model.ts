@@ -517,6 +517,16 @@ export function lostRole(before: boolean | null, now: boolean, gameId: string): 
 }
 
 /**
+ * Forget every leave and stand-down marked on purpose. Tests only: a test that
+ * presses Leave or Delete leaves its Game marked here for every later file in
+ * the process, which would then hear nothing of that Game going.
+ */
+export function resetOwnActsForTests(): void {
+  ownLeaving.clear()
+  ownStandingDown.clear()
+}
+
+/**
  * The Mediator is holding the table (ADR-068 §4): a word on every seat's
  * strip, never dismissed, which blocks nothing: a beat in hand finishes. Got
  * it quiets it until the hold is let go (K19).

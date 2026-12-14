@@ -1,6 +1,6 @@
 import { expectCorpusClean } from './_designRoutes'
 import { corpusRoutes } from './_designTable'
-import { buildCrawler, openApp, openSheetFor } from './_helpers'
+import { buildPilot, editSheet, openApp, openSheetFor } from './_helpers'
 import { countLinkHeads, findDeadLinks, findLinkHeads } from './_linkHeads'
 import { expect, test } from './fixtures'
 
@@ -12,7 +12,7 @@ import { expect, test } from './fixtures'
  * read on the reference corpus's `linked-head` pages (`_designTable.ts`),
  * signed out, at page and phone widths, every entity link there opening a
  * real page (`findDeadLinks`); an app Page's links and foot (a Starter
- * pilot's ability); a Mini with controls on a crawler's live sheet, its bays. Each must draw at least one, so the gate never passes
+ * pilot's ability); a Mini with controls on a pilot's live sheet in Edit, its abilities. Each must draw at least one, so the gate never passes
  * by reading nothing. There is no allowlist: every fault fails.
  */
 test.describe.configure({ retries: 0 })
@@ -57,9 +57,14 @@ test.describe('signed out', () => {
 })
 
 test('a Mini with controls opens its Page from its whole pill', async ({ page }) => {
-  await buildCrawler(page, 'Whole Pill')
+  // A crawler's bays are Ledger rows now (R46), so the Mini with controls is a
+  // pilot's ability in Edit: its name opens it, its Remove sits beside.
+  await buildPilot(page, 'WP', 'Whole Pill')
   await openSheetFor(page, 'Whole Pill')
-  await expect(page.locator('[data-acts] .su-entity-mini__link').first()).toBeVisible()
+  await editSheet(page)
+  await expect(
+    page.locator("[data-acts] :is(a, [role='button']).su-entity-mini__link").first()
+  ).toBeVisible()
   expect(await countLinkHeads(page)).toBeGreaterThan(0)
   expect((await findLinkHeads(page)).map((f) => f.detail)).toEqual([])
 })

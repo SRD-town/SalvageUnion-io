@@ -77,6 +77,7 @@ const { hydrateStores } = await import('../../../components/__tests__/hydrateSto
 const { useUnits } = await import('../../../replica/units')
 const { resetSync } = await import('../../../replica/sync')
 const { CHAPTER_BAND_COLOR, ToasterMount } = await import('../../../components/index')
+const { resetOwnActsForTests } = await import('../../tableNotices.model')
 
 /** A colour as the DOM reads it back off an inline style. */
 function colorOf(value: string): string {
@@ -96,7 +97,11 @@ beforeEach(() => {
   })
 })
 
-afterEach(closeRooms)
+afterEach(() => {
+  closeRooms()
+  // A Delete or Leave pressed here marks its Game as the viewer's own doing.
+  resetOwnActsForTests()
+})
 
 /** The Games reads answered, and the Game's room serving what the table reads answer. */
 function answer(all: QueryAnswers): void {

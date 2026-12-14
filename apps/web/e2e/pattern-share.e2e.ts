@@ -25,7 +25,9 @@ test('save a pattern, read it signed out, and build a mech from it', async ({ pa
   await dialog.getByLabel('Pattern description', { exact: true }).fill('Rig first, rivet later.')
   await dialog.getByRole('button', { name: 'Save pattern' }).click()
 
-  // A saved pattern opens on its own page, its maker's alone until shared.
+  // The sheet stays put; the saved notice's action opens the pattern on its
+  // own page, its maker's alone until shared.
+  await page.getByRole('button', { name: 'Open the pattern' }).click()
   await page.waitForURL(/\/p\/pattern\/[^/]+$/, { timeout: 20_000 })
   const link = page.url()
   await page.getByRole('button', { name: 'Share Tow Rig' }).click()

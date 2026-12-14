@@ -91,6 +91,16 @@ describe('strip-control scan', () => {
     expect(scan()).toEqual(['beside: button "Change" beside “Mazona”, a sibling'])
   })
 
+  test('a Ledger is a list, not a line: the bar atop it is its own', () => {
+    document.body.innerHTML = `<div data-top="0"><div data-top="0"><input aria-label="Find a Mech"><button>Select</button></div><div class="su-entity-compact su-box su-ledger" data-top="40"><span class="su-entity-compact__title">Mechs</span></div></div>`
+    expect(scan()).toEqual([])
+  })
+
+  test('a Mention in a line of prose beside a frame is the prose’s', () => {
+    document.body.innerHTML = `<div data-top="0"><p data-top="0">Or: <span role="button" class="su-inline-ref">Start blank</span></p><div class="su-entity-compact su-box" data-top="40"><span class="su-entity-compact__title">Pilot Class</span></div></div>`
+    expect(scan()).toEqual([])
+  })
+
   test('a list of entities passes, and a nested entity is its parent’s', () => {
     document.body.innerHTML = `<ul><li data-top="0">${row('Bonesaw', row('Engineer'))}</li><li data-top="40">${row('Driftwood')}</li></ul>`
     expect(scan()).toEqual([])

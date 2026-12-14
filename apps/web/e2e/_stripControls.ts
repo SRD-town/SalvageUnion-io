@@ -69,6 +69,12 @@ export type StripControlSelectors = {
   section: string
   /** A prep list row's open card (ruleset §1.5): its entity's card under it, read-only. */
   prepCard: string
+  /**
+   * A Ledger (ledger.md): a list's frame drawn as a Compact Box, not a line of
+   * a list. What stands beside it (the bar atop it, L10)
+   * is the list's, never a strip's.
+   */
+  ledger: string
 }
 
 export const STRIP_CONTROL_SELECTORS: StripControlSelectors = {
@@ -99,6 +105,7 @@ export const STRIP_CONTROL_SELECTORS: StripControlSelectors = {
   section:
     'section, article, aside, nav, main, header, footer, form, dialog, fieldset, [role="group"], [role="region"], [role="tabpanel"], [role="dialog"]',
   prepCard: '[data-prep-card]',
+  ledger: '.su-ledger',
 }
 
 /**
@@ -178,6 +185,8 @@ export function scanStripControls(a: StripControlSelectors): string[] {
     if (!visible(entity)) continue
     // A nested entity's place is its parent's strip, held above (a Card's too).
     if (entity.parentElement?.closest(`${a.entity}, ${a.card}, ${a.prepCard}`)) continue
+    // A Ledger is a list, not a line of one: what stands beside it is its own.
+    if (entity.matches(a.ledger)) continue
     // Its list item; in a slot, the entity with every wrapper that holds it alone.
     let unit = entity.closest(a.item)
     if (!unit) {
@@ -199,7 +208,9 @@ export function scanStripControls(a: StripControlSelectors): string[] {
         ...sibling.querySelectorAll(a.control),
       ]
       for (const control of controls) {
-        if (!visible(control)) continue
+        // A Mention in a line of prose (a wizard step's "Or: Start blank") is
+        // the prose's, not a control beside the strip.
+        if (!visible(control) || control.matches(a.mention)) continue
         const where = control.getBoundingClientRect().top >= box.bottom - 1 ? 'under' : 'beside'
         faults.add(`${where}: ${describe(control)} ${where} “${nameOf(entity)}”, a sibling`)
       }

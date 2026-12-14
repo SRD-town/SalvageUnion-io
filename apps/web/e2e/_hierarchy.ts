@@ -145,7 +145,9 @@ function scan({ ladder, context, phone }: Context & { ladder: number[] }): strin
   const label = (c: Element) => (c.textContent ?? '').trim()
   const isRust = (c: Element) => getComputedStyle(c).backgroundColor === rust
   const isMake = (c: Element) => /^\+\s*(?:New|Design)\b/i.test(label(c))
-  const isUse = (c: Element) => /^Use\b/.test(label(c))
+  // A Use is an act. A Mark used toggle (`aria-pressed`) that reads "Use" while
+  // unset is a state, never rust (§3.1, `Toggle`).
+  const isUse = (c: Element) => !c.hasAttribute('aria-pressed') && /^Use\b/.test(label(c))
   /** The ground a control stands on: its nearest painted ancestor's colour. */
   const ground = (c: Element) => {
     for (let el = c.parentElement; el; el = el.parentElement) {
@@ -218,7 +220,12 @@ function scan({ ladder, context, phone }: Context & { ladder: number[] }): strin
     const words = document.createRange()
     words.selectNodeContents(band)
     const left = words.getClientRects()[0]?.left ?? band.getBoundingClientRect().left
-    const want = Math.max(0, (document.documentElement.clientWidth - measure) / 2)
+    // Centred in the band's own box: the window's reserved scrollbar gutter
+    // (foundation.css) is not in `clientWidth`, but the band never spans it.
+    const strip = (
+      band.closest('.su-chapter-band') ?? document.documentElement
+    ).getBoundingClientRect()
+    const want = strip.left + Math.max(0, (strip.width - measure) / 2)
     if (left + 1 < want)
       out.push(
         `measure: the band title's words start at ${Math.round(left)}px, the measure at ${Math.round(want)}px`

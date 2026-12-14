@@ -93,7 +93,11 @@ function readCutouts(page: Page): Promise<CutoutRead[]> {
     }
     const foot = (strip: Element, cut: Element, what: string) => {
       if (!shown(strip) || !shown(cut)) return
-      const off = strip.getBoundingClientRect().bottom - cut.getBoundingClientRect().bottom
+      // A sticky head cell rides down the page with the scroll while its row
+      // stays put (a Peek opened from far down a listing): it is the strip.
+      const cell = cut.closest('th')
+      const edge = cell && getComputedStyle(cell).position === 'sticky' ? cell : strip
+      const off = edge.getBoundingClientRect().bottom - cut.getBoundingClientRect().bottom
       out.push({ what, label: words(cut), off })
     }
     for (const head of document.querySelectorAll('.su-ledger__head')) {

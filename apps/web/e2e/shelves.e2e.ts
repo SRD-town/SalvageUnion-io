@@ -75,15 +75,13 @@ test('export the shelf, and import it back', async ({ page }) => {
   expect(backup.suggestedFilename()).toMatch(/^salvageunion-backup-\d{4}-\d{2}-\d{2}\.json$/)
   const file = await backup.path()
 
-  // Lose it…
-  await fromShelfMenu(page, 'Backed Up', 'Delete…')
-  const confirmDelete = page.getByRole('alertdialog')
-  await confirmDelete.getByRole('button', { name: 'Delete' }).click()
+  // Lose it… A Training Bay unit goes at once, its notice's Undo the way back
+  // (r6 E3). The notice is posted once the delete has also left this device's
+  // cache; importing before then counts the cached row as a duplicate and
+  // skips it.
+  await fromShelfMenu(page, 'Backed Up', 'Delete')
+  await expect(page.getByText('Deleted Backed Up.')).toBeVisible({ timeout: 15_000 })
   await expect(pilots.getByText('Backed Up')).toHaveCount(0, { timeout: 15_000 })
-  // The row leaves with the server's answer; the dialog closes only once the
-  // delete has also left this device's cache. Importing before then counts the
-  // cached row as a duplicate and skips it.
-  await expect(confirmDelete).toBeHidden({ timeout: 15_000 })
 
   // …and import it back from the file.
   await page.locator('input[type="file"]').setInputFiles(file)
@@ -91,12 +89,11 @@ test('export the shelf, and import it back', async ({ page }) => {
 })
 
 /**
- * Delete is in each item's ⋯ menu ("More for <name>", then "Delete…"), behind
- * the page's one confirm (`ConfirmDialog`, an alertdialog titled "Delete
- * <name>?", drawn twice: the stamp and the sr-only title, so the dialog is
- * asserted to contain it). Confirming removes the item; cancelling keeps it.
+ * Delete is in each item's ⋯ menu ("More for <name>", then "Delete"). A
+ * Training Bay unit goes at once, with no confirm: its notice ("Deleted
+ * <name>.") carries the Undo that puts it back (r6 E3).
  */
-test('delete a pilot from the Training Bay, and cancel a delete', async ({ page }) => {
+test('delete a pilot from the Training Bay, and undo a delete', async ({ page }) => {
   await buildPilot(page, 'TBD', 'Delete Me')
   await buildPilot(page, 'OK', 'Keep Me')
   await openTrainingBay(page)
@@ -106,16 +103,16 @@ test('delete a pilot from the Training Bay, and cancel a delete', async ({ page 
   await expect(pilots.getByText('Delete Me')).toBeVisible({ timeout: 15_000 })
   await expect(pilots.getByText('Keep Me')).toBeVisible()
 
-  const confirm = page.getByRole('alertdialog')
-  await fromShelfMenu(page, 'Delete Me', 'Delete…')
-  // The confirm names the pilot as its line does, by its callsign (r8 F1).
-  await expect(confirm).toContainText('Delete Me?')
-  await confirm.getByRole('button', { name: /^Delete$/ }).click()
+  // The notice names the pilot as its line does, by its callsign (r8 F1).
+  await fromShelfMenu(page, 'Delete Me', 'Delete')
+  await expect(page.getByText('Deleted Delete Me.')).toBeVisible({ timeout: 15_000 })
   await expect(pilots.getByText('Delete Me')).toHaveCount(0, { timeout: 10_000 })
 
-  await fromShelfMenu(page, 'Keep Me', 'Delete…')
-  await expect(confirm).toBeVisible({ timeout: 10_000 })
-  await confirm.getByRole('button', { name: /Cancel/ }).click()
-  await expect(confirm).toBeHidden()
-  await expect(pilots.getByText('Keep Me')).toBeVisible()
+  await fromShelfMenu(page, 'Keep Me', 'Delete')
+  const notice = page.getByText('Deleted Keep Me.')
+  await expect(notice).toBeVisible({ timeout: 15_000 })
+  await expect(pilots.getByText('Keep Me')).toHaveCount(0, { timeout: 10_000 })
+  await page.getByRole('button', { name: 'Undo' }).last().click()
+  await expect(pilots.getByText('Keep Me')).toBeVisible({ timeout: 15_000 })
+  await expect(pilots.getByText('Delete Me')).toHaveCount(0)
 })
