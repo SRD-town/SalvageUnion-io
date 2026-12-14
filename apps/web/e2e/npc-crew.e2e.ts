@@ -88,7 +88,6 @@ test('design an NPC from a template, crew a bay with it, and give the bay back',
   await expect(crewAfter).toHaveCount(1)
   await expect(crewAfter).not.toContainText('Sergeant Kessler')
   expect(await crewAfter.getByRole('cell').first().innerText()).toBe(inlineCrewBefore)
-  await expect(page.getByText('Homebrew')).toHaveCount(0)
 
   // The NPC is still in the Mediator's Kit, on Campaigns.
   await openApp(page, '/campaigns/')

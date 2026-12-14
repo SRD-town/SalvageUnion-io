@@ -94,6 +94,8 @@ describe('strip-control scan', () => {
   test('a Ledger is a list, not a line: the bar atop it is its own', () => {
     document.body.innerHTML = `<div data-top="0"><div data-top="0"><input aria-label="Find a Mech"><button>Select</button></div><div class="su-entity-compact su-box su-ledger" data-top="40"><span class="su-entity-compact__title">Mechs</span></div></div>`
     expect(scan()).toEqual([])
+    document.body.innerHTML = `<div data-top="0"><div class="su-entity-compact su-box su-ledger" data-top="0"><span class="su-entity-compact__title">Mechs</span></div><button data-top="40">Remove</button></div>`
+    expect(scan()).toEqual(['under: button "Remove" under “Mechs”, a sibling'])
   })
 
   test('a Mention in a line of prose beside a frame is the prose’s', () => {

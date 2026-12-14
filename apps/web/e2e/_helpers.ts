@@ -250,15 +250,18 @@ export async function installLoadoutItem(page: Page, name: string): Promise<void
  * Add one entry from a searcher (`EntitySearcher`: the sheet's pickers, a
  * Mini list beside the opened entity's Page). An entry is opened from the
  * list and added from its Page's action bar (`<name> actions`), never toggled
- * in the list. The bar's last enabled button adds: its primary when the rules
- * allow it ("Spend 1 TP and add"), else the rule-breaking "Add anyway" beside
- * it, which a sheet with nothing to spend keeps.
+ * in the list. The bar's last enabled add button adds: its primary when the
+ * rules allow it ("Spend 1 TP and add"), else the rule-breaking "Add anyway"
+ * beside it, which a sheet with nothing to spend keeps.
  */
 async function addFromSearcher(picker: Locator, name: string): Promise<void> {
   await picker.getByRole('button', { name, exact: true }).first().click()
   const actions = picker.getByRole('group', { name: `${name} actions` })
   await expect(actions, `the searcher opens ${name}'s Page`).toBeVisible()
-  await actions.locator('button:enabled').last().click()
+  await actions
+    .getByRole('button', { name: /\badd\b/i, disabled: false })
+    .last()
+    .click()
 }
 
 /**

@@ -71,8 +71,8 @@ export type StripControlSelectors = {
   prepCard: string
   /**
    * A Ledger (ledger.md): a list's frame drawn as a Compact Box, not a line of
-   * a list. What stands beside it (the bar atop it, L10)
-   * is the list's, never a strip's.
+   * a list. The bar atop it (L10) is the list's, never a strip's; a control
+   * under it is still found.
    */
   ledger: string
 }
@@ -185,8 +185,8 @@ export function scanStripControls(a: StripControlSelectors): string[] {
     if (!visible(entity)) continue
     // A nested entity's place is its parent's strip, held above (a Card's too).
     if (entity.parentElement?.closest(`${a.entity}, ${a.card}, ${a.prepCard}`)) continue
-    // A Ledger is a list, not a line of one: what stands beside it is its own.
-    if (entity.matches(a.ledger)) continue
+    // A Ledger is a list, not a line of one: the bar atop it is its own (L10).
+    const ledger = entity.matches(a.ledger)
     // Its list item; in a slot, the entity with every wrapper that holds it alone.
     let unit = entity.closest(a.item)
     if (!unit) {
@@ -199,6 +199,7 @@ export function scanStripControls(a: StripControlSelectors): string[] {
     }
     const box = unit.getBoundingClientRect()
     for (const step of ['previousElementSibling', 'nextElementSibling'] as const) {
+      if (ledger && step === 'previousElementSibling') continue
       const sibling = nearest(unit, step)
       if (!sibling) continue
       // Another entity (or its item): the next line of the list.
@@ -210,7 +211,7 @@ export function scanStripControls(a: StripControlSelectors): string[] {
       for (const control of controls) {
         // A Mention in a line of prose (a wizard step's "Or: Start blank") is
         // the prose's, not a control beside the strip.
-        if (!visible(control) || control.matches(a.mention)) continue
+        if (!visible(control) || (control.matches(a.mention) && control.closest('p'))) continue
         const where = control.getBoundingClientRect().top >= box.bottom - 1 ? 'under' : 'beside'
         faults.add(`${where}: ${describe(control)} ${where} “${nameOf(entity)}”, a sibling`)
       }
