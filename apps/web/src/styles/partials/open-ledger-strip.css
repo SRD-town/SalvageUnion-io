@@ -549,6 +549,16 @@
   padding-block: var(--space-4) var(--space-2);
 }
 
+/* A picture note beside the actions (Edit's Inventory, its slots): the strip
+   wraps in reverse, so its foot is the cross start, not the end the picture
+   rule above names. The cut-out and the picture stand there. */
+.su-open:not(.su-open--sub)
+  thead
+  .su-open__title:has(> .su-rule-head__actions):has(> .su-rule-head__note > [role='img'])
+  > :is(.su-rule-head__label, .su-rule-head__note) {
+  align-self: flex-start;
+}
+
 .su-open:not(.su-open--sub) thead .su-open__title > .su-rule-head__actions {
   align-self: center;
   flex: 0 0 auto;

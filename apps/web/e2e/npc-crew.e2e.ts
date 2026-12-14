@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test'
 import { buildCrawler, editSheet, openApp, openSheetFor } from './_helpers'
-import { openTrainingBay } from './_trainingBay'
 import { expect, test } from './fixtures'
 
 /**
@@ -12,9 +11,15 @@ import { expect, test } from './fixtures'
  * `e2e` job: the NPC and its crew link are room writes.
  */
 
-/** The Med Bay's crew inset on the crawler sheet that is showing (never folded away). */
+/**
+ * The Med Bay's line in the crawler sheet's bays Ledger (R46): the bay, its
+ * crew lead, its condition. The crew lead is the book's line until a designed
+ * NPC crews the bay.
+ */
 function medBayCrew(page: Page) {
-  return page.getByRole('group', { name: 'Med Bay crew lead' })
+  return page
+    .getByRole('row')
+    .filter({ has: page.getByRole('button', { name: 'Med Bay', exact: true }) })
 }
 
 test('design an NPC from a template, crew a bay with it, and give the bay back', async ({
@@ -36,7 +41,8 @@ test('design an NPC from a template, crew a bay with it, and give the bay back',
     page.getByRole('button', { name: 'Carry Green Laser Rifle (Veteran)' })
   ).toHaveAttribute('aria-pressed', 'true')
   await page.getByLabel(/^Name/).fill('Sergeant Kessler')
-  await expect(page.getByText('From Veteran').first()).toBeVisible()
+  // The live preview's stamp: the form may carry a hidden copy of it too.
+  await expect(page.getByText('From Veteran').filter({ visible: true }).first()).toBeVisible()
   await page.getByRole('button', { name: 'Save NPC' }).click()
   await page.waitForURL(/\/build\/npcs\/(?!new)/, { timeout: 20_000 })
   await expect(page.getByRole('heading', { level: 1, name: /Sergeant Kessler/i })).toBeVisible()
@@ -46,7 +52,9 @@ test('design an NPC from a template, crew a bay with it, and give the bay back',
   const bookCrew = medBayCrew(page)
   await expect(bookCrew).toHaveCount(1)
   await expect(bookCrew).not.toContainText('Sergeant Kessler')
-  const inlineCrewBefore = await bookCrew.innerText()
+  // The crew lead's cell, the row's first after its bay: the bay's condition
+  // chip in the row header shows once the sheet is live, so it is left out.
+  const inlineCrewBefore = await bookCrew.getByRole('cell').first().innerText()
   expect(inlineCrewBefore.trim()).not.toBe('')
 
   // --- N2: Crawler crew, from the Bays section's one Crew… link ---
@@ -59,12 +67,11 @@ test('design an NPC from a template, crew a bay with it, and give the bay back',
     timeout: 15_000,
   })
 
-  // The bay shows the NPC in place of its inline crew, stamped Homebrew.
+  // The bay's line names the NPC in place of its inline crew.
   await openSheetFor(page, 'Tin Lizzy')
   const crewNow = medBayCrew(page)
   await expect(crewNow).toHaveCount(1)
   await expect(crewNow).toContainText('Sergeant Kessler')
-  await expect(page.getByText('Homebrew', { exact: true }).first()).toBeVisible()
 
   // --- Unassign: the link goes; the NPC and the book's line both survive ---
   await editSheet(page)
@@ -80,10 +87,14 @@ test('design an NPC from a template, crew a bay with it, and give the bay back',
   const crewAfter = medBayCrew(page)
   await expect(crewAfter).toHaveCount(1)
   await expect(crewAfter).not.toContainText('Sergeant Kessler')
-  expect(await crewAfter.innerText()).toBe(inlineCrewBefore)
-  await expect(page.getByText('Homebrew')).toHaveCount(0)
+  expect(await crewAfter.getByRole('cell').first().innerText()).toBe(inlineCrewBefore)
 
-  // The NPC is still on the shelf.
-  await openTrainingBay(page)
-  await expect(page.locator('li', { hasText: 'Sergeant Kessler' }).first()).toBeVisible()
+  // The NPC is still in the Mediator's Kit, on Campaigns.
+  await openApp(page, '/campaigns/')
+  await expect(
+    page
+      .getByRole('region', { name: 'Mediator’s Kit' })
+      .getByRole('region', { name: 'NPCs' })
+      .getByRole('link', { name: 'Sergeant Kessler', exact: true })
+  ).toBeVisible({ timeout: 15_000 })
 })

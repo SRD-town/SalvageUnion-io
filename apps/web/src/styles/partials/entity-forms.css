@@ -1107,6 +1107,14 @@ ul:has(> li > .su-entity-index:not(.su-entity-index--bare))
   text-decoration: none;
 }
 
+/* Its own box reaches the 24px target (WCAG 2.5.8; the stretch below is a
+   pseudo-element, which no target-size check reads) without moving the pill:
+   the margin takes back what the padding adds. */
+[data-acts] :is(a, [role='button']).su-entity-mini__link {
+  margin-block: min(0px, (1lh - var(--space-24)) / 2);
+  padding-block: max(0px, (var(--space-24) - 1lh) / 2);
+}
+
 [data-acts] :is(a, [role='button']).su-entity-mini__link::after {
   content: '';
   inset: 0;

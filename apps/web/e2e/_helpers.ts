@@ -44,13 +44,14 @@ export function optionCells(page: Page): Locator {
 }
 
 /**
- * The currently-chosen option cell(s). Covers both selection semantics — a
- * multi-pick pane's `aria-pressed` toggle and an exclusive pane's
- * `aria-checked` radio — so the "exactly one option is current" assertion
- * survives a pane moving between the two.
+ * The currently-chosen option cell(s). Covers every selection semantic — a
+ * multi-pick pane's `aria-pressed` toggle, an exclusive pane's
+ * `aria-checked` radio, and a Ledger's picked line (`tr[data-picked]`, its
+ * radio a native input) — so the "exactly one option is current" assertion
+ * survives a pane moving between them.
  */
 export function selectedOption(page: Page): Locator {
-  return page.locator('[aria-pressed="true"], [aria-checked="true"]')
+  return page.locator('[aria-pressed="true"], [aria-checked="true"], tr[data-picked]')
 }
 
 /**
@@ -249,13 +250,18 @@ export async function installLoadoutItem(page: Page, name: string): Promise<void
  * Add one entry from a searcher (`EntitySearcher`: the sheet's pickers, a
  * Mini list beside the opened entity's Page). An entry is opened from the
  * list and added from its Page's action bar (`<name> actions`), never toggled
- * in the list.
+ * in the list. The bar's last enabled add button adds: its primary when the
+ * rules allow it ("Spend 1 TP and add"), else the rule-breaking "Add anyway"
+ * beside it, which a sheet with nothing to spend keeps.
  */
 async function addFromSearcher(picker: Locator, name: string): Promise<void> {
   await picker.getByRole('button', { name, exact: true }).first().click()
   const actions = picker.getByRole('group', { name: `${name} actions` })
   await expect(actions, `the searcher opens ${name}'s Page`).toBeVisible()
-  await actions.getByRole('button').last().click()
+  await actions
+    .getByRole('button', { name: /\badd\b/i, disabled: false })
+    .last()
+    .click()
 }
 
 /**

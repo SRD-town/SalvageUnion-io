@@ -130,6 +130,8 @@ describe('emphasis (§3.13, §3.14)', () => {
     expect(await faults(`<button style="${rust}">Use</button>`)).toEqual([])
     expect(await faults('<button>Use</button>')).toEqual(['use-rust: button "Use"'])
     expect(await faults('<button disabled>Use</button>')).toEqual([])
+    // A Mark used toggle reads "Use" while unset: a state, never rust.
+    expect(await faults('<button aria-pressed="false">Use</button>')).toEqual([])
     expect(await faults(`<button style="${rust}">+ New Pilot</button>`)).toEqual([
       'door-rust: button "+ New Pilot" is rust; a make is outlined',
     ])

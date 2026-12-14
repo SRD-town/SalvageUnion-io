@@ -71,12 +71,13 @@ export async function editSheet(page: Page): Promise<void> {
 
 /**
  * A link to a sheet, by kind (`pilot`, or any): its href is the plural of the
- * kind under the base (`/build/pilots/<id>`), never a wizard's `…/new`.
+ * kind under the base (`/build/pilots/<id>`), never a wizard's `…/new` nor a
+ * shelf row's Play solo door (`…/<id>/play`).
  */
 export function sheetHref(kind = ''): string {
   const kinds = kind ? [kind] : ['pilot', 'mech', 'crawler', 'npc']
   const hrefs = kinds.map((k) => `[href*="${APP_BASE}/${k}s/"]`).join(',')
-  return `a:is(${hrefs}):not([href$="/new"], [href*="/new?"])`
+  return `a:is(${hrefs}):not([href$="/new"], [href*="/new?"], [href$="/play"], [href$="/play/"], [href*="/play?"])`
 }
 
 /**

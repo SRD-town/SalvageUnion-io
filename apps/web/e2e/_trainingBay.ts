@@ -20,7 +20,7 @@ export function shelf(page: Page, name = 'Pilots'): Locator {
   return page.getByRole('region', { name })
 }
 
-/** An item's ⋯ menu ("More for <name>"), then one of its rows (`Delete…`, `Move to a Game…`). */
+/** An item's ⋯ menu ("More for <name>"), then one of its rows (`Delete`, `Move to a Game…`). */
 export async function fromShelfMenu(page: Page, name: string, row: string): Promise<void> {
   await page
     .getByRole('button', { name: unitNamed(name, 'More for ') })

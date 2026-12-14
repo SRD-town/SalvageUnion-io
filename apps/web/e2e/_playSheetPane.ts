@@ -108,7 +108,8 @@ export async function eachSheetInPane(
     .first()
     .click()
   const pane = page.locator(PANE)
-  const sheet = pane.locator('main[data-variant]')
+  // Embedded in the pane, `LiveSheet`'s root is a `div`, never a second `<main>`.
+  const sheet = pane.locator('[data-variant]').first()
   await expect(sheet, 'the sheet pane opens').toBeVisible()
   const picker = pane.getByRole('button', { name: 'Show a sheet' })
   await picker.click()
@@ -120,7 +121,7 @@ export async function eachSheetInPane(
     await picker.click()
     await lines.nth(i).click()
     await expect(
-      pane.locator('main[data-variant], .su-ec-outer, .su-entity-compact').first()
+      pane.locator('[data-variant], .su-ec-outer, .su-entity-compact').first()
     ).toBeVisible()
     await page.evaluate(() => document.fonts.ready.then(() => undefined))
     await read(name)

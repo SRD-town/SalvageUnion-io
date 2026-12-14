@@ -91,10 +91,15 @@ describe('the roll-table page, before a roll (the server markup)', () => {
   })
 })
 
-/** Every row stands below the screen, so the roll lands out of sight. */
+/**
+ * Every row stands below the screen, so the roll lands out of sight. Spied on
+ * `Element.prototype`, which owns the method: a spy on `HTMLElement.prototype`
+ * restores by leaving an own copy there, which shadows every later file's
+ * stub of `Element.prototype.getBoundingClientRect`.
+ */
 function rowsOffScreen() {
-  return spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-    this: HTMLElement
+  return spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: Element
   ) {
     const below = this.hasAttribute('aria-current') ? window.innerHeight + 400 : 0
     return {

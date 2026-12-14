@@ -37,8 +37,9 @@ test.describe('sheet print preview', () => {
     // chip (R11's SheetHero), named by its control, so this fails if the
     // class stops rendering rather than matching some unrelated occurrence.
     await expect(page.getByRole('button', { name: 'Class: Engineer' })).toBeVisible()
-    // Stat pips keep their print hooks (filled pips survive the bg reset).
-    expect(await page.locator('[data-pip]').count()).toBeGreaterThan(0)
+    // Stat pips keep their print hooks (filled pips survive the bg reset): a
+    // gauge's `data-pip`, a masthead meter's `.su-strip__seg` (print.css).
+    expect(await page.locator('[data-pip], .su-strip__seg').count()).toBeGreaterThan(0)
     // Top-bar navigation is hidden under print (`header a` rule).
     await expect(page.getByRole('link', { name: /back to dashboard/i })).toBeHidden()
     await expect(page.getByRole('link', { name: /edit this pilot/i })).toBeHidden()

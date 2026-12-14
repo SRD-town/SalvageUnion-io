@@ -33,9 +33,8 @@ test.describe('chassis cards show stats from the SRD', () => {
   test('Mule chassis card renders its name and at least one stat', async ({ page }) => {
     await openWizard(page, 'mechs')
 
-    // The mech wizard opens on the informational "Gain Scrap" step, so the
-    // chassis list is one step in.
-    await advanceUntilVisible(page, page.getByRole('heading', { name: /Craft your Mech Chassis/i }))
+    // Walk to the chassis step, whichever step it stands on (today the first).
+    await advanceUntilVisible(page, page.getByRole('heading', { name: /Choose a Chassis/i }))
 
     // Mule should be present in the chassis row list.
     await expect(page.getByText(/^Mule$/).first()).toBeVisible()

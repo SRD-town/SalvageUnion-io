@@ -161,7 +161,10 @@ test('selecting a class marks it selected and reveals its trees', async ({ page 
   for (const tree of [/Mechanical Knowledge/i, /Forging/i, /Mech-Tech/i]) {
     await expect(page.getByText(tree).first()).toBeVisible()
   }
-  await expect(page.getByText('Engineering Expertise').first()).toBeVisible()
+  // A phone-only summary of the row (hidden here) names it too: read the shown one.
+  await expect(
+    page.getByText('Engineering Expertise').filter({ visible: true }).first()
+  ).toBeVisible()
 })
 
 test('switching class moves the selection', async ({ page }) => {

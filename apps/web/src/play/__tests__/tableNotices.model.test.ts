@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'bun:test'
 import type { TableEvent } from '../../rooms/game/events'
 import {
   doneToMine,
@@ -16,6 +16,7 @@ import {
   pinnedAlert,
   pinnedRole,
   pinnedSays,
+  resetOwnActsForTests,
   resumedTitle,
   severityOf,
   shownNotices,
@@ -25,6 +26,9 @@ import {
   tableTurnLine,
   toneOf,
 } from '../tableNotices.model'
+
+// Every test starts with no leave or stand-down marked as the viewer's own.
+beforeEach(resetOwnActsForTests)
 
 const event = (over: Partial<TableEvent> & { _id: string }): TableEvent => ({
   ts: 1,
