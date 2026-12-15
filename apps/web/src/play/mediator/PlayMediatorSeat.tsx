@@ -5,8 +5,9 @@
  * seat stops beating (being here is the normal state, so it says nothing),
  * the roll the Mediator asked of them and not yet rolled, and the vital
  * needing the Mediator (▲, critical). Its body
- * (N3, plain content, no entity) is who plays them ("Played by Ada", r4 B8), the mount in words, every live vital as a
- * chip, and what they are doing now.
+ * (N3, plain content, no entity) is who plays them and the mount in words on
+ * one line ("Played by Ada · On foot", r4 B8), every live vital as a chip with
+ * the turn marks at the row's end, and what they are doing now.
  *
  *  - **Attention** — something needs the Mediator (`crewLines()`'s verdict):
  *    a ring in the bad hue around the seat, the flagged vital ▲ and critical,
@@ -20,8 +21,8 @@
  * pilot (see the problem, propose the fix), the ring on its pill; the other
  * seats stay at full strength, since their vitals are still being read. Sheet, its chip group's last slot, opens their
  * sheet read-only over Play. Give the turn (r4 B1; "Mark up now" before) is
- * a toggle button on its own line in the body, apart from the Here badge it
- * was taken for (r2 E1): it marks whose turn it is, for every seat to read (a
+ * a toggle button at the end of the vitals' row in the body, apart from the
+ * Here badge it was taken for (r2 E1): it marks whose turn it is, for every seat to read (a
  * marker only: nothing is enforced), and that player is told wherever they
  * are (`TableNotices`), where they end it themselves.
  *
@@ -200,11 +201,8 @@ export function PlayMediatorSeat({
           text: false,
           children: (
             <>
-              {seat.player === null ? null : (
-                <p style={NOTE_MUTED}>{mediatorCopy('playedBy', { name: seat.player })}</p>
-              )}
-              <SeatMount mount={mount} />
-              {/* The seat's vitals are its measure chips, pressable or read (C2). */}
+              <SeatMount player={seat.player} mount={mount} />
+              {/* The seat's vitals are its measure chips, pressable or read (C2), then the turn marks. */}
               <div style={CHIPS} data-chip-class="measure">
                 {/* A word (Down) is the head's chip alone: said once (r6 A4). */}
                 {seat.vitals
@@ -240,6 +238,20 @@ export function PlayMediatorSeat({
                       />
                     )
                   )}
+                {acted && (
+                  <ActedMark name={seat.name} acted={acted.acted} onToggle={acted.onToggle} />
+                )}
+                {onUpNow && (
+                  <Toggle
+                    size="compact"
+                    pressed={upNow}
+                    glyph={upNow ? '✓' : undefined}
+                    aria-label={mediatorCopy('upNowFor', { name: seat.name })}
+                    onClick={onUpNow}
+                  >
+                    {upNow ? mediatorCopy('upNow') : mediatorCopy('markUpNow')}
+                  </Toggle>
+                )}
               </div>
               {open ? (
                 <PlayVitalAmount
@@ -251,24 +263,6 @@ export function PlayMediatorSeat({
                 />
               ) : null}
               <SeatLine seat={seat} stepLine={stepLine} />
-              {onUpNow || acted ? (
-                <div style={CHIPS}>
-                  {acted && (
-                    <ActedMark name={seat.name} acted={acted.acted} onToggle={acted.onToggle} />
-                  )}
-                  {onUpNow && (
-                    <Toggle
-                      size="compact"
-                      pressed={upNow}
-                      glyph={upNow ? '✓' : undefined}
-                      aria-label={mediatorCopy('upNowFor', { name: seat.name })}
-                      onClick={onUpNow}
-                    >
-                      {upNow ? mediatorCopy('upNow') : mediatorCopy('markUpNow')}
-                    </Toggle>
-                  )}
-                </div>
-              ) : null}
             </>
           ),
         }}
@@ -277,9 +271,13 @@ export function PlayMediatorSeat({
   )
 }
 
-/** The mount in words ("Boarded · Buzzard", "On foot"); the mech itself is the head's relation chip. */
-function SeatMount({ mount }: { mount: string }) {
-  return <p style={NOTE_MUTED}>{mount}</p>
+/**
+ * Who plays them and the mount in words, one line ("Played by Ada · On foot");
+ * the mech itself is the head's relation chip.
+ */
+function SeatMount({ player, mount }: { player: string | null; mount: string }) {
+  const by = player === null ? null : mediatorCopy('playedBy', { name: player })
+  return <p style={NOTE_MUTED}>{by === null ? mount : `${by} · ${mount}`}</p>
 }
 
 /** What they are doing now: the step, the roll or the problem; nothing while they are away. */

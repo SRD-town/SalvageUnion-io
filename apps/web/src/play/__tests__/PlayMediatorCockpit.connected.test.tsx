@@ -323,7 +323,7 @@ describe('the bar', () => {
     await renderCockpit(downtimeAt(2))
     const seats = within(screen.getByRole('list', { name: 'Seats' }))
     expect(seats.queryByText(/Boarded · /)).toBeNull()
-    expect(seats.getAllByText(/^In the Mech Bay · /).length).toBeGreaterThan(0)
+    expect(seats.getAllByText(/(^| · )In the Mech Bay · /).length).toBeGreaterThan(0)
   })
 
   test('running, it names the step; Scene ends it, asking first before the last step', async () => {
@@ -533,7 +533,7 @@ describe('the table', () => {
       .closest('li') as HTMLElement
     expect(wren.dataset.away).toBe('true')
     expect(within(wren).getByText('Away')).toBeTruthy()
-    expect(within(wren).getByText('Boarded · Mule')).toBeTruthy()
+    expect(within(wren).getByText(/(^| · )Boarded · Mule$/)).toBeTruthy()
     expect(within(wren).queryByText(/^Last seen/)).toBeNull()
   })
 
