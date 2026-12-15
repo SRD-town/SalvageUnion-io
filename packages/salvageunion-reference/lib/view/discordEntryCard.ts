@@ -14,6 +14,7 @@
  * a chassis's card only links by name.
  */
 
+import { sourceField } from 'kithtown/bot/credit'
 import { SRD_SITE_URL } from '../origin'
 import type { RefMetaEntity, RefObjectAnyPattern } from '../schemas/index'
 import { toComponentsV2 } from './componentsV2'
@@ -52,8 +53,8 @@ function fitsDiscordEntryBudget(card: DiscordCard): boolean {
 /**
  * A card with every SRD link moved from {@link SRD_SITE_URL} to `origin`: the
  * SRD's own Component Embed on a Worker Preview links that Preview. Only the
- * prose carries SRD links; a thumbnail is artwork on the asset host, which
- * this prefix cannot match.
+ * prose and the footer carry SRD links; a thumbnail is artwork on the asset
+ * host, which this prefix cannot match.
  */
 function withSrdOrigin(card: DiscordCard, origin: string): DiscordCard {
   const from = `${SRD_SITE_URL}/`
@@ -62,7 +63,10 @@ function withSrdOrigin(card: DiscordCard, origin: string): DiscordCard {
   let end = origin.length
   while (end > 0 && origin[end - 1] === '/') end--
   const to = `${origin.slice(0, end)}/`
-  const rebase = (text: string) => text.replaceAll(from, to)
+  // The footer links the site itself, with no path: it goes there too.
+  const site = `](${SRD_SITE_URL})`
+  const rebase = (text: string) =>
+    text.replaceAll(from, to).replaceAll(site, `](${origin.slice(0, end)})`)
   return {
     ...card,
     blocks: card.blocks.map((block) => {
@@ -151,7 +155,7 @@ export function discordHomebrewPatternCard(
     ...parts,
     url: homebrew.url,
     head,
-    cite: `-# Homebrew // Made by ${escapeMarkdown(homebrew.madeBy)}`,
+    cite: sourceField(`Homebrew // Made by ${escapeMarkdown(homebrew.madeBy)}`),
   }
   return cardWithinBudget(own, options.srdOrigin)
 }

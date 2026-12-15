@@ -532,7 +532,7 @@ const RULES: OwnershipRule[] = [
     id: 'package-stylesheet-import',
     mode: 'zero',
     rule: 'ruleset §the package stylesheet is the ONE stylesheet a consumer loads, layered under the apps (#799, epic #802)',
-    fix: "The base stylesheet the app links (apps/web/src/styles/base.css) imports './entry.css'; nothing imports index.css or reset.css itself. That one entry declares the order (`@layer su-kit, su-reset, su-base;`) and imports 'srdtown/ui/prose.css' layer(su-kit), './reset.css' layer(su-reset) and './index.css' layer(su-base), after the theme.css import.",
+    fix: "The base stylesheet the app links (apps/web/src/styles/base.css) imports './entry.css'; nothing imports index.css or reset.css itself. That one entry declares the order (`@layer su-kit, su-reset, su-base;`) and imports 'kithtown/ui/prose.css' layer(su-kit), './reset.css' layer(su-reset) and './index.css' layer(su-base), after the theme.css import.",
     scan: scanPackageStylesheetImport,
   },
   {

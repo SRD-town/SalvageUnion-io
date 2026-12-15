@@ -23,6 +23,6 @@
     "discord-api-types": "0.38.53",
     "game-domain": "workspace:*",
     "salvageunion-reference": "workspace:*",
-    "srdtown": "catalog:"
+    "kithtown": "catalog:"
   }
 }

@@ -32,8 +32,7 @@
 import type { APIContainerComponent } from 'discord-api-types/v10'
 import { MessageFlags } from 'discord-api-types/v10'
 import type { V2Block, V2Button } from 'salvageunion-reference'
-import { toComponentsV2, truncate } from 'salvageunion-reference'
-import { familyCredit } from 'srdtown/bot'
+import { DISCORD_FOOTER, toComponentsV2, truncate } from 'salvageunion-reference'
 
 /**
  * Discord's Components V2 ceilings.
@@ -146,8 +145,6 @@ export type EntityCard = {
   accent: number
   description?: string
   fields: CardField[]
-  /** Provenance, rendered as a `-#` subtext line under a rule, then the family credit (JRVS.works). */
-  footer: string
   /**
    * Absolute `https://` URL of the artwork CDN image, never an attachment, so
    * no bytes pass through the Worker. Undefined when the entity has no art.
@@ -193,7 +190,7 @@ function fieldBlocks(fields: CardField[]): ContainerBlock[] {
 }
 
 /**
- * Render an entity card: heading, prose, fields, then a rule and the footer.
+ * Render an entity card: heading, prose, fields, then a rule and the family footer.
  *
  * With artwork, the heading and the prose sit in a section so the thumbnail
  * hangs beside them, pinned to the identity rather than floating above the
@@ -219,7 +216,7 @@ export function entityCard(card: EntityCard): ContainerData {
 
   blocks.push(...fieldBlocks(card.fields))
   blocks.push({ kind: 'separator' })
-  blocks.push({ kind: 'text', content: `-# ${card.footer} · ${familyCredit({ dice: false })}` })
+  blocks.push({ kind: 'text', content: DISCORD_FOOTER })
 
   return { accent: card.accent, blocks }
 }

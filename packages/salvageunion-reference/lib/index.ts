@@ -176,6 +176,7 @@ export {
   discordAccent,
 } from './view/discordAccents'
 export {
+  DISCORD_FOOTER,
   type DiscordBlock,
   discordCard,
   discordCardParts,

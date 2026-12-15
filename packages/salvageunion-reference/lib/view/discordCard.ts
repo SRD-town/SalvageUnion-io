@@ -23,11 +23,13 @@
  * - children → a counted stamp over linked names (E6: a link, never a card).
  */
 
+import { botFooter, sourceField } from 'kithtown/bot/credit'
 import { srdEntityUrl } from '../assets'
 import { replaceChassisPlaceholder } from '../contentBlockHelpers'
 import { SalvageUnionReference } from '../index'
 import { nameToSlug } from '../nameToSlug'
 import { displayTitle } from '../naming'
+import { SRD_SITE_URL } from '../origin'
 import type { RefMetaEntity, RefObjectContentBlock } from '../schemas/index'
 import { replaceTraitReferences } from '../traitText'
 import { chipLines, costChip, factChips } from './discordChips'
@@ -81,8 +83,10 @@ export type DiscordCardParts = {
   children: DiscordChildGroup[]
   /** Entries the head links: the classes a class advances into. */
   headLinks: EntityRef[]
-  /** The foot citation, as a `-#` line. */
+  /** The rules source as its own field: `**Source** Workshop Manual · p.100`. */
   cite: string
+  /** The card's last line, under a rule: `-# salvageunion.io || Rolls by Randsum`. */
+  footer: string
 }
 
 /** Escape the characters that would end a markdown link label early. */
@@ -271,6 +275,12 @@ function heading(model: EntityModel, url: string | undefined): string {
   return `## ${tier}${link(displayTitle(model.title), url)}`
 }
 
+/**
+ * Every card's last line, the family's footer (`botFooter`): the site that
+ * summoned the card, then the dice credit.
+ */
+export const DISCORD_FOOTER = `-# ${botFooter(SRD_SITE_URL)}`
+
 /** `Workshop Manual · p.100 // … (PC) · p.12`: every printing on one line (`citeLine`). */
 export function discordCiteLine(model: EntityModel): string {
   return model.cite.citation ?? 'Salvage Union'
@@ -385,7 +395,8 @@ export function discordCardParts(model: EntityModel): DiscordCardParts {
     ...(table ? { table } : {}),
     children,
     headLinks: model.classPath?.advancesInto ?? [],
-    cite: `-# ${discordCiteLine(model)}`,
+    cite: sourceField(discordCiteLine(model)),
+    footer: DISCORD_FOOTER,
   }
 }
 
@@ -480,8 +491,9 @@ function build(
   if ((content.tableShed || content.otherShed) && parts.url) {
     blocks.push(shedLink(content, parts.url))
   }
-  blocks.push({ kind: 'separator' })
   blocks.push({ kind: 'text', content: parts.cite })
+  blocks.push({ kind: 'separator' })
+  blocks.push({ kind: 'text', content: parts.footer })
   return { tone: parts.tone, blocks }
 }
 

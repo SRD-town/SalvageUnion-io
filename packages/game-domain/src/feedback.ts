@@ -11,7 +11,7 @@ export type FeedbackKind = 'suggestion' | 'report'
 export type FeedbackSource = 'app' | 'bot'
 
 /** Where the issues go. Public: the form says so. */
-export const FEEDBACK_REPO = 'SRD-town/SalvageUnion-io'
+export const FEEDBACK_REPO = 'kith-town/SalvageUnion-io'
 
 /** Every issue wears this label, plus `bug` for a report or `enhancement` for a suggestion. */
 const FEEDBACK_LABEL = 'feedback'

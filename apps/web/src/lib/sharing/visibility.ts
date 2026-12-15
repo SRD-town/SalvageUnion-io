@@ -22,15 +22,15 @@
  */
 
 import type { PublicKind } from 'game-domain/entityKinds'
-import type { Visibility as KitVisibility } from 'srdtown'
-import { visibilityOf } from 'srdtown'
+import type { Visibility as KitVisibility } from 'kithtown'
+import { visibilityOf } from 'kithtown'
 import { CREDIT_EVERY_PUBLIC_PATTERN } from '../../build/rulings.model'
 import { libSharingCopy } from '../../messages/lib-sharing'
 
 /** The kinds of player thing a player can share. */
 export type ShareKind = PublicKind
 
-/** Who can see it: the same three answers for every kind (`srdtown`). */
+/** Who can see it: the same three answers for every kind (`kithtown`). */
 export type Visibility = KitVisibility
 
 /** One answer as the control draws it. */

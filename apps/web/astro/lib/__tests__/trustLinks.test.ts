@@ -49,7 +49,7 @@ describe('the site’s trust links', () => {
   it('names the licence and the source on About', () => {
     const hrefs = anchors(first('/about')).map((tag) => /href="([^"]*)"/.exec(tag)?.[1])
     expect(hrefs).toContain('https://leyline.press/pages/salvage-union-open-game-licence-1-0b')
-    expect(hrefs).toContain('https://github.com/SRD-town/SalvageUnion-io')
+    expect(hrefs).toContain('https://github.com/kith-town/SalvageUnion-io')
   })
 
   it('publishes the site’s policy at /privacy and keeps the bot’s own at /bot/privacy', () => {

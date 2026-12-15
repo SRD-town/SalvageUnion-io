@@ -41,11 +41,15 @@ export const DISCORD_SAMPLES: { roll: SampleReply; lookup: SampleReply } = {
           "content": "You have achieved your goal without any compromises. When attacking, you hit the target and deal standard damage."
         },
         {
+          "kind": "text",
+          "content": "**Source** Workshop Manual · p.232 // Starter Set (CR) · p.14"
+        },
+        {
           "kind": "separator"
         },
         {
           "kind": "text",
-          "content": "-# Workshop Manual · p.232 // Starter Set (CR) · p.14 · Rolls by [RANDSUM](https://randsum.dev) · [JRVS.works](https://jrvs.works)"
+          "content": "-# [salvageunion.io](https://salvageunion.io) \\|\\| Rolls by [Randsum](https://randsum.dev)"
         },
         {
           "kind": "buttons",
@@ -81,11 +85,15 @@ export const DISCORD_SAMPLES: { roll: SampleReply; lookup: SampleReply } = {
           "content": "This was one of the first lasers developed for military use and was used extensively on all sides of the First Corpo War.\nIt remains ubiquitous to this day.\n\nThe Green Laser fires a solid beam of superheated energy at a target."
         },
         {
+          "kind": "text",
+          "content": "**Source** Workshop Manual · p.170 // Starter Set (PC) · p.55"
+        },
+        {
           "kind": "separator"
         },
         {
           "kind": "text",
-          "content": "-# Workshop Manual · p.170 // Starter Set (PC) · p.55"
+          "content": "-# [salvageunion.io](https://salvageunion.io) \\|\\| Rolls by [Randsum](https://randsum.dev)"
         }
       ]
     }

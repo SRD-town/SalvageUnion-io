@@ -49,6 +49,7 @@
   "license": "SEE LICENSE IN LICENCE",
   "dependencies": {
     "jsonc-parser": "3.3.1",
+    "kithtown": "catalog:",
     "zod": "4.6.6"
   }
 }

@@ -29,7 +29,7 @@ An Area's headline names the ADRs folded into it; its detail is the spec doc it 
    `/schema/*` serves the same files byte for byte, the unversioned alias; each schema's `$id` is the URL it is served at; CORS on.
 8. **discord-bot** <a id="discord-bot"></a>
    A Worker answering HTTP interactions (no gateway, no `discord.js`); conventions in [its CLAUDE.md](../apps/discord-bot/CLAUDE.md).
-   Imports `game-domain` types, values only from leaf modules (botWire, product, appAddress, entityKinds, mechConditions, pilotLabel; `noRestrictedImports`; entityKinds loads `srdtown` for share links); changes are cross-package. Lookup = embed: `discordEntryCard`.
+   Imports `game-domain` types, values only from leaf modules (botWire, product, appAddress, entityKinds, mechConditions, pilotLabel; `noRestrictedImports`; entityKinds loads `kithtown` for share links); changes are cross-package. Lookup = embed: `discordEntryCard`.
 9. **game-domain** <a id="game-domain"></a>
    Zod schemas, roles, link/crew/downtime rules and bot wire types for the app, the rooms and the bot; import by subpath.
    Rules: pure → reference `lib/rules`; shared → here; client → `src/lib/rules`; `check rules-home` bars a rule in a product folder.
@@ -114,7 +114,7 @@ An Area's headline names the ADRs folded into it; its detail is the spec doc it 
     `tools/check-observability.ts` guards it.
 37. **Identifiers** <a id="identifiers"></a>
     The deleted Convex project was `alex-jarvis:susrd` (production `exuberant-porpoise-183`); its last export is `su-archive/convex/`.
-    Repo `SRD-town/SalvageUnion-io`, branch `main`; the deployed commit is the release (ADR-041).
+    Repo `kith-town/SalvageUnion-io`, branch `main`; the deployed commit is the release (ADR-041).
 38. **Contributions and provenance** · ADR-029 · [spec](architecture/contributions.md) <a id="contributions"></a>
     One source / op / target model in `salvageunion-reference/lib/rules/contributions.ts`; derivations return parts, so provenance shows wherever a value does.
     Duration effects are Play's and never persisted; every stated mechanical change is a contribution or a reasoned exemption.

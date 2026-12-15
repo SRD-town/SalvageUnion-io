@@ -71,11 +71,11 @@ describe('pickBase', () => {
 
 describe('repoSlug', () => {
   test.each([
-    'https://github.com/SRD-town/SalvageUnion-io.git',
-    'git@github.com:SRD-town/SalvageUnion-io.git',
-    'http://local_proxy@127.0.0.1:1234/git/SRD-town/SalvageUnion-io',
+    'https://github.com/kith-town/SalvageUnion-io.git',
+    'git@github.com:kith-town/SalvageUnion-io.git',
+    'http://local_proxy@127.0.0.1:1234/git/kith-town/SalvageUnion-io',
   ])('%s', (url) => {
-    expect(repoSlug(url)).toBe('SRD-town/SalvageUnion-io')
+    expect(repoSlug(url)).toBe('kith-town/SalvageUnion-io')
   })
 })
 

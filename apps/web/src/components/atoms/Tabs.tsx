@@ -1,3 +1,4 @@
+import type { StTabs, StTabsChangeEvent } from 'kithtown/ui/tabs'
 import type { CSSProperties, ReactNode } from 'react'
 import {
   createContext,
@@ -8,14 +9,13 @@ import {
   useRef,
   useState,
 } from 'react'
-import type { StTabs, StTabsChangeEvent } from 'srdtown/ui/tabs'
 import { borderWidth, radius, space } from '../../design/tokens'
 import { cn } from '../../lib/cn'
 import { capsLabel } from './capsLabel'
 
 /**
  * Tabs — a row of tabs that switches what one region shows, over
- * srdtown/ui's `st-tabs` (chrome K10): the only `role="tablist"` in the app. A
+ * kithtown/ui's `st-tabs` (chrome K10): the only `role="tablist"` in the app. A
  * row that sets a value is a `Segmented`; one on/off is a `Toggle`. A tab's
  * label is never cut to "…" (C5): it wraps or the tab widens.
  *
@@ -64,10 +64,10 @@ type TabsProps<Value extends string> = {
  */
 let loading: Promise<unknown> | undefined
 const loadTabs = (): Promise<unknown> =>
-  (loading ??= Promise.all([import('srdtown/ui/tab'), import('srdtown/ui/tab-panel')])
+  (loading ??= Promise.all([import('kithtown/ui/tab'), import('kithtown/ui/tab-panel')])
     .then(([{ StTab }, { StTabPanel }]) =>
-      import('srdtown/ui/tab-list').then(({ StTabList }) =>
-        import('srdtown/ui/tabs').then(({ StTabs }) => [StTab, StTabPanel, StTabList, StTabs])
+      import('kithtown/ui/tab-list').then(({ StTabList }) =>
+        import('kithtown/ui/tabs').then(({ StTabs }) => [StTab, StTabPanel, StTabList, StTabs])
       )
     )
     .catch((error: unknown) => {

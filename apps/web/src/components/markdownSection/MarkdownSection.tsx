@@ -64,7 +64,7 @@ export function MarkdownSection({ markdown }: MarkdownSectionProps) {
     )
   )
 
-  // The blocks are srdtown/ui's long-form text, `st-prose`, worn through
+  // The blocks are kithtown/ui's long-form text, `st-prose`, worn through
   // the kit's prose sheet (`styles/entry.css`'s `su-kit` layer) under this
   // site's own rules. Its script is never loaded: it would adopt that sheet
   // over the site's.

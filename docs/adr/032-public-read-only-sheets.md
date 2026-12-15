@@ -38,7 +38,7 @@ can see it" control: Only me, My Game's crew, Anyone with the link.
   included); the toggle says so.
 - **The URL is not a secret**: `publicRead` is the control, and it can be withdrawn.
 - The link's last segment is short: the name as a slug, then the app id's first
-  12 hex digits (`/p/pilot/rook-vance-0a1b2c3d4e5f`, `@srdtown/core`'s `shareSegment`).
+  12 hex digits (`/p/pilot/rook-vance-0a1b2c3d4e5f`, `@kithtown/core`'s `shareSegment`).
   Only the hex digits are read, as one `by_app_id` range; the slug is decoration,
   so a rename breaks nothing, and the page replaces an older full-id or renamed
   address with the current one. A full app id still resolves, so old links work.
