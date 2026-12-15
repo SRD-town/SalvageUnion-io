@@ -11,43 +11,29 @@
  *
  * Nothing here writes an entity: the body change goes through the entity's
  * own write. Nothing yet deletes a file no entity holds.
+ *
+ * What a photo may be, its key and how it is served are the kit's
+ * (`kithtown/worker/photos`, shared with Duality Town's portraits): the
+ * declared type must match the file's first bytes, and the body is read
+ * against the ceiling as it streams.
  */
 
+import type { PhotoBucket as KitPhotoBucket } from 'kithtown/worker/photos'
+import { newPhotoKey, putPhoto, readPhoto, servePhoto } from 'kithtown/worker/photos'
 import { PHOTOS_PATH } from '../lib/sharing/paths'
 import type { Identity } from './auth/index'
 import { identityOf } from './auth/index'
 import type { SharedDb } from './shared/db'
-import { crossOrigin, decodeSegment, IMMUTABLE, REFUSALS } from './shared/refusals'
+import { crossOrigin, decodeSegment, REFUSALS } from './shared/refusals'
 
 /** The slice of an R2 binding this uses. */
-export type PhotoBucket = {
-  put(
-    key: string,
-    value: ArrayBuffer,
-    options: {
-      httpMetadata: { contentType: string }
-      customMetadata: Record<string, string>
-    }
-  ): Promise<unknown>
-  get(key: string): Promise<{
-    body: ReadableStream
-    httpMetadata?: { contentType?: string }
-    httpEtag: string
-  } | null>
-}
+export type PhotoBucket = KitPhotoBucket
 
 export type PhotosEnv = {
   SHARED: SharedDb
   ADMIN_DISCORD_IDS?: string
   DISCORD_CLIENT_ID?: string
   PHOTOS?: PhotoBucket
-}
-
-/** The image types an upload may be, each with the extension its key takes. */
-const PHOTO_TYPES: Record<string, string> = {
-  'image/webp': 'webp',
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
 }
 
 /** A photo's ceiling. The client scales to 1600px first, which lands far under it. */
@@ -88,32 +74,17 @@ export async function servePhotos(
       return json(403, { refusal: REFUSALS.crossOrigin })
     const who = await identify(request, env)
     if (who === null) return json(401, { refusal: REFUSALS.signIn })
-    const type = (request.headers.get('content-type') ?? '').split(';')[0]?.trim() ?? ''
-    const extension = PHOTO_TYPES[type]
-    const declared = Number(request.headers.get('content-length') ?? '0')
-    if (extension === undefined || declared > MAX_PHOTO_BYTES) return refusedPhoto()
-    const file = await request.arrayBuffer()
-    if (file.byteLength === 0 || file.byteLength > MAX_PHOTO_BYTES) return refusedPhoto()
-    const key = `${newKey()}.${extension}`
-    await bucket.put(key, file, {
-      httpMetadata: { contentType: type },
-      customMetadata: { owner: who.discordId },
-    })
+    const photo = await readPhoto(request, MAX_PHOTO_BYTES)
+    if (photo === null) return refusedPhoto()
+    const key = newPhotoKey(photo, newKey)
+    await putPhoto(bucket, key, photo, who.discordId)
     return json(200, { storageId: key })
   }
 
   const key = decodeSegment(url.pathname.slice(PHOTOS_PATH.length + 1))
   if (request.method !== 'GET' || key === null || !KEY.test(key))
     return json(404, { refusal: REFUSALS.notFound })
-  const object = await bucket.get(key)
-  if (object === null) return json(404, { refusal: REFUSALS.notFound })
-  return new Response(object.body, {
-    headers: {
-      'content-type': object.httpMetadata?.contentType ?? 'application/octet-stream',
-      'cache-control': IMMUTABLE,
-      etag: object.httpEtag,
-    },
-  })
+  return (await servePhoto(bucket, key)) ?? json(404, { refusal: REFUSALS.notFound })
 }
 
 /** What the player reads when the file is not one the site takes. */

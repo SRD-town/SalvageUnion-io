@@ -35,6 +35,7 @@ import { InteractionResponseType, InteractionType, MessageFlags } from 'discord-
 
 export { Relay } from './relay'
 
+import { SIGNATURE_HEADER, TIMESTAMP_HEADER, verifyDiscordRequest } from 'kithtown/bot'
 import { SalvageUnionReference } from 'salvageunion-reference'
 import { handleButtonInteraction } from '../buttons'
 import { commands } from '../commands/index'
@@ -57,7 +58,6 @@ import {
 } from './adapter'
 import { probeDiscord } from './healthProbe'
 import { viaFetch } from './oneShotRest'
-import { isValidDiscordRequest, SIGNATURE_HEADER, TIMESTAMP_HEADER } from './verify'
 
 /**
  * Reference data, loaded once per isolate at module scope.
@@ -293,12 +293,14 @@ export default {
     // classic way an interactions endpoint ends up accepting forgeries.
     const rawBody = await request.text()
 
-    const valid = await isValidDiscordRequest(
+    // The kit's check (kithtown/bot, from @randsum/discord): Ed25519 over the
+    // timestamp and body, refused past Discord's five-minute replay window.
+    const valid = await verifyDiscordRequest({
+      publicKey: env.DISCORD_PUBLIC_KEY,
+      signature: request.headers.get(SIGNATURE_HEADER),
+      timestamp: request.headers.get(TIMESTAMP_HEADER),
       rawBody,
-      request.headers.get(SIGNATURE_HEADER),
-      request.headers.get(TIMESTAMP_HEADER),
-      env.DISCORD_PUBLIC_KEY
-    )
+    })
     if (!valid) {
       // Discord actively probes this: saving the endpoint URL sends a
       // deliberately BAD signature and expects a 401. Answering anything else

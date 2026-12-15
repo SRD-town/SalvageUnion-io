@@ -46,6 +46,3 @@ export function decodeSegment(segment: string): string | null {
     return null
   }
 }
-
-/** A file whose address is never reused: any cache may keep it for a year. */
-export const IMMUTABLE = 'public, max-age=31536000, immutable'

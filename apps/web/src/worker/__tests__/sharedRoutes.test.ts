@@ -279,17 +279,32 @@ function bucket() {
   return { it, files }
 }
 
+/** The first bytes of each type the site takes: the kit checks a file is what it says. */
+const MAGIC: Record<string, number[]> = {
+  'image/webp': [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50],
+  'image/jpeg': [0xff, 0xd8, 0xff],
+  'image/png': [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+}
+
+/** A body of `bytes` bytes, starting the way a real `type` file does (`magic` false: zeros). */
+function fileOf(type: string, bytes: number, magic = true): Uint8Array<ArrayBuffer> {
+  const body = new Uint8Array(new ArrayBuffer(bytes))
+  if (magic) body.set((MAGIC[type] ?? []).slice(0, bytes))
+  return body
+}
+
 function upload(
   type: string,
   bytes: number,
   who: Identity | null,
   photos: PhotoBucket,
-  origin = ORIGIN
+  origin = ORIGIN,
+  magic = true
 ) {
   const request = new Request(`${ORIGIN}${PHOTOS_PATH}`, {
     method: 'POST',
     headers: { 'content-type': type, origin },
-    body: new Uint8Array(bytes),
+    body: fileOf(type, bytes, magic),
   })
   return servePhotos(
     request,
@@ -302,7 +317,7 @@ function upload(
 describe('servePhotos', () => {
   it("stores a signed-in player's photo and serves it back", async () => {
     const { it: photos, files } = bucket()
-    const res = await upload('image/webp', 10, MAKER, photos)
+    const res = await upload('image/webp', 16, MAKER, photos)
     const key = '00000000-0000-4000-8000-000000000000.webp'
     expect(await res.json()).toEqual({ storageId: key })
     expect(files.get(key)?.owner).toBe('d-1')
@@ -313,7 +328,14 @@ describe('servePhotos', () => {
     })
     expect(served.headers.get('content-type')).toBe('image/webp')
     expect(served.headers.get('cache-control')).toContain('immutable')
-    expect((await served.arrayBuffer()).byteLength).toBe(10)
+    expect((await served.arrayBuffer()).byteLength).toBe(16)
+  })
+
+  it('refuses a file that is not the image it says it is', async () => {
+    const { it: photos, files } = bucket()
+    const res = await upload('image/webp', 16, MAKER, photos, ORIGIN, false)
+    expect(res.status).toBe(415)
+    expect(files.size).toBe(0)
   })
 
   it('serves a pre-4.5 photo copied under its Convex storage id', async () => {
