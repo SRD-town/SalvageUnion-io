@@ -440,7 +440,15 @@ export function GameRoster({ gameId, gameName, pregens }: GameRosterProps) {
         </>
       ),
       cells: [
-        row.kind === 'crawler' ? playGamesCopy('crawlerGroup') : (row.owner?.label ?? ''),
+        row.kind === 'crawler' ? (
+          playGamesCopy('crawlerGroup')
+        ) : (
+          // A long account name keeps to its column (one line, cut, whole on hover)
+          // so it never squeezes the pilot's own line beside it.
+          <span key="who" className="su-play-crew__who" title={row.owner?.label ?? ''}>
+            {row.owner?.label ?? ''}
+          </span>
+        ),
         tl === '' ? '' : <TechLevel key="tl" level={tl} />,
         readingOf(chips, 'HP'),
         readingOf(chips, 'SP') || mechOf('SP'),

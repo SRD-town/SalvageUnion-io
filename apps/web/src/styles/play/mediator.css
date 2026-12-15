@@ -100,3 +100,21 @@
 .su-mediator-kit > .su-shelf-ledgers__col:first-child {
   flex: 1 1 24rem;
 }
+
+/* A seat whose player is away: its content dimmed (greyed and faded) beside
+   the seats at the table, its Away chip saying why in words. The ring on the
+   seat itself stays in colour, and a seat that needs the Mediator is never
+   dimmed. Pointing at it, or moving focus into it, brings it back to full
+   strength to act on. */
+:is(.su-play-seat, .su-play-dt-seat)[data-away]:not([data-attention]) > * {
+  filter: grayscale(1);
+  opacity: 0.6;
+  transition:
+    opacity var(--dur-fast) var(--ease),
+    filter var(--dur-fast) var(--ease);
+}
+
+:is(.su-play-seat, .su-play-dt-seat)[data-away]:is(:hover, :focus-within) > * {
+  filter: none;
+  opacity: 1;
+}

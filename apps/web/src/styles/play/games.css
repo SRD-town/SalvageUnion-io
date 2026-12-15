@@ -27,3 +27,14 @@
   gap: var(--space-8);
   min-width: 0;
 }
+
+/* The crew's Member cell: an account name is one line at most 14rem, cut
+   with an ellipsis (the whole name is its title), so a long one never
+   squeezes the pilot's name and line into a narrow column. */
+.su-play-crew__who {
+  display: block;
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
