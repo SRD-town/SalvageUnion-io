@@ -2,6 +2,7 @@ import { PRODUCT } from 'game-domain/product'
 import { APP_BASE } from '../lib/appBase'
 import { PAGE_MEASURE } from '../lib/pageMeasure'
 import { componentsCopy } from '../messages/components'
+import { State } from './containers/State'
 import { Button, ChapterBand } from './index'
 import { GREY_HEADER } from './referenceEntity/card/cardChrome'
 
@@ -23,23 +24,29 @@ export function Offline() {
       <ChapterBand measure={PAGE_MEASURE} fill={GREY_HEADER}>
         {componentsCopy('offline')}
       </ChapterBand>
-      <div className="su-not-found__body su-page-body">
+      <State
+        kind="offline"
+        className="su-not-found__body su-page-body"
+        actionsClassName="su-offline__exits"
+        actions={
+          <>
+            <Button href="" variant="primary">
+              {componentsCopy('offlineTryAgain')}
+            </Button>
+            <Button href="/" variant="ghost">
+              {componentsCopy('offlineHome')}
+            </Button>
+            <Button href={`${APP_BASE}/`} variant="ghost">
+              {PRODUCT.build}
+            </Button>
+          </>
+        }
+      >
         <p className="su-not-found__lede">
           <strong>{componentsCopy('offlineYouAreOffline')}</strong>{' '}
           {componentsCopy('offlineNoSavedCopy')}
         </p>
-        <div className="su-offline__exits">
-          <Button href="" variant="primary">
-            {componentsCopy('offlineTryAgain')}
-          </Button>
-          <Button href="/" variant="ghost">
-            {componentsCopy('offlineHome')}
-          </Button>
-          <Button href={`${APP_BASE}/`} variant="ghost">
-            {PRODUCT.build}
-          </Button>
-        </div>
-      </div>
+      </State>
     </div>
   )
 }

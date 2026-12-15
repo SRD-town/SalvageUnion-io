@@ -303,7 +303,7 @@
     )
     > *,
   .su-slab-section:not(.su-starter-shelf):has(
-      > .su-slab-section__body > :is(p, .su-entity-page__prose):first-child
+      > .su-slab-section__body > :is(p, st-prose, .su-entity-page__prose):first-child
     )
     > *,
   .su-slab-section--panel > *,

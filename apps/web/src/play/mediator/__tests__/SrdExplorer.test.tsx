@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from 'bun:test'
-import { fireEvent, render, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, waitFor } from '@testing-library/react'
 import { buildChapters } from '../../../lib/chapters'
 import { SrdExplorer } from '../SrdExplorer'
 
@@ -156,5 +156,40 @@ describe('SrdExplorer', () => {
     // Either a category (schema hit) or an entity card — a schema hit lists,
     // an entity hit drills in. Both are valid; at minimum we left the home view.
     expect(container.querySelector('input[role="combobox"]')).toBeNull()
+  })
+
+  /** Type a query and wait for its listed options. */
+  async function search(container: HTMLElement, query: string): Promise<HTMLElement[]> {
+    const input = mustInput(container.querySelector('input[role="combobox"]'))
+    fireEvent.change(input, { target: { value: query } })
+    return waitFor(() => {
+      const found = [...container.querySelectorAll<HTMLElement>('[role="listbox"] [role="option"]')]
+      if (found.length === 0) throw new Error('no results yet')
+      return found
+    })
+  }
+
+  test('Enter with no row highlighted opens the first result', async () => {
+    const { container } = renderSrd()
+    await search(container, 'iron')
+    const box = container.querySelector('st-search') as HTMLElement
+    act(() => {
+      box.dispatchEvent(new CustomEvent('st-submit', { cancelable: true }))
+    })
+    await waitFor(() => expect(container.querySelector('input[role="combobox"]')).toBeNull())
+  })
+
+  test('Enter on a category row lists that category', async () => {
+    const { container } = renderSrd()
+    const options = await search(container, 'crawler types')
+    const index = options.findIndex((option) => option.textContent?.includes(LISTING))
+    expect(index).toBeGreaterThanOrEqual(0)
+    const box = container.querySelector('st-search') as HTMLElement
+    act(() => {
+      box.dispatchEvent(new CustomEvent('st-option', { detail: { index }, cancelable: true }))
+    })
+    await waitFor(() =>
+      expect(container.querySelector(`button[aria-label="Close ${LISTING}"]`)).not.toBeNull()
+    )
   })
 })

@@ -95,10 +95,7 @@ describe('useSearchCombobox', () => {
     )
     await typeAndSettle(result, 'mule')
     expect(result.current.results.map((r) => r.kind)).toEqual(['entity', 'more'])
-    const preventDefault = () => {}
-    act(() => {
-      result.current.handleKeyDown({ key: 'Enter', preventDefault })
-    })
+    act(() => result.current.submitQuery())
     expect(picked).toEqual([must(result.current.results[0]).id])
     expect(queries).toEqual([])
   })
@@ -128,29 +125,15 @@ describe('useSearchCombobox', () => {
     }
   })
 
-  test('ArrowDown/Enter submits the highlighted result; bare Enter submits the first', async () => {
+  test('pick opens the highlighted result; bare Enter (submitQuery) opens the first', async () => {
     const picked: string[] = []
     const { result } = renderHook(() => useSearchCombobox({ onSubmit: (r) => picked.push(r.id) }))
     await typeAndSettle(result, 'laser')
 
-    const preventDefault = () => {}
-    act(() => {
-      result.current.handleKeyDown({ key: 'ArrowDown', preventDefault })
-    })
-    expect(result.current.selectedIndex).toBe(0)
-    act(() => {
-      result.current.handleKeyDown({ key: 'Enter', preventDefault })
-    })
-    expect(picked).toEqual([must(result.current.results[0]).id])
-
-    act(() => {
-      result.current.handleKeyDown({ key: 'ArrowUp', preventDefault })
-    })
-    expect(result.current.selectedIndex).toBe(-1)
-    act(() => {
-      result.current.handleKeyDown({ key: 'Enter', preventDefault })
-    })
-    expect(picked).toHaveLength(2)
+    act(() => result.current.pick(1))
+    expect(picked).toEqual([must(result.current.results[1]).id])
+    act(() => result.current.submitQuery())
+    expect(picked).toEqual([must(result.current.results[1]).id, must(result.current.results[0]).id])
   })
 
   test('with onSubmitQuery, bare Enter hands it the query; a highlighted row still opens (r5 E3)', async () => {
@@ -163,19 +146,11 @@ describe('useSearchCombobox', () => {
       })
     )
     await typeAndSettle(result, ' laser ')
-    const preventDefault = () => {}
-    act(() => {
-      result.current.handleKeyDown({ key: 'Enter', preventDefault })
-    })
+    act(() => result.current.submitQuery())
     expect(queries).toEqual(['laser'])
     expect(picked).toEqual([])
 
-    act(() => {
-      result.current.handleKeyDown({ key: 'ArrowDown', preventDefault })
-    })
-    act(() => {
-      result.current.handleKeyDown({ key: 'Enter', preventDefault })
-    })
+    act(() => result.current.pick(0))
     expect(picked).toEqual([must(result.current.results[0]).id])
     expect(queries).toHaveLength(1)
   })
@@ -222,14 +197,11 @@ describe('useSearchCombobox', () => {
     expect(result.current.announcement).toBeNull()
   })
 
-  test('aria wiring: activedescendant follows the highlighted option', async () => {
-    const { result } = renderHook(() => useSearchCombobox({ onSubmit: () => {} }))
+  test('a pick past the list opens nothing', async () => {
+    const picked: string[] = []
+    const { result } = renderHook(() => useSearchCombobox({ onSubmit: (r) => picked.push(r.id) }))
     await typeAndSettle(result, 'laser')
-
-    expect(result.current.inputProps['aria-activedescendant']).toBeUndefined()
-    act(() => {
-      result.current.handleKeyDown({ key: 'ArrowDown', preventDefault: () => {} })
-    })
-    expect(result.current.inputProps['aria-activedescendant']).toBe(result.current.optionId(0))
+    act(() => result.current.pick(99))
+    expect(picked).toEqual([])
   })
 })

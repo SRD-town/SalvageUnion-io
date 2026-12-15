@@ -120,6 +120,8 @@ export { CardImage } from './compositions/CardImage'
 export type { ContentsGroup, ContentsRow } from './compositions/ContentsChapter'
 export { ContentsChapter } from './compositions/ContentsChapter'
 export { heroImageSizes } from './compositions/cardImageSizes'
+// SearchBox — the kit's st-search driving a search's own field and list.
+export { defineSearchBox } from './compositions/defineSearchBox'
 // digestRollTable — a banded d20 table as rows, highest first (the book's order);
 // digestColumnsTable — a two-roll columns table (Callsign) as its columns
 export type {
@@ -156,6 +158,7 @@ export {
 // the SRD roll-table page's bands and the app's Play tables, banded in the
 // surface tone
 export { RollTableInstrument } from './compositions/RollTableInstrument'
+export { SearchBox } from './compositions/SearchBox'
 // SearchListbox — the one list a search's results hang in (Minis or Compacts, `form`).
 export { SearchListbox } from './compositions/SearchListbox'
 // StartHere — the one onboarding block, on the SRD's home and the app's front door

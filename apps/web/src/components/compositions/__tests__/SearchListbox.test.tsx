@@ -36,7 +36,6 @@ function list(props: Partial<Parameters<typeof SearchListbox>[0]> = {}) {
       size="compact"
       ready
       results={[MULE, CHASSIS]}
-      selectedIndex={1}
       optionId={(i) => `opt-${i}`}
       modelOf={(r) => (r.kind === 'entity' ? model : undefined)}
       target={{ href: (r) => `/${r.id}` }}
@@ -46,11 +45,10 @@ function list(props: Partial<Parameters<typeof SearchListbox>[0]> = {}) {
 }
 
 describe('SearchListbox', () => {
-  test('every result is an option; the highlighted one is selected', () => {
+  test('every result is an option, by its id (the kit marks the highlighted one)', () => {
     list()
     const options = screen.getAllByRole('option')
     expect(options.map((o) => o.id)).toEqual(['opt-0', 'opt-1'])
-    expect(options[1]?.getAttribute('aria-selected')).toBe('true')
   })
 
   test('size picks the entity form: a Compact each, or one Ledger', () => {
@@ -63,7 +61,7 @@ describe('SearchListbox', () => {
   })
 
   test('a Ledger keeps the search’s order: a category first stays first', () => {
-    list({ size: 'mini', results: [CHASSIS, MULE], selectedIndex: 0 })
+    list({ size: 'mini', results: [CHASSIS, MULE] })
     const options = screen.getAllByRole('option')
     expect(options.map((o) => o.id)).toEqual(['opt-0', 'opt-1'])
     expect(options[0]?.textContent).toContain('Category')
@@ -145,7 +143,6 @@ describe('SearchListbox', () => {
     list({
       size: 'mini',
       results: rows.map((r) => r.result as SearchComboboxResult),
-      selectedIndex: -1,
       modelOf: (r) => rows.find((row) => row.result.id === r.id)?.model as typeof model,
     })
     const [gun, keyword, guide] = screen.getAllByRole('option')

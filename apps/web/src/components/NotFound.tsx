@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { CHAPTER_REFS } from '../lib/chapters'
 import { PAGE_MEASURE } from '../lib/pageMeasure'
 import { componentsCopy } from '../messages/components'
+import { State } from './containers/State'
 import { CHAPTER_BAND_COLOR, ChapterBand, Slab, ToneStrip } from './index'
 import { GREY_HEADER } from './referenceEntity/card/cardChrome'
 
@@ -44,7 +45,7 @@ export function NotFound({ search, didYouMean, back }: NotFoundProps) {
       >
         {componentsCopy('pageNotFound')}
       </ChapterBand>
-      <div className="su-not-found__body su-page-body">
+      <State kind="not-found" className="su-not-found__body su-page-body">
         <p className="su-not-found__lede">
           <strong>{componentsCopy('n404SalvageOperationFailed')}</strong>{' '}
           {componentsCopy('thisPageWasBrokenDown')}
@@ -67,7 +68,7 @@ export function NotFound({ search, didYouMean, back }: NotFoundProps) {
             ))}
           </ul>
         </nav>
-      </div>
+      </State>
     </div>
   )
 }

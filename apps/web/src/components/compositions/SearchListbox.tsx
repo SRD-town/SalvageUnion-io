@@ -30,8 +30,6 @@ type SearchListboxProps = {
   /** The index is loaded; until then the list pends. */
   ready: boolean
   results: readonly SearchComboboxResult[]
-  /** The option the arrow keys highlight (`useSearchCombobox`). */
-  selectedIndex: number
   optionId: (index: number) => string
   /** The model an entity result draws; none, and it is drawn as a category line. */
   modelOf: (result: SearchComboboxResult) => EntityFormModel | undefined
@@ -115,7 +113,8 @@ function runs(
  * bar's field and in the Mediator's Reference alike: the entities a Ledger
  * (a line each, its kind, Tech Level and cost in columns) or a Compact each
  * (`size`), each schema hit a category line, all in the search's own order,
- * the option the arrow keys reach marked `aria-selected`; the index pending,
+ * each line a `role="option"` the kit's `st-search` (`SearchBox`) marks
+ * `aria-selected` as the arrow keys reach it; the index pending,
  * then a search that matched nothing saying so in the searcher's words
  * (`searchCopy`, chrome K8). Every result is a link to its page, or, where the
  * host drills in place, an act.
@@ -125,7 +124,6 @@ export function SearchListbox({
   label,
   ready,
   results,
-  selectedIndex,
   optionId,
   modelOf,
   style,
@@ -141,7 +139,6 @@ export function SearchListbox({
     ({
       id: optionId(index),
       role: 'option',
-      'aria-selected': index === selectedIndex,
       // A link stays a link; an act is reached through the combobox alone.
       ...('open' in target ? { tabIndex: -1 } : {}),
     }) as const
@@ -222,7 +219,6 @@ export function SearchListbox({
             <SearchLedger
               key={run.entities[0]?.result.id}
               run={run.entities}
-              selectedIndex={selectedIndex}
               optionId={optionId}
               modelOf={modelOf}
               target={form.target}
@@ -276,12 +272,11 @@ const INK_PAINT: Paint = {
 /** A run of entity results as one Ledger: the highlighted row filled with ink (`.su-search-ledger`). */
 function SearchLedger({
   run,
-  selectedIndex,
   optionId,
   modelOf,
   target,
   query,
-}: Pick<SearchListboxProps, 'selectedIndex' | 'optionId' | 'modelOf' | 'query'> & {
+}: Pick<SearchListboxProps, 'optionId' | 'modelOf' | 'query'> & {
   run: readonly Indexed[]
   target: LinkTarget
 }) {
@@ -308,7 +303,6 @@ function SearchLedger({
         linkAttrs: {
           id: optionId(index),
           role: 'option',
-          'aria-selected': index === selectedIndex,
           // The option is the name alone, its kind in the next cell: named
           // with it, so four results called Stefanus are told apart by ear
           // as they are by eye ("Stefanus, Pattern · Magpie").

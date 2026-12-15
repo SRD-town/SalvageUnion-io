@@ -1,5 +1,6 @@
 import { PAGE_MEASURE } from '../lib/pageMeasure'
 import { componentsCopy } from '../messages/components'
+import { State } from './containers/State'
 import { Button, ChapterBand } from './index'
 import { GREY_HEADER } from './referenceEntity/card/cardChrome'
 
@@ -16,20 +17,26 @@ export function SignInUnavailable() {
       <ChapterBand measure={PAGE_MEASURE} fill={GREY_HEADER}>
         {componentsCopy('signInUnavailable')}
       </ChapterBand>
-      <div className="su-not-found__body su-page-body">
+      <State
+        kind="sign-in-unavailable"
+        className="su-not-found__body su-page-body"
+        actionsClassName="su-offline__exits"
+        actions={
+          <>
+            <Button href="/reference/" variant="primary">
+              {componentsCopy('signInUnavailableReference')}
+            </Button>
+            <Button href="/" variant="ghost">
+              {componentsCopy('offlineHome')}
+            </Button>
+          </>
+        }
+      >
         <p className="su-not-found__lede">
           <strong>{componentsCopy('signInUnavailableLead')}</strong>{' '}
           {componentsCopy('signInUnavailableBody')}
         </p>
-        <div className="su-offline__exits">
-          <Button href="/reference/" variant="primary">
-            {componentsCopy('signInUnavailableReference')}
-          </Button>
-          <Button href="/" variant="ghost">
-            {componentsCopy('offlineHome')}
-          </Button>
-        </div>
-      </div>
+      </State>
     </div>
   )
 }
