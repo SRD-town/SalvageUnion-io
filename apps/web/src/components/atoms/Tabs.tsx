@@ -131,9 +131,25 @@ export function Tabs<Value extends string>({
     const rows = [...root.querySelectorAll<HTMLElement>('st-tab-list')].filter(
       (row) => row.closest('st-tabs') === root
     )
-    for (const row of rows) {
-      row.setAttribute('role', 'tablist')
-      row.setAttribute('aria-label', row.dataset.label ?? '')
+    // The row's own element can arrive before the root's (or alone, when the
+    // root's load fails): from then on its shadow root holds the tablist, so
+    // the row must stop being one, or the page names two.
+    let drawn = false
+    const unname = () => {
+      drawn = true
+      for (const row of rows) {
+        row.removeAttribute('role')
+        row.removeAttribute('aria-label')
+      }
+    }
+    if (customElements.get('st-tab-list') === undefined) {
+      for (const row of rows) {
+        row.setAttribute('role', 'tablist')
+        row.setAttribute('aria-label', row.dataset.label ?? '')
+      }
+      void customElements.whenDefined('st-tab-list').then(() => {
+        if (!drawn) unname()
+      })
     }
     const written = own()
     const open = written.findIndex((tab) => tab.dataset.value === value)
@@ -180,10 +196,7 @@ export function Tabs<Value extends string>({
     return () => {
       root.removeEventListener('click', onClick)
       root.removeEventListener('keydown', onKey)
-      for (const row of rows) {
-        row.removeAttribute('role')
-        row.removeAttribute('aria-label')
-      }
+      unname()
     }
   })
 
