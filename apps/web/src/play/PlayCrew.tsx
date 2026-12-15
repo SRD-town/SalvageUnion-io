@@ -84,7 +84,13 @@ export function PlayCrew({ gameId, selfPilotId, crew, seats }: PlayCrewProps) {
       ) : (
         <MiniGrid label={playCopy('crew')} play>
           {lines.map((line) => (
-            <li key={line.pilotId}>
+            <li
+              key={line.pilotId}
+              className="su-play-crewmate"
+              // Dimmed only once the room has said who is here: not knowing is not away.
+              data-away={(here !== null && !line.present) || undefined}
+              data-attention={line.vital.attention || line.pilotId === upNow || undefined}
+            >
               <CrewLine
                 line={line}
                 upNow={line.pilotId === upNow}

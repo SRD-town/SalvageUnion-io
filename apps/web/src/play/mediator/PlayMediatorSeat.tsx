@@ -131,6 +131,7 @@ export function PlayMediatorSeat({
       className="su-play-seat"
       data-seat-id={seat.pilotId}
       data-attention={seat.attention || undefined}
+      data-up-now={upNow || undefined}
       data-away={away || undefined}
       data-choice-toggle=""
     >
