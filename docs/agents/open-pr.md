@@ -1,10 +1,6 @@
----
-name: open-pr
-description: Use when opening a pull request in this repo, writing or fixing a PR title or body, opening one from a cloud session, opening a dependent (stacked) PR, or when the "PR title" check fails.
-allowed-tools: Bash, Read
----
+# Pull requests
 
-# Opening a PR
+The SalvageUnion.io specifics for the srdtown plugin's `open-pr` skill: the title check, the body's headings, the version bump every PR into `main` carries, its base branch, and stacked PRs. The skill reads this page first and lets it win where they differ.
 
 `main` squash-merges: the PR **title** becomes the commit subject the
 changelog reads, and the PR **body** becomes the commit body, the decision
@@ -16,14 +12,14 @@ the review.
 A conventional commit: `type(scope): description`, scope optional (several
 scopes comma-separated), `!` for a breaking change. The one source of the
 regex and the type list is the `pr-title` job in
-[`.github/workflows/pr-title.yml`](../../../.github/workflows/pr-title.yml);
+[`.github/workflows/pr-title.yml`](../../.github/workflows/pr-title.yml);
 read it there rather than from memory. A title that does not match fails that
 required check, and an edited title reruns it on its own: no push needed.
 
 ## Body
 
 The headings of
-[`.github/pull_request_template.md`](../../../.github/pull_request_template.md),
+[`.github/pull_request_template.md`](../../.github/pull_request_template.md),
 in order, each short:
 
 - **Summary** — what this PR does, in a sentence or two.
@@ -60,5 +56,5 @@ and reviews wake it, unless whoever asked for the PR says not to.
 ## Dependent PRs
 
 A PR that builds on another unmerged PR lands only as a `gh stack`; the
-commands and the rules are the [Merging](../../../AGENTS.md#merging) section of
+commands and the rules are the [Merging](../../AGENTS.md#merging) section of
 the root `AGENTS.md`. Do not open it as a plain PR against the other branch.

@@ -11,7 +11,7 @@ The record of the claude.ai/code environment (selector → Cloud); no CLI or API
 4. **No Cloudflare MCP hosts.** OAuth fails in the cloud; the connectors below stand in.
 5. **Connectors (claude.ai → Customize → Connectors).** Cloudflare Developer Platform, which is deprecated: its successor is
    the Cloudflare API connector at `https://mcp.cloudflare.com/mcp` (owner OAuth). No Observability connector is installed.
-6. **Signed in with no setup.** `bun run dev:backend` ([`site-ops`](../../.claude/skills/site-ops/SKILL.md#local-and-agent-backends)).
+6. **Signed in with no setup.** `bun run dev:backend` ([site operations](../agents/site-ops.md#local-and-agent-backends)).
 7. **`bun run dev` needs no env file.** It runs the site Worker beside the dev server, with the test sign-in.
 8. **Playwright.** The image's Chromium is older than `@playwright/test`'s: run e2e specs with `executablePath: '/opt/pw-browsers/chromium'`, never `playwright install`.
 9. **Setup script.** Paste the script below; it runs as root, must exit 0, and is snapshotted, so the hook is a no-op at start.

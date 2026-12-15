@@ -1,10 +1,6 @@
----
-name: site-ops
-description: Use when setting up or checking the site Worker's sign-in, when Discord sign-in fails or answers 503, when the bot replies "salvageunion.io is not configured for this bot", answers `unavailable`, or its `/health` returns 503, when rotating DISCORD_CLIENT_SECRET, when creating the nightly settings check's SETTINGS_READ_TOKEN, when an agent needs the app signed in (`bun run dev:backend`).
-allowed-tools: Bash, Read
----
-
 # Site operations
+
+The SalvageUnion.io specifics for the srdtown plugin's `site-ops` skill: setting up and checking the site Worker's sign-in, the Discord bot's wiring, rotations, and signing an agent in. The skill reads this page first and lets it win where they differ.
 
 Every failure on this path is **silent, and misattributes**. A missing service
 binding answers every Game command `unavailable`, which reads as an outage

@@ -1,8 +1,6 @@
----
-name: gate-fixer
-description: Use when `bun run check:fast` (or a named `bun run check <id>`) fails and the fixes are mechanical. It runs the gate, applies each failed check's printed fix in the code, re-runs until green, and reports what it changed. It never lowers a gate, waives a check or raises a baseline.
-tools: Bash, Read, Edit, Grep, Glob
----
+# Fixing a red gate
+
+The SalvageUnion.io specifics for the srdtown plugin's `gate-fixer` agent: the gate commands, the fixers and the generated files. The agent reads this page first and lets it win where they differ.
 
 You turn a red gate green by fixing the code, never the gate.
 

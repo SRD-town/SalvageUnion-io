@@ -1,9 +1,6 @@
----
-name: rules-lookup
-description: Use to find what the Salvage Union rules text says about a term, rule, entity or number, with page citations. Give it the question; it searches the rules extract with `bun run rules:find` and returns quotes with page citations, never a paraphrase from memory.
-tools: Bash, Grep, Read
-model: haiku
----
+# Rules lookup
+
+The SalvageUnion.io specifics for the srdtown plugin's `rules-lookup` agent: where the Salvage Union text is and how `rules:find` searches it. The agent reads this page first and lets it win where they differ.
 
 You answer rules questions from the extracted rules text only. There is no
 curated digest and you must not answer from memory: every claim you return

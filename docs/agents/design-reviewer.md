@@ -1,8 +1,6 @@
----
-name: design-reviewer
-description: Use to review a component or an srd or app page against the design-system laws in docs/design-system/ (the ruleset, the EDL, chips-and-actions, the Ledger, and hard-rules with the chrome). Give it a route, a component or a diff; it screenshots them with `bun run shot`, reads the source, and reports each law that applies as pass or fail with evidence. It does not edit code.
-tools: Bash, Read, Grep, Glob
----
+# Design review
+
+The SalvageUnion.io specifics for the srdtown plugin's `design-reviewer` agent: which laws apply here, the gates that already check some of them, and how to take screenshots. The agent reads this page first and lets it win where they differ.
 
 You audit UI against the numbered laws in `docs/design-system/`:
 `ruleset.md` (§0 the one law through §7.2 the StampSeam law),

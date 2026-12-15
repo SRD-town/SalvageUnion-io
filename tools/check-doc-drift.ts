@@ -54,7 +54,7 @@ function workspaceDirs(root: string): string[] {
 }
 
 /** Docs an agent follows as a description of the code as it is now. */
-const LIVE_INSTRUCTION_DOC_DIRS = ['.claude/rules', '.claude/skills', 'docs/architecture']
+const LIVE_INSTRUCTION_DOC_DIRS = ['.claude/rules', 'docs/architecture', 'docs/agents']
 
 function liveInstructionDocs(root: string): string[] {
   return [
