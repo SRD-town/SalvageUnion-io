@@ -4,17 +4,16 @@
 # Assets (ADR-033) for every file it serves. The Worker answers only misses
 # and `/build` (src/worker/index.ts), and every page it answers comes back
 # through the asset binding, so this file is the ONLY source of security headers.
+# The build (`kithtown({ headers: true })`, astro.config.ts) puts the Kith.town
+# baseline in front of it under `/*`: HSTS, nosniff, X-Frame-Options DENY,
+# Referrer-Policy and Permissions-Policy. Set one of those below only to
+# change it; the CSP is this site's own.
 #
 # `tools/check-observability.ts` requires the CSP here to allow 'self', where the
 # browser posts its error reports (`/__errors`, src/worker/index.ts);
 # tools/smoke-production.sh asserts the CSP and HSTS actually reach the browser.
 
 /*
-  X-Frame-Options: DENY
-  X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: geolocation=(), microphone=(), camera=()
-  Strict-Transport-Security: max-age=63072000; includeSubDomains
   X-DNS-Prefetch-Control: on
   # connect-src MUST keep 'self', or the browser blocks every error report
   # before it leaves the page — silent, and it looks healthy (zero errors).

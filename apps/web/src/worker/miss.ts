@@ -15,8 +15,8 @@
  *     (`../lib/redirects.ts`).
  *   - `case-301`: a page asked for in other letter case, where the lower-case
  *     address has a page → a **301** to it.
- *   - `not-found`: anything else → `404.html`, read through the asset
- *     binding, with a 404.
+ *   - `not-found`: anything else → the site's 404 page, read through the
+ *     asset binding, with a 404 (the kit's `notFoundPage`).
  *
  * The 404s say `cache-control: no-store`; the 301 is permanent and cacheable.
  *
@@ -32,6 +32,7 @@
  * (the CSP and the rest of the `/*` block) for its path, `/404`.
  */
 
+import { notFoundPage } from 'kithtown/worker'
 import { API_V1_PATH } from '../lib/apiV1Paths'
 import { appPath } from '../lib/appBase'
 import { currentPathFor, formerSitePath, retiredSitePage } from '../lib/redirects'
@@ -40,9 +41,6 @@ type Assets = { fetch(request: Request): Promise<Response> }
 
 /** A permanent redirect is cacheable for a day. */
 const MOVED_CACHE = 'public, max-age=86400'
-
-/** `/404`, not `/404.html`: the asset server's HTML handling redirects the latter. */
-const NOT_FOUND_PAGE = '/404'
 
 function notFound(body: BodyInit | null, headers?: HeadersInit): Response {
   const merged = new Headers(headers)
@@ -72,17 +70,6 @@ function apiNotFound(url: URL): Response {
 /** A rotated or never-built chunk: nothing a browser could render. */
 function isChunk(pathname: string): boolean {
   return pathname.startsWith('/assets/') || pathname.startsWith(appPath('/assets/'))
-}
-
-/**
- * Whether the binding handed back the 404 page itself. Deployed, it is a file
- * and answers 200. The dev server renders the same page and says 404 with it,
- * and that is still the page: only an answer with no HTML in it falls back to
- * the bare line, so a mistyped address looks the same in dev as it does live.
- */
-function isNotFoundPage(page: Response): boolean {
-  if (page.ok) return true
-  return page.status === 404 && (page.headers.get('content-type') ?? '').startsWith('text/html')
 }
 
 export async function serveMiss(request: Request, env: { ASSETS: Assets }): Promise<Response> {
@@ -129,10 +116,8 @@ export async function serveMiss(request: Request, env: { ASSETS: Assets }): Prom
     }
   }
 
-  // 5. Every other miss: the site's own 404 page.
-  const page = await env.ASSETS.fetch(new Request(new URL(NOT_FOUND_PAGE, url), { method: 'GET' }))
-  if (!isNotFoundPage(page)) {
-    return notFound('Not found', { 'content-type': 'text/plain;charset=UTF-8' })
-  }
-  return notFound(page.body, page.headers)
+  // 5. Every other miss: the site's own 404 page. The kit reads it through
+  // the binding (a page the dev server renders with a 404 still counts), says
+  // `no-store`, and falls back to a bare line when there is no page.
+  return notFoundPage(request, env.ASSETS)
 }
