@@ -180,10 +180,9 @@ describe('entityCard', () => {
       { name: 'Heat', value: '3/6', inline: true },
       { name: 'Systems — 1', value: 'Armour Plating' },
     ],
-    footer: 'The app',
   }
 
-  test('renders heading, prose, fields, then a rule and the footer', () => {
+  test('renders heading, prose, fields, then a rule and the family footer', () => {
     expect(entityCard(card)).toEqual({
       accent: 0x7a978a,
       blocks: [
@@ -194,7 +193,11 @@ describe('entityCard', () => {
         // A full-width field is a slab: bold heading, body beneath.
         { kind: 'text', content: '**Systems — 1**\nArmour Plating' },
         { kind: 'separator' },
-        { kind: 'text', content: '-# The app · [JRVS.works](https://jrvs.works)' },
+        {
+          kind: 'text',
+          content:
+            '-# [salvageunion.io](https://salvageunion.io) \\|\\| Rolls by [Randsum](https://randsum.dev)',
+        },
       ],
     })
   })

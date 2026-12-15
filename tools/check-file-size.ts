@@ -42,7 +42,7 @@ const SCAN_FLOOR = 630
  * within MAX_LINES.
  */
 export const OVER_BUDGET: Readonly<Record<string, number>> = {
-  'apps/discord-bot/src/gameCards.ts': 660,
+  'apps/discord-bot/src/gameCards.ts': 655,
   'apps/web/src/build/npc/CrewBoard.tsx': 617,
   'apps/web/src/lib/rules/creation.ts': 713,
   'packages/gates/lib/statFidelity.ts': 780,

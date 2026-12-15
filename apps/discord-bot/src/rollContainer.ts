@@ -32,6 +32,7 @@
 import { ROLL_LABEL_MAX } from 'game-domain/botWire'
 import type { RefRollTable, RollOnTableOutcome } from 'salvageunion-reference'
 import {
+  DISCORD_FOOTER,
   DISCORD_NEUTRAL_ACCENT,
   DISCORD_ROLL_ACCENT,
   discordCiteLine,
@@ -43,9 +44,9 @@ import {
 } from 'salvageunion-reference'
 import type { CoreRollBand } from 'salvageunion-reference/rules'
 import { coreRollBand, coreRollBandLabel } from 'salvageunion-reference/rules'
+import { sourceField } from 'srdtown/bot'
 import type { ContainerBlock, ContainerData } from './container'
 import { deriveLabel } from './derivedLabel'
-import { ROLL_ATTRIBUTION } from './format'
 
 /** Longest value that reads as a headline rather than as body copy. */
 const INLINE_HEADLINE_MAX = 60
@@ -205,11 +206,9 @@ export function buildRollContainerData(
     blocks.push({ kind: 'text', content: linkTraitReferences(truncate(body, 1800)) })
   }
 
+  blocks.push({ kind: 'text', content: sourceField(discordCiteLine(toEntityModel(table))) })
   blocks.push({ kind: 'separator' })
-  blocks.push({
-    kind: 'text',
-    content: `-# ${discordCiteLine(toEntityModel(table))} · ${ROLL_ATTRIBUTION}`,
-  })
+  blocks.push({ kind: 'text', content: DISCORD_FOOTER })
 
   return {
     accent: band !== null ? DISCORD_ROLL_ACCENT[band] : DISCORD_NEUTRAL_ACCENT,
