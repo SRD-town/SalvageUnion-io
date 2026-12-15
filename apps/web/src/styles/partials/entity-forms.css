@@ -1867,9 +1867,25 @@ ul:has(> li > .su-entity-index:not(.su-entity-index--bare))
   --su-strip-grain: var(--su-grain-paper);
 }
 
+/* The tab is a one-cell grid: the hole and the name share the cell. The hole
+   holds its layout (`contain`), so the paint round it is ink, never scroll,
+   and the name's stretched link still spans the whole head. */
 .su-entity-compact__head[data-notch]:not([data-row]) .su-entity-compact__notch {
   background-color: transparent;
-  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.su-entity-compact__head[data-notch]:not([data-row]) .su-entity-compact__notch > * {
+  grid-area: 1 / 1;
+}
+
+.su-entity-compact__hole {
+  align-self: stretch;
+  contain: layout;
+  justify-self: stretch;
+  pointer-events: none;
+  z-index: -1;
 }
 
 .su-entity-compact__frame[data-bodyless] {
@@ -1898,7 +1914,7 @@ ul:has(> li > .su-entity-index:not(.su-entity-index--bare))
   pointer-events: auto;
 }
 
-.su-entity-compact__head[data-notch]:not([data-row]) .su-entity-compact__notch::before {
+.su-entity-compact__hole::before {
   background-color: var(--su-strip);
   background-image: var(--su-strip-grain);
   background-origin: border-box;
