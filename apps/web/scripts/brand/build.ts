@@ -94,7 +94,7 @@ function write(path: string, data: string | Buffer) {
 }
 
 /** The bot token in 1Password (vault SUSRD, item discord-bot, field Bot Token). */
-const DISCORD_TOKEN_REF = 'op://JrvsWorks/susrd-discord-bot/token'
+const DISCORD_TOKEN_REF = 'op://Kith/susrd-discord-bot/token'
 
 function readOnePassword(ref: string): string {
   const read = Bun.spawnSync(['op', 'read', ref], { stderr: 'inherit' })
