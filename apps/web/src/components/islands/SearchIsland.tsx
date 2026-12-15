@@ -318,8 +318,14 @@ export function SearchIsland({ navigate, variant = 'bar' }: SearchIslandProps = 
       className={hero ? undefined : 'su-union-bar__search-input'}
       containerClassName={hero ? 'su-hero-search__field' : undefined}
       glyph={hero ? 'full' : undefined}
-      // The combobox's role and wiring are the kit's (`SearchBox`).
       aria-label={islandsCopy('searchTheReference')}
+      // The kit wires the combobox (`SearchBox`) once its element is defined;
+      // the server's markup, and the page before then, carry the same role.
+      role="combobox"
+      aria-autocomplete="list"
+      aria-expanded={isOpen}
+      // Only while the list is there to point at.
+      aria-controls={isOpen ? listboxId : undefined}
     />
   )
 

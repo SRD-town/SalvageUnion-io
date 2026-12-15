@@ -151,8 +151,13 @@ function SrdHome({
           autoComplete="off"
           value={query}
           onChange={(e) => handleInput(e.target.value)}
-          // The combobox's role, wiring and keys are the kit's (`SearchBox`).
           aria-label={mediatorCopy('searchTheReference')}
+          // The same wiring the kit's `st-search` writes (`SearchBox`), so the
+          // field is a combobox in any markup rendered without the element.
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={open}
+          aria-controls={open ? listboxId : undefined}
         />
         <div className="su-sr-only" aria-live="polite">
           {announcement}
