@@ -1941,14 +1941,27 @@ ul:has(> li > .su-entity-index:not(.su-entity-index--bare))
    As a Compact's tab (above): the band paints nothing, the name's hole
    paints the band's colour and grain round itself, so the name stands on
    the tile's paper, or on the ground of a header-only tile. The band clips
-   the paint at its padding box, so its top rule stays drawn. */
+   the paint at its top and sides only, so a focus ring still shows below
+   it, and draws its top rule over the paint, where its border was. */
 .su-entity-index__band[data-notch] {
   --su-solid: linear-gradient(var(--color-ink) 0 0); /* design-tokens-ignore(gradient): solid */
   --su-clear: linear-gradient(transparent 0 0); /* design-tokens-ignore(gradient): clear */
   --su-strip-grain: none;
   background-image: var(--su-clear);
+  border-top-color: transparent;
+  clip-path: inset(0 0 -100vmax);
   isolation: isolate;
-  overflow: clip;
+  overflow-x: clip;
+  position: relative;
+}
+
+.su-entity-index:not(.su-entity-index--bare) .su-entity-index__band[data-notch]::after {
+  background-color: var(--color-ink-40);
+  content: '';
+  height: var(--bw-chrome);
+  inset: calc(-1 * var(--bw-chrome)) 0 auto;
+  pointer-events: none;
+  position: absolute;
 }
 
 .su-entity-index__band[data-notch][data-grain='ink'] {

@@ -8,6 +8,7 @@
  */
 
 .su-play-bar {
+  align-items: flex-end;
   column-gap: var(--space-8);
   flex-wrap: wrap;
   padding: var(--space-8) var(--space-8) 0;
@@ -28,12 +29,11 @@
 
 /*
  * The band's line: the title's cut-out sits flush on the band's foot, so
- * every other item stands off it. The speckle layer is absolute and takes no
- * room. Below `lg` the title has its own line under the controls (the break,
+ * every other item stands off it. Below `lg` the title has its own line under the controls (the break,
  * then the title, last in the line's order): its text's own height, a little
  * room above and below.
  */
-.su-play-bar > :not(.su-play-bar__notch, .su-grain-layer) {
+.su-play-bar > :not(.su-play-bar__notch) {
   margin-bottom: var(--space-4);
 }
 
@@ -66,7 +66,7 @@
     padding: var(--space-12) var(--space-12) 0;
   }
 
-  .su-play-bar > :not(.su-play-bar__notch, .su-grain-layer) {
+  .su-play-bar > :not(.su-play-bar__notch) {
     margin-bottom: var(--space-12);
   }
 
@@ -143,6 +143,20 @@
 .su-play-bar--line {
   padding-top: var(--space-6);
   row-gap: var(--space-2);
+}
+
+/* Its title's line is always the foot, the cut-out's paint round it painting
+   everything above: lines stack up from it (`wrap-reverse`), so a control
+   that does not fit rises to a line above the title, under the crumb, which
+   comes last and so tops the band. Under `wrap-reverse` the foot is
+   `flex-start`. */
+.su-play-bar.su-play-bar--line {
+  align-items: flex-start;
+  flex-wrap: wrap-reverse;
+}
+
+.su-play-bar--line > .su-play-bar__crumb {
+  order: 1;
 }
 .su-play-bar--line > .su-play-bar__crumb {
   display: flex;

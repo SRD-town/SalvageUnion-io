@@ -37,11 +37,11 @@ import { liveLabel, pausedBand, phaseBand } from './play.model'
 
 /**
  * The band: its controls on a line, the title's cut-out flush with its foot
- * (`play/bar.css` lifts every other item off the foot, so the line keeps one
- * centre, and sets its gaps and padding by the width).
+ * (`play/bar.css` stands its items on the foot, lifts every other item off
+ * it, so the line keeps one centre, and sets its gaps and padding by the
+ * width).
  */
 const BAR = {
-  alignItems: 'flex-end',
   display: 'flex',
   isolation: 'isolate',
   minWidth: 0,
@@ -69,7 +69,8 @@ const TITLE = {
 } satisfies CSSProperties
 const CLIPS = {
   display: 'block',
-  overflow: 'hidden',
+  // Across only, so a tall glyph (É, Q) still shows above and below its line.
+  overflowX: 'clip',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
 } satisfies CSSProperties
@@ -84,8 +85,9 @@ const TITLE_CAPS = capsLabel({ size: 'readout' })
 const LINE_TITLE = {
   display: 'flex',
   minWidth: 'min-content',
+  whiteSpace: 'nowrap',
 } satisfies CSSProperties
-const KEEPS = { flexShrink: 0 } satisfies CSSProperties
+const KEEPS = { flexShrink: 0, whiteSpace: 'nowrap' } satisfies CSSProperties
 const GIVES_WAY = {
   minWidth: 0,
   overflow: 'hidden',
