@@ -3,8 +3,8 @@
 version: 2
 updates:
   - package-ecosystem: 'github-actions'
-    # `directory: '/'` scans only .github/workflows; the composite action in
-    # .github/actions/setup-bun needs its own entry or it stalls behind them.
+    # `directory: '/'` scans only .github/workflows; the composite actions in
+    # .github/actions/ need their own entry or they stall behind them.
     directories:
       - '/'
       - '/.github/actions/*'

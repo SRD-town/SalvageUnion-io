@@ -148,7 +148,9 @@ jobs:
           persist-credentials: false
 
       - name: Setup Bun
-        uses: ./.github/actions/setup-bun
+        uses: jrvs-works/ci/setup-bun@v1
+        with:
+          cache: 'false'
 
       # Every gate except the test suite and the site build (their own jobs
       # below), from the ONE registry in gates.config.ts — the same list
@@ -185,7 +187,9 @@ jobs:
           persist-credentials: false
 
       - name: Setup Bun
-        uses: ./.github/actions/setup-bun
+        uses: jrvs-works/ci/setup-bun@v1
+        with:
+          cache: 'false'
 
       - name: Tests with coverage floors
         run: bun run test:coverage
@@ -222,7 +226,9 @@ jobs:
           persist-credentials: false
 
       - name: Setup Bun
-        uses: ./.github/actions/setup-bun
+        uses: jrvs-works/ci/setup-bun@v1
+        with:
+          cache: 'false'
 
       # `build` does not typecheck: static-checks typechecks every workspace.
       - name: Build the site with the test sign-in
@@ -297,7 +303,9 @@ jobs:
           persist-credentials: false
 
       - name: Setup Bun
-        uses: ./.github/actions/setup-bun
+        uses: jrvs-works/ci/setup-bun@v1
+        with:
+          cache: 'false'
 
       # The one build, as build-web makes it, signed out.
       - name: Build the site
@@ -338,7 +346,9 @@ jobs:
           persist-credentials: false
 
       - name: Setup Bun
-        uses: ./.github/actions/setup-bun
+        uses: jrvs-works/ci/setup-bun@v1
+        with:
+          cache: 'false'
 
       - name: Bundle the Worker that actually deploys
         env:
@@ -364,8 +374,9 @@ jobs:
 
       # tools/release.ts imports nothing installed, so no `bun install`.
       - name: Set up Bun
-        uses: ./.github/actions/setup-bun
+        uses: jrvs-works/ci/setup-bun@v1
         with:
+          cache: 'false'
           install: 'false'
 
       - name: Require a version bump over main

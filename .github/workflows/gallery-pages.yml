@@ -59,7 +59,9 @@ jobs:
           persist-credentials: false
 
       - name: Setup Bun
-        uses: ./.github/actions/setup-bun
+        uses: jrvs-works/ci/setup-bun@v1
+        with:
+          cache: 'false'
 
       - name: Assemble every open PR's gallery
         env:

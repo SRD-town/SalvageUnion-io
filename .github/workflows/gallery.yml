@@ -60,7 +60,9 @@ jobs:
           fi
 
       - name: Setup Bun
-        uses: ./.github/actions/setup-bun
+        uses: jrvs-works/ci/setup-bun@v1
+        with:
+          cache: 'false'
 
       - name: Build the site with the test sign-in
         uses: ./.github/actions/test-build

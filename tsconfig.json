@@ -5,26 +5,19 @@
   // and adds its own runtime: the DOM and JSX (`apps/web`) or the workerd
   // globals (the two Workers, one project each so their generated `Env`s do not
   // merge). An app checks the package sources it imports under its own runtime.
+  // The JRVS.works baseline (jrvs-works-ci: strict, noUncheckedIndexedAccess,
+  // noImplicitOverride, noFallthroughCasesInSwitch, bundler resolution, JSON
+  // modules, noEmit, skipLibCheck) is extended; SU's own options follow.
+  "extends": "jrvs-works-ci/tsconfig",
   "compilerOptions": {
-    /* Strict Type-Checking Options */
-    "strict": true,
-
     /* Additional Checks */
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noImplicitReturns": true,
-    "noFallthroughCasesInSwitch": true,
-    "noUncheckedIndexedAccess": true,
-    "noImplicitOverride": true,
 
     /* Module Resolution Options */
-    "moduleResolution": "bundler",
-    "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
-
-    /* Emit: none. Every project is a type-check; bundlers do the building. */
-    "noEmit": true,
 
     /* Interop Constraints */
     "isolatedModules": true,
@@ -35,12 +28,7 @@
     "target": "ES2022",
     "lib": ["ES2022"],
     "module": "ESNext",
-    "moduleDetection": "force",
     "types": ["node", "bun-types"],
-
-    /* Type Checking */
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true,
 
     /* Incremental builds */
     "incremental": true

@@ -72,7 +72,9 @@ jobs:
           persist-credentials: false
 
       - name: Setup Bun
-        uses: ./.github/actions/setup-bun
+        uses: jrvs-works/ci/setup-bun@v1
+        with:
+          cache: 'false'
 
       - name: Build the site with the test sign-in
         uses: ./.github/actions/test-build
@@ -130,7 +132,9 @@ jobs:
           persist-credentials: false
 
       - name: Setup Bun
-        uses: ./.github/actions/setup-bun
+        uses: jrvs-works/ci/setup-bun@v1
+        with:
+          cache: 'false'
 
       - name: Audit the dependency tree
         run: bun run audit
@@ -148,7 +152,9 @@ jobs:
           persist-credentials: false
 
       - name: Setup Bun
-        uses: ./.github/actions/setup-bun
+        uses: jrvs-works/ci/setup-bun@v1
+        with:
+          cache: 'false'
 
       - name: Run the nightly-only registry checks
         run: bun run check --profile=nightly
@@ -178,7 +184,9 @@ jobs:
           persist-credentials: false
 
       - name: Setup Bun
-        uses: ./.github/actions/setup-bun
+        uses: jrvs-works/ci/setup-bun@v1
+        with:
+          cache: 'false'
 
       - name: Install 1Password CLI
         uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50 # v4.1.0

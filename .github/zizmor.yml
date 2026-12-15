@@ -13,7 +13,7 @@ rules:
         'jrvs-works/ci/*': ref-pin
 
   # Suggests the `$/` self-repository syntax for local actions. Every
-  # `./.github/actions/setup-bun` reference would change for no gain.
+  # `./.github/actions/*` reference would change for no gain.
   # Advisory-only upstream.
   self-repository:
     disable: true
