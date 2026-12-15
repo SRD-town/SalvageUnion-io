@@ -33,7 +33,7 @@ export const PRODUCT = {
   play: 'Games',
   descriptor: 'The Salvage Union Character Builder',
   playDescriptor: 'The Salvage Union Table Manager',
-  tagline: 'You’re in The Union, now!',
+  tagline: 'You’re in The Union now!',
   taglineBy: 'Lester “Stumpy” Owens',
   wordmark: 'salvageunion.io',
 } as const
