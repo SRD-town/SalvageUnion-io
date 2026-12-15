@@ -123,8 +123,11 @@ describe('the Cockpit frame', () => {
 
   test('on foot the bar and the foot wear the pilot’s orange, ink on it', async () => {
     await renderCockpit({ gameId: null, gameName: null })
-    for (const band of [screen.getByRole('banner'), screen.getByRole('contentinfo')]) {
-      expect(band.style.background).toBe(CHAPTER_BAND_COLOR.pilot)
+    // The bar's cut-out paints its band round the title's hole (`play/bar.css`).
+    const bar = screen.getByRole('banner')
+    expect(bar.style.getPropertyValue('--su-strip')).toBe(CHAPTER_BAND_COLOR.pilot)
+    expect(screen.getByRole('contentinfo').style.background).toBe(CHAPTER_BAND_COLOR.pilot)
+    for (const band of [bar, screen.getByRole('contentinfo')]) {
       expect(band.style.color).toBe('var(--color-ink)')
       expect(band.classList.contains('su-play-band')).toBe(true)
     }
@@ -167,7 +170,9 @@ describe('the Cockpit frame', () => {
       }) as HTMLButtonElement
       expect(stop.disabled).toBe(true)
       // The words and Resume are the pinned notice's (`TableNotices`), over every screen.
-      expect(screen.getByRole('banner').style.background).toBe('rgb(176, 67, 43)')
+      expect(screen.getByRole('banner').style.getPropertyValue('--su-strip')).toBe(
+        'rgb(176, 67, 43)'
+      )
     } finally {
       answerReads(ANSWERS)
     }

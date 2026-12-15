@@ -11,7 +11,9 @@
  * The bar is the screen's chapter band, in its
  * phase's colour (`tone`, `PHASE_TONE`: on foot the pilot's orange, Boarded
  * the mech's green, Downtime the Cantina's pink), speckled, with the title
- * notched into its foot on a cut-out of the page ground, in ink. Its
+ * notched into its foot on a cut-out that is a hole (`play/bar.css`): the
+ * band paints nothing, the cut-out paints the band round itself, so the
+ * title stands on whatever the bar stands on, in ink. Its
  * foreground is whichever of ink and paper prints on the band (ruleset
  * §3.8); a band that prints paper is an ink ground (`data-ground`, chrome
  * K1), so the outlined buttons on it draw in paper. The colour crossfades
@@ -28,7 +30,7 @@
 
 import type { CSSProperties, ReactNode } from 'react'
 import type { ChapterTone } from '../components/index'
-import { Badge, Button, capsLabel, Speckle, tokens } from '../components/index'
+import { Badge, Button, capsLabel, tokens } from '../components/index'
 import { cn } from '../lib/cn'
 import type { PlayReadOnly } from './play.model'
 import { liveLabel, pausedBand, phaseBand } from './play.model'
@@ -54,16 +56,19 @@ const BACK = {
 } satisfies CSSProperties
 
 /**
- * The notch: the title on a cut-out of the page ground, in ink, flush with
- * the band's foot, as `ChapterBand`'s title sits on a page's band. Its line
- * is the controls' line (`.su-play-bar__notch`, `play/bar.css`), so the
- * title's text centres with the chips and buttons beside it.
+ * The notch: the title on a cut-out that is a hole, in ink, flush with the
+ * band's foot, as `ChapterBand`'s title sits on a page's band. Its line is
+ * the controls' line (`.su-play-bar__notch`, `play/bar.css`), so the title's
+ * text centres with the chips and buttons beside it. The paint round the
+ * hole stands outside the cut-out, so the text clips inside it (`CLIPS`).
  */
 const TITLE = {
-  background: 'var(--color-wk-bg)',
   color: 'var(--color-ink)',
   margin: 0,
   minWidth: 0,
+} satisfies CSSProperties
+const CLIPS = {
+  display: 'block',
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
@@ -112,6 +117,10 @@ const SLOT = {
 
 /** Pushes the channel button and ⋯ to the bar's end. */
 const SPACER = { flex: '1 1 0%' } satisfies CSSProperties
+
+/** The band's paint, for its cut-out to draw round itself (`play/bar.css`). */
+const paintOf = (band: { style: { background: string; color: string } }): CSSProperties =>
+  ({ ...BAR, '--su-strip': band.style.background, color: band.style.color }) as CSSProperties
 
 export type PlayBarProps = {
   /** The Game's name, or solo the pilot's (`playTitle`). */
@@ -189,9 +198,8 @@ export function PlayBar({
       <header
         data-ground={band.ground}
         className="su-play-bar su-play-bar--line su-play-band"
-        style={{ ...BAR, ...band.style }}
+        style={paintOf(band)}
       >
-        <Speckle grain="ink" />
         <p className="su-play-bar__crumb">
           {line.game !== null && <span className="su-play-bar__crumb-game">{line.game}</span>}
           <span>
@@ -212,7 +220,7 @@ export function PlayBar({
         </Button>
         {lineTitle === null ? (
           <h1 className={cn(NOTCH, TITLE_CAPS)} style={TITLE}>
-            {title}
+            <span style={CLIPS}>{title}</span>
           </h1>
         ) : (
           <h1 className={cn(NOTCH, TITLE_CAPS)} style={{ ...TITLE, ...LINE_TITLE }}>
@@ -242,17 +250,12 @@ export function PlayBar({
     )
   }
   return (
-    <header
-      data-ground={band.ground}
-      className="su-play-bar su-play-band"
-      style={{ ...BAR, ...band.style }}
-    >
-      <Speckle grain="ink" />
+    <header data-ground={band.ground} className="su-play-bar su-play-band" style={paintOf(band)}>
       <Button href={backHref} back surface="instrument" variant="ghost" size="compact" style={BACK}>
         {backLabel}
       </Button>
       <h1 className={cn(NOTCH, TITLE_CAPS)} style={TITLE}>
-        {title}
+        <span style={CLIPS}>{title}</span>
       </h1>
       {stamp && (
         <Badge shape="stamp" size="compact" className={STAMP} style={ONLINE}>

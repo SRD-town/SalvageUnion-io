@@ -94,6 +94,47 @@
 }
 
 /*
+ * The bar's cut-out is a hole (`partials/cutout.css`, as a page's chapter
+ * band): the bar paints nothing, and the title's cut-out paints the band's
+ * colour and speckle round itself, above and to each side, never below, so
+ * the title shows whatever the bar stands on. The bar clips the paint at its
+ * top and sides (and keeps it out of the screen's scroll width); its menus
+ * still hang below it. The paint crossfades as the band did.
+ */
+.su-play-bar {
+  --su-solid: linear-gradient(var(--color-ink) 0 0); /* design-tokens-ignore(gradient): solid */
+  /* The paint is an image to a contrast checker (axe reads no pseudo-element),
+     so it defers on the bar's text instead of reading the screen's ground. */
+  --su-clear: linear-gradient(transparent 0 0); /* design-tokens-ignore(gradient): clear */
+  background-image: var(--su-clear);
+  clip-path: inset(0 0 -100vmax);
+  overflow-x: clip;
+}
+
+.su-play-bar__notch {
+  position: relative;
+}
+
+.su-play-bar__notch::before {
+  background-color: var(--su-strip);
+  background-image: var(--su-grain-ink);
+  background-origin: border-box;
+  background-size: calc(6 * var(--space-64)) calc(6 * var(--space-64));
+  border: 100vmax solid transparent;
+  border-bottom-width: 0;
+  content: '';
+  inset: -100vmax -100vmax 0;
+  mask:
+    var(--su-solid) border-box,
+    var(--su-solid) padding-box;
+  mask-composite: exclude;
+  pointer-events: none;
+  position: absolute;
+  transition: background-color var(--dur-phase) var(--ease);
+  z-index: -1;
+}
+
+/*
  * A phone's band is one controls line, the title on
  * its cut-out notched into the band's foot, under one crumb line on the band
  * (the Game · the phase). Sentence case: capitals are the
