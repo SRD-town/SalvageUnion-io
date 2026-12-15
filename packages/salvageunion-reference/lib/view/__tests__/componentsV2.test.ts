@@ -80,3 +80,19 @@ describe('toComponentsV2', () => {
     expect(json.components).toEqual([])
   })
 })
+
+describe('the kit serialiser, as this site relies on it', () => {
+  test('a section with nothing beside it goes as its lines; one with no text goes', () => {
+    const json = toComponentsV2({
+      accent: 0,
+      blocks: [
+        { kind: 'section', text: ['a', 'b'] },
+        { kind: 'section', text: [], button: { kind: 'link', url: 'https://z', label: 'Z' } },
+      ],
+    })
+    expect(json.components).toEqual([
+      { type: 10, content: 'a' },
+      { type: 10, content: 'b' },
+    ])
+  })
+})

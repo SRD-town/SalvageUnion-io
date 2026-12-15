@@ -14,35 +14,32 @@
  * a chassis's card only links by name.
  */
 
+import {
+  COMPONENT_EMBED_MAX_BYTES,
+  componentEmbedBytes,
+  componentEmbedJson as containerEmbedJson,
+} from 'kithtown/bot/components'
 import { sourceField } from 'kithtown/bot/credit'
 import { SRD_SITE_URL } from '../origin'
 import type { RefMetaEntity, RefObjectAnyPattern } from '../schemas/index'
-import { toComponentsV2 } from './componentsV2'
 import { discordAccent } from './discordAccents'
 import type { DiscordCard, DiscordCardParts } from './discordCard'
 import { discordCard, discordCardParts } from './discordCard'
 import { toEntityModel } from './toEntityModel'
 
-/** Discord's ceiling for a Component Embed's whole payload, in UTF-8 bytes. */
-export const COMPONENT_EMBED_MAX_BYTES = 3000
+/**
+ * Discord's ceiling for a Component Embed's whole payload, in UTF-8 bytes, and
+ * an embed's size as served (each `<` escaped): the kit's.
+ */
+export { COMPONENT_EMBED_MAX_BYTES, componentEmbedBytes }
 
 /**
  * A card as a Component Embed's JSON: one Container, its accent the card's
- * tone, written by the serialiser every bot reply goes through too.
+ * tone, written by the kit's serialiser every bot reply goes through too. A
+ * pasted link has no bot to call back, so action buttons and menus are left out.
  */
 export function componentEmbedJson(card: DiscordCard): string {
-  return JSON.stringify({
-    component: toComponentsV2({ accent: discordAccent(card.tone), blocks: card.blocks }),
-  })
-}
-
-/**
- * A Component Embed's size as served: the SRD escapes each `<` in the JSON as
- * `<` before it goes in the page's `<script>`, which adds five bytes each.
- */
-export function componentEmbedBytes(json: string): number {
-  const escapes = json.split('<').length - 1
-  return new TextEncoder().encode(json).length + escapes * 5
+  return containerEmbedJson({ accent: discordAccent(card.tone), blocks: card.blocks })
 }
 
 /** Whether a card fits the one budget both surfaces share. */
