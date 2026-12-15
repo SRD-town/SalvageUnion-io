@@ -3,7 +3,7 @@
 # docs/ARCHITECTURE.md#dependencies.
 version: 2
 updates:
-  # The owner's own libraries (srdtown, @srdtown/*, @randsum/*), the day each
+  # The owner's own libraries (kithtown, srdtown, their scopes, @randsum/*), the day each
   # ships: one grouped PR, merged once its checks are green. No cooldown, like
   # bunfig.toml's minimumReleaseAgeExcludes for them. Everything else is
   # updated by hand.
@@ -12,12 +12,14 @@ updates:
     schedule:
       interval: 'daily'
     allow:
+      - dependency-name: 'kithtown'
+      - dependency-name: '@kithtown/*'
       - dependency-name: 'srdtown'
       - dependency-name: '@srdtown/*'
       - dependency-name: '@randsum/*'
     groups:
       jrvs-works:
-        patterns: ['srdtown', '@srdtown/*', '@randsum/*']
+        patterns: ['kithtown', '@kithtown/*', 'srdtown', '@srdtown/*', '@randsum/*']
     commit-message:
       prefix: 'chore(deps)'
 
