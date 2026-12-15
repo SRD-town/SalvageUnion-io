@@ -44,7 +44,8 @@ const navigations: unknown[] = []
 // that resolve after it runs. See `serverMock.ts` for the capture/restore rules.
 const serverMocks = await installServerMocks({
   call: (name, args) => {
-    mutations.push({ name, args })
+    // Kith's table (`GameKithRow`) is a read through `roomCall`, not a change.
+    if (name !== 'games.kith') mutations.push({ name, args })
   },
   // A router that records where Play goes. `useRouter` answers, so
   // `AppLink` renders this `Link`: a plain anchor carrying its props.

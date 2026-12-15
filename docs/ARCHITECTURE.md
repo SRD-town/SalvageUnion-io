@@ -97,7 +97,7 @@ An Area's headline names the ADRs folded into it; its detail is the spec doc it 
     Declare every import; a shared runtime package is a root `catalog:` entry, a shared dev tool a root devDependency.
 31. **Audit and overrides** <a id="audit"></a>
     `bun run audit` fails any advisory (PRs touching manifests, and nightly); it ignores nothing.
-    `overrides`: `sharp` is a floor and `miniflare`'s `undici` and `@cloudflare/vitest-plugin`'s `zod` pins until each asks for the fix; `deepmerge` points at `vendor/deepmerge`, upstream 4.3.1 with GHSA-gcqx-w48m-w2h4 fixed (no fixed release exists; PWA build only); drop both once upstream ships one. `workbox-build`'s `glob` (14) and `filelist`'s `minimatch` (11) fix GHSA-3g3m-2fjr-6pw4 and GHSA-g3hv-75wg-m249 (PWA build only; `filelist` only through `jake`'s CLI); drop each once its parent asks for the fix. `terser` and `ws` (dev, build) likewise. `css-what` 8.1.0 (`svgo`, build) fixes three advisories; drop when `svgo` asks for 8.
+    `overrides`: `sharp` is a floor and `miniflare`'s `undici` and `@cloudflare/vitest-plugin`'s `zod` pins until each asks for it; `deepmerge` points at `vendor/deepmerge`, upstream 4.3.1 with GHSA-gcqx-w48m-w2h4 fixed (no fixed release; PWA build only); drop both on a fix upstream. `workbox-build`'s `glob` (14) and `filelist`'s `minimatch` (11) fix GHSA-3g3m-2fjr-6pw4 and GHSA-g3hv-75wg-m249 (PWA build only); drop each when its parent asks. `terser` and `ws` (dev, build) likewise. `css-what` 8.1.0 (`svgo`, build) fixes three advisories until `svgo` asks for 8.
 32. **Dead code** <a id="dead-code"></a>
     `bun run knip` with `includeEntryExports`; delete what it flags; `@public` and `@knipignore` are the only escape hatches.
 33. **MCP servers** <a id="mcp"></a>
@@ -194,6 +194,8 @@ Retired (text in git): ADR-001, ADR-002, ADR-003, ADR-004, ADR-012, ADR-015, ADR
     Header links Reference | Training Bay | Games, logo `/`; Play is a pilot page's mode; no Games in Builder.
     Amends ADR-051 §1, ADR-052 §1, §4–§6, ADR-062 §1–§3.
 67. **ADR-067 Game Prep and plan** · [full text](adr/067-game-prep.md)
-    Amends ADR-059.
+    Amends ADR-059; amended by ADR-069.
 68. **ADR-068 One Moment** · [full text](adr/068-one-moment.md)
     Amends ADR-051 §6.
+69. **ADR-069 Kith** · [full text](adr/069-kith-managed-tables.md)
+    Amends ADR-067 §3.

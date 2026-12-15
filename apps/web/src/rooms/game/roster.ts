@@ -19,6 +19,8 @@ export type GameRead = {
   gameId: string
   name: string
   description: string | null
+  /** The Kith table the Game is linked to (ADR-069), by campaign id; null when none. */
+  kithCampaignId: string | null
   templateOrigin: string | null
   mediator: boolean
   organizer: boolean
@@ -152,6 +154,7 @@ export class GameRoster {
       gameId: game.gameId,
       name: game.name,
       description: game.description,
+      kithCampaignId: game.kithCampaignId,
       templateOrigin: game.templateOrigin,
       mediator: member.mediator,
       organizer: member.organizer,
@@ -188,9 +191,14 @@ export class GameRoster {
   /** The roster, for any member. */
   /**
    * The Game's settings (ADR-067 §3), the Organiser's to change: its name,
-   * and the description its invite shows (blank clears it).
+   * the description its invite shows (blank clears it), and the Kith table it
+   * is linked to (ADR-069; null unlinks). The Worker has asked Kith that the
+   * Organiser runs that table before it sends the link here.
    */
-  updateSettings(actor: string, patch: { name?: string; description?: string }): void {
+  updateSettings(
+    actor: string,
+    patch: { name?: string; description?: string; kithCampaignId?: string | null }
+  ): void {
     this.store.sql.transaction(() => {
       this.store.requireOrganizer(actor)
       if (patch.name !== undefined) {
@@ -207,6 +215,9 @@ export class GameRoster {
           'update game set description = ? where id = 1',
           description === '' ? null : description
         )
+      }
+      if (patch.kithCampaignId !== undefined) {
+        this.store.rows('update game set kith_campaign_id = ? where id = 1', patch.kithCampaignId)
       }
     })
   }

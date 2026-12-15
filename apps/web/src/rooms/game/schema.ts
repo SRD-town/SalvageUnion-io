@@ -246,3 +246,12 @@ export const GAME_ROOM_CHANGE_LOG: readonly string[] = [
       )`,
   'create index change_log_field on change_log (field, ts)',
 ]
+
+/**
+ * Step 9 of `GAME_ROOM` (ADR-069): the Kith table the Game is linked to, by
+ * its campaign id, or null. Kith keeps the table's schedule and answers; the
+ * Game shows it beside its own and plays on without it.
+ */
+export const GAME_ROOM_KITH: readonly string[] = [
+  'alter table game add column kith_campaign_id text',
+]

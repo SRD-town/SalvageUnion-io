@@ -28,6 +28,12 @@ export const CALL_ARGS = {
   'games.destroy': GAME.extend({ dropTemplateUnits: z.boolean().optional() }),
   'games.setMediator': GAME.extend({ userId: z.string(), mediator: z.boolean() }),
   'games.update': GAME.extend({ name: z.string().optional(), description: z.string().optional() }),
+  'games.linkKith': GAME.extend({ link: z.string().max(500).nullable() }),
+  'games.kith': GAME,
+  'games.kithAnswer': GAME.extend({
+    sessionId: z.string().max(100),
+    intent: z.enum(['in', 'maybe', 'out']),
+  }),
   'games.removeMember': GAME.extend({ userId: z.string().optional() }),
   'games.takeOffRoster': GAME.extend({ pilotId: z.string() }),
   'games.putBack': GAME.extend({ unitIds: z.array(z.string()).min(1).max(8) }),

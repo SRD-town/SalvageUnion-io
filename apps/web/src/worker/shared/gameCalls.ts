@@ -30,6 +30,7 @@ import type { PostRollResult } from 'game-domain/games/discord'
 import { mayBindChannel } from 'game-domain/games/discord'
 import { pilotLabelOf } from 'game-domain/pilotLabel'
 import type { GamePlan } from 'game-domain/schemas/gamePlan'
+import type { KithBinding } from 'srdtown/kith'
 import type { GameActAnswer, GameActArgs, GameActName, GameActResult } from '../../rooms/game/acts'
 import type { GameRead, Profile } from '../../rooms/game/roster'
 import { templateList } from '../../rooms/game/template'
@@ -42,6 +43,8 @@ import { gameBindingView, rollChannel, soloBindingView } from './channelBindings
 import type { SharedDb } from './db'
 import { CALL_ARGS } from './gameCallArgs'
 import { gameOfInvite, gamesOf, memberAccountNames, membershipOf } from './games'
+import type { KithAnswer } from './kithCalls'
+import { kithAnswerFor, kithLinkFor, kithTableFor } from './kithCalls'
 import { bindablePlaces, bindHere, bindPicked, launchAnswer } from './launchBinding'
 import { bringBack } from './rejoin'
 
@@ -60,10 +63,13 @@ export type CallDeps = {
   account(discordId: string): AccountStub
   /** The bot's relay (`wrangler.jsonc` `BOT`); unbound, a roll is not posted. */
   bot: BotRelay | undefined
+  kith: KithBinding | undefined // Kith's gateway (`KITH`, ADR-069); unbound, none shows
   newId(): string
 }
 
 type Caller = { discordId: string; accountId: string }
+type GameArgs = { gameId: string }
+
 type Call = (who: Caller, args: never, deps: CallDeps) => Promise<unknown>
 
 /** An act's value, or its refusal thrown for the answer. */
@@ -265,6 +271,24 @@ const CALLS = {
     const { gameId: _gameId, ...patch } = a
     await act(room, who.discordId, 'updateSettings', patch)
     return republished(room, null)
+  },
+  /** ADR-069: link the Game to a Kith table the Organiser runs there; a blank link unlinks. */
+  'games.linkKith': async (who: Caller, a: GameArgs & { link: string | null }, deps: CallDeps) => {
+    const kithCampaignId = await kithLinkFor(deps.kith, who.discordId, a.link)
+    const room = deps.game(a.gameId)
+    await act(room, who.discordId, 'updateSettings', { kithCampaignId })
+    return republished(room, null)
+  },
+  /** ADR-069: whether Kith is bound, and the linked table as the member sees it (null: none, Kith away). */
+  'games.kith': async (who: Caller, a: { gameId: string }, deps: CallDeps) => {
+    const read = await act(deps.game(a.gameId), who.discordId, 'read', undefined as never)
+    const table = await kithTableFor(deps.kith, who.discordId, read?.kithCampaignId ?? null)
+    return { bound: deps.kith !== undefined, table }
+  },
+  /** ADR-069: a member's answer to the linked Kith table's next session. */
+  'games.kithAnswer': async (who: Caller, a: GameArgs & KithAnswer, deps: CallDeps) => {
+    const read = await act(deps.game(a.gameId), who.discordId, 'read', undefined as never)
+    return { table: await kithAnswerFor(deps.kith, who.discordId, read?.kithCampaignId ?? null, a) }
   },
   /** Leave (`userId` absent) or, as the Organiser, remove a member; their units go home first. */
   'games.removeMember': async (

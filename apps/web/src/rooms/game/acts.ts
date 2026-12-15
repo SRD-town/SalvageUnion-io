@@ -59,8 +59,10 @@ const GAME_ACTS = {
     // A new Mediator starts with empty notes, the running encounter's too (r6 B1).
     if (a.mediator) c.room.opposition.handOver(a.userId, already)
   },
-  updateSettings: (c: ActContext, a: { name?: string; description?: string }) =>
-    c.room.roster.updateSettings(c.actor, a),
+  updateSettings: (
+    c: ActContext,
+    a: { name?: string; description?: string; kithCampaignId?: string | null }
+  ) => c.room.roster.updateSettings(c.actor, a),
   updateProfile: (c: ActContext, a: { profile: Profile }) =>
     c.room.roster.updateProfile(c.actor, a.profile),
   inviteCode: (c: ActContext) => c.room.roster.inviteCode(c.actor, c.at),

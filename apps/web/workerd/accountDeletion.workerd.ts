@@ -27,6 +27,7 @@ function calls(gameId: string) {
     game,
     account: account as never,
     bot: undefined,
+    kith: undefined,
     newId: () => gameId,
   }
   return async (who: { discordId: string; accountId: string }, name: string, args: object) => {

@@ -88,6 +88,7 @@ function world(over: Partial<CallDeps> = {}) {
         },
       }) as never,
     bot: undefined,
+    kith: undefined,
     newId: () => `id-${++ids}`,
     ...over,
   }
@@ -562,6 +563,146 @@ describe("Discord's channels", () => {
     expect(await post({ gameId })).toEqual({
       ok: true,
       value: { kind: 'posted', channelId: 'c-solo', messageId: 'm-2' },
+    })
+  })
+})
+
+/**
+ * A Kith gateway that knows one table, `c1`, which `d-org` runs and the
+ * player has a seat at, with one session to come (ADR-069).
+ */
+function fakeKith(state = { up: true, intent: null as string | null }) {
+  const session = () => ({
+    sessionId: 's1',
+    title: 'Session 4',
+    startsAt: Date.UTC(2027, 0, 15, 19),
+    endsAt: Date.UTC(2027, 0, 15, 22),
+    day: '2027-01-15',
+    dayLabel: 'Fri 15 Jan',
+    state: 'SCHEDULED',
+    location: null,
+    campaignId: 'c1',
+    rosterSize: 2,
+    tally: { in: state.intent === 'in' ? 1 : 0, out: 0, maybe: 0, noReply: 1 },
+    quorum: {
+      rule: 'quorum',
+      required: 2,
+      saidIn: 0,
+      roster: 2,
+      met: false,
+      confirmed: false,
+      state: 'SCHEDULED',
+      slipped: false,
+    },
+    inJeopardy: false,
+    mine: true,
+    canAnswer: true,
+    myIntent: state.intent,
+    circleId: 'k1',
+    role: 'player',
+  })
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+  const seen: { method: string; path: string; viewer: string | null }[] = []
+  const binding = {
+    fetch: async (request: Request): Promise<Response> => {
+      if (!state.up) throw new TypeError('Network connection lost.')
+      const path = new URL(request.url).pathname.replace(/^\/v1/, '')
+      const viewer = request.headers.get('kith-viewer')
+      seen.push({ method: request.method, path, viewer })
+      if (path === '/campaigns/c1') {
+        return json({
+          id: 'c1',
+          listing: { name: 'The Hollow Crown' },
+          member: true,
+          canEdit: viewer === 'd-org',
+        })
+      }
+      if (path === '/campaigns/c1/sessions') return json({ upcoming: [session()], past: [] })
+      if (path === '/sessions/s1/rsvp' && request.method === 'PUT') {
+        state.intent = ((await request.json()) as { intent: string }).intent
+        return json({ ok: true })
+      }
+      return json({ error: { code: 'not_found', message: 'No such table.' } }, 404)
+    },
+  }
+  return { binding, seen, state }
+}
+
+describe('a Game run on Kith (ADR-069)', () => {
+  const linked = async (kith: ReturnType<typeof fakeKith>) => {
+    const w = world({ kith: kith.binding })
+    const gameId = (await w.call('games.create', { name: 'Tenacity' })) as string
+    const code = (await w.call('invites.link', { gameId })) as string
+    await w.call('invites.redeem', { code }, PLAYER)
+    return { ...w, gameId }
+  }
+
+  test('the Organiser links a table they run, from its address, and every member sees it', async () => {
+    const kith = fakeKith()
+    const { call, gameId } = await linked(kith)
+    await call('games.linkKith', { gameId, link: 'https://kith.town/table/campaign/c1' })
+    expect(await call('games.get', { gameId }, PLAYER)).toMatchObject({ kithCampaignId: 'c1' })
+    const read = (await call('games.kith', { gameId }, PLAYER)) as { table: unknown }
+    expect(read.table).toMatchObject({
+      name: 'The Hollow Crown',
+      url: 'https://kith.town/table/campaign/c1',
+      next: { sessionId: 's1', myIntent: null },
+    })
+    // Kith is asked as whoever is looking, never as the Game.
+    expect(kith.seen.at(-1)?.viewer).toBe(PLAYER.discordId)
+  })
+
+  test('a link is refused unless the Organiser runs that table on Kith, and only they may set one', async () => {
+    const kith = fakeKith()
+    const { call, deps, gameId } = await linked(kith)
+    const refused = (who: typeof ORG, link: string) =>
+      gameCall('games.linkKith', { gameId, link }, who, deps)
+    expect(await refused(ORG, 'https://example.com/x')).toMatchObject({ ok: false })
+    expect(await refused(ORG, 'https://kith.town/table/campaign/nope')).toEqual({
+      ok: false,
+      refusal: 'Kith has no such table you can see, or can’t be reached just now',
+    })
+    // The player sits at c1 but does not run it; and is not the Organiser here either.
+    expect(await refused(PLAYER, 'https://kith.town/table/campaign/c1')).toEqual({
+      ok: false,
+      refusal: 'Only someone who runs that table on Kith can link a Game to it',
+    })
+    expect((await call('games.get', { gameId })) as object).toMatchObject({ kithCampaignId: null })
+  })
+
+  test('a member answers the next session on Kith, and a blank link unlinks', async () => {
+    const kith = fakeKith()
+    const { call, deps, gameId } = await linked(kith)
+    await call('games.linkKith', { gameId, link: 'c1' })
+    const answered = (await call(
+      'games.kithAnswer',
+      { gameId, sessionId: 's1', intent: 'in' },
+      PLAYER
+    )) as { table: { next: { myIntent: string } } }
+    expect(answered.table.next.myIntent).toBe('in')
+    expect(
+      await gameCall('games.kithAnswer', { gameId, sessionId: 's9', intent: 'in' }, PLAYER, deps)
+    ).toEqual({ ok: false, refusal: 'That is not the Kith table’s next session' })
+    await call('games.linkKith', { gameId, link: '  ' })
+    expect(await call('games.kith', { gameId }, PLAYER)).toEqual({ bound: true, table: null })
+  })
+
+  test('with Kith unreachable or unbound the Game plays on and shows no table', async () => {
+    const kith = fakeKith()
+    const { call, deps, gameId } = await linked(kith)
+    await call('games.linkKith', { gameId, link: 'c1' })
+    kith.state.up = false
+    expect(await call('games.kith', { gameId }, PLAYER)).toEqual({ bound: true, table: null })
+    expect(
+      await gameCall('games.kithAnswer', { gameId, sessionId: 's1', intent: 'in' }, PLAYER, deps)
+    ).toEqual({ ok: false, refusal: 'Kith can’t be reached just now: try again in a moment' })
+    expect(await call('games.get', { gameId }, PLAYER)).toMatchObject({ name: 'Tenacity' })
+    const unbound = world()
+    const other = (await unbound.call('games.create', { name: 'Quiet' })) as string
+    expect(await unbound.call('games.kith', { gameId: other })).toEqual({
+      bound: false,
+      table: null,
     })
   })
 })

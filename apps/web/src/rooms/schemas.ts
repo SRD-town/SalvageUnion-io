@@ -9,6 +9,7 @@ import {
 } from './account/schema'
 import {
   GAME_ROOM_CHANGE_LOG,
+  GAME_ROOM_KITH,
   GAME_ROOM_NANITES,
   GAME_ROOM_PREP,
   GAME_ROOM_SALVAGE_OFFERS,
@@ -38,4 +39,5 @@ export const GAME_ROOM: Migrations = [
   GAME_ROOM_SESSION,
   GAME_ROOM_PREP,
   GAME_ROOM_SALVAGE_OFFERS,
+  GAME_ROOM_KITH,
 ]

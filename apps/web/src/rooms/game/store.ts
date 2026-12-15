@@ -40,6 +40,8 @@ export type GameRow = {
   name: string
   /** A line or two on what the Game is, shown on its invite; null when unsaid. */
   description: string | null
+  /** The Kith table the Game is linked to (ADR-069), by campaign id; null when none. */
+  kithCampaignId: string | null
   templateOrigin: string | null
   primaryCrawlerId: string | null
   createdAt: number
@@ -70,6 +72,7 @@ export class GameStore {
       gameId: String(row.game_id),
       name: String(row.name),
       description: (row.description as string | null) ?? null,
+      kithCampaignId: (row.kith_campaign_id as string | null) ?? null,
       templateOrigin: (row.template_origin as string | null) ?? null,
       primaryCrawlerId: (row.primary_crawler_id as string | null) ?? null,
       createdAt: Number(row.created_at),

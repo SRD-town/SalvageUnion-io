@@ -73,7 +73,19 @@
   // (src/worker/shared/gameCalls.ts, stopSign.ts). Not on a Preview, so a
   // Preview never posts to a real channel. The bot must ship its `Relay`
   // before this binding deploys.
-  "services": [{ "binding": "BOT", "service": "su-discord-bot", "entrypoint": "Relay" }],
+  // KITH: Kith's gateway (the `kith` Worker's `KithGateway` entrypoint, ADR-069),
+  // which shows a Game the Kith table it is linked to and takes a player's
+  // answer to its next session. Kith names this site (`props.site`) in its
+  // allowlist. Unbound, the Game plays on without it.
+  "services": [
+    { "binding": "BOT", "service": "su-discord-bot", "entrypoint": "Relay" },
+    {
+      "binding": "KITH",
+      "service": "kith",
+      "entrypoint": "KithGateway",
+      "props": { "site": "salvageunion" }
+    }
+  ],
 
   // The daily usage snapshot, the hourly feedback sweep and the nightly room
   // backup (src/worker/crons.ts, which names each schedule).

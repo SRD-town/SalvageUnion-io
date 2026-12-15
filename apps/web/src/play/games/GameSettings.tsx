@@ -8,8 +8,9 @@
 
 import { GAME_MAX_DESCRIPTION } from 'game-domain/schemas/gamePlan'
 import { useId, useRef, useState } from 'react'
+import { kithCampaignUrl } from 'srdtown/kith'
 import { ConfirmDialog } from '../../components/app'
-import { Checkbox, Field, Text, Textarea, toast } from '../../components/index'
+import { Checkbox, Field, Input, Text, Textarea, toast } from '../../components/index'
 import { CharactersLeft } from '../../components/shared/CharactersLeft'
 import { failureMessage } from '../../lib/connection/useServerAction'
 import { playGamesCopy } from '../../messages/play-games'
@@ -26,18 +27,24 @@ import type { HeldByMember } from './leaving.model'
 export function GameSettingsDialog({
   gameId,
   description,
+  kithCampaignId,
   open,
   onOpenChange,
 }: {
   gameId: string
   description: string | null
+  /** The Kith table the Game is linked to (ADR-069), or null. */
+  kithCampaignId: string | null
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
   const id = useId()
   const field = useRef<HTMLTextAreaElement>(null)
   const update = useGamesCall('games.update', { gameId })
+  const linkKith = useGamesCall('games.linkKith', { gameId })
+  const kithWas = kithCampaignId === null ? '' : kithCampaignUrl(kithCampaignId)
   const [draft, setDraft] = useState({ description: description ?? '' })
+  const [kith, setKith] = useState(kithWas)
   return (
     <ConfirmDialog
       open={open}
@@ -58,11 +65,26 @@ export function GameSettingsDialog({
           </Field>
           <CharactersLeft length={draft.description.length} max={GAME_MAX_DESCRIPTION} />
           <Text variant="hint">{playGamesCopy('gameDescriptionHint')}</Text>
+          <Field label={playGamesCopy('kithTable')} htmlFor={`${id}-kith`}>
+            <Input
+              id={`${id}-kith`}
+              type="url"
+              inputMode="url"
+              value={kith}
+              placeholder="https://kith.town/table/campaign/…"
+              onChange={(e) => setKith(e.target.value)}
+            />
+          </Field>
+          <Text variant="hint">{playGamesCopy('kithTableHint')}</Text>
         </>
       }
       confirmLabel={playGamesCopy('saveSettings')}
       describeError={(err) => failureMessage(err, playGamesCopy('settingsNotSaved'))}
       onConfirm={async () => {
+        // Kith is asked first, and only when the link changed: it checks the Organiser
+        // runs the table, and a refusal there leaves the rest unsaved too.
+        if (kith.trim() !== kithWas)
+          await linkKith({ link: kith.trim() === '' ? null : kith.trim() })
         await update(draft)
       }}
     />

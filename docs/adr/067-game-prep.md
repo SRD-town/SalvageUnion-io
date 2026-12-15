@@ -10,6 +10,8 @@ of a campaign planner: **Game > sessions > scenes > optional encounter**.
 - **Amends** [ADR-059](059-mediator-prep-kit.md): an encounter may belong to a
   Game and keep a place in its order; the opposition fields the Mediator's own
   NPCs.
+- **Amended by** [ADR-069](069-kith-managed-tables.md): the Organiser's
+  settings gain the Kith table the Game is linked to.
 
 It also builds on ADR-044 (an NPC is designed from any Reference denizen) and
 on [ADR-066](066-training-bay-and-games.md) §1 (NPC and encounter sheets stand

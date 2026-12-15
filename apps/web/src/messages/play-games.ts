@@ -303,4 +303,14 @@ export const playGamesCopy = messages({
     'NPCs and encounters for a table you run. Start a Game as its Mediator and they are here.',
   sessionEnded: 'The group session has ended.',
   readTheRecap: 'Read the recap',
+  // A Game linked to a table run on Kith (ADR-069).
+  kithTable: 'Kith table',
+  kithTableHint:
+    'Paste the address of a table you run on kith.town, and its next session shows here. Leave it blank to unlink.',
+  kithTally: '{in} in, {maybe} maybe, {out} out',
+  kithIn: 'In',
+  kithMaybe: 'Maybe',
+  kithOut: 'Out',
+  kithYourAnswer: 'Your answer for {session}',
+  kithAnswerNotSaved: 'Your answer could not reach Kith. Try again.',
 })

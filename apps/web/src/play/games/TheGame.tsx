@@ -47,6 +47,7 @@ import { useSync } from '../../replica/syncContext'
 import { CREWMATE, useTableRead } from '../../replica/useTable'
 import { standingDownOnPurpose } from '../tableNotices.model'
 import { GameChannelRow } from './GameChannelRow'
+import { GameKithRow } from './GameKithRow'
 import { GameSettingsDialog, LeaveGameDialog } from './GameSettings'
 import { HUB_BODY } from './hubStyles.model'
 import { heldByMember } from './leaving.model'
@@ -94,6 +95,8 @@ export function TheGame({
     sessionDays?: readonly string[]
     /** The pilots and mechs a template Game came with: they stay when their holder goes. */
     templateUnitIds?: readonly string[] | undefined
+    /** The Kith table the Game is linked to (ADR-069), or null. */
+    kithCampaignId?: string | null | undefined
   }
   /** After the viewer has left the Game. */
   onLeft: () => void
@@ -281,10 +284,19 @@ export function TheGame({
           organizer,
         })}
       />
+      {/* The table run on Kith that the Game is linked to (ADR-069). */}
+      <GameKithRow
+        key={game.kithCampaignId ?? ''}
+        gameId={gameId}
+        campaignId={game.kithCampaignId ?? null}
+        organizer={organizer}
+        canWrite={canWrite}
+      />
       <GameSettingsDialog
         key={String(settings)}
         gameId={gameId}
         description={game.description ?? null}
+        kithCampaignId={game.kithCampaignId ?? null}
         open={settings}
         onOpenChange={setSettings}
       />
