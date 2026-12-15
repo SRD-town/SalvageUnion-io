@@ -200,9 +200,27 @@ html:has(.su-play-root) {
   }
 }
 
+/*
+ * From `xl` the centre stops at 72rem and the three columns stand together
+ * in the middle, any spare width shared out either side (the outer tracks are
+ * empty until the screen is wider than the three), so on a 2560px screen its
+ * bars, steps and lines never stretch. The bar and the foot still run edge to
+ * edge.
+ */
 @container play (width >= 80rem) {
   .su-play-frame {
-    grid-template-columns: 300px minmax(0, 1fr) 320px;
+    grid-template-areas:
+      'bar bar bar bar bar'
+      '. start centre end .'
+      'foot foot foot foot foot';
+    grid-template-columns: minmax(0, 1fr) 300px minmax(0, 72rem) 320px minmax(0, 1fr);
+    /* The empty outer tracks' gaps stand in for the side padding. */
+    padding-inline: 0;
+  }
+
+  .su-play-frame__bar,
+  .su-play-frame__foot {
+    margin-inline: 0;
   }
 }
 

@@ -219,6 +219,9 @@ describe('the Crew (play.md §7)', () => {
     // Presence is a chip on each crewmate's Mini (ruleset §1.3): two here, one away.
     expect(crew.getAllByText('Here')).toHaveLength(2)
     expect(crew.getByText('Away')).toBeTruthy()
+    // The away one is dimmed (`data-away`), the two here are not.
+    const lines = [...screen.getByRole('list', { name: 'Crew' }).querySelectorAll('li')]
+    expect(lines.filter((li) => li.dataset.away === 'true')).toHaveLength(1)
     // On foot is the pair's form (the pilot's Mini, MECH chip), never a chip of its own,
     // so a crewmate's name keeps its room beside their mech's.
     expect(crew.queryByText('On foot')).toBeNull()

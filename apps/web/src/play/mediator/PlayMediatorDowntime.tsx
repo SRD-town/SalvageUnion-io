@@ -256,7 +256,11 @@ export function PlayMediatorDowntime({
               const isDone = seatDone(seat, completedBy)
               const carried = (s: typeof seat) => carriedBy(s.pilotId, s.mech?.id ?? null)
               return (
-                <li key={seat.pilotId}>
+                <li
+                  key={seat.pilotId}
+                  className="su-play-dt-seat"
+                  data-away={(!seat.present && !isDone) || undefined}
+                >
                   <Entity
                     size="mini"
                     context="roster"

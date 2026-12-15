@@ -526,13 +526,15 @@ describe('the table', () => {
     expect(within(rook).getByText('Injured')).toBeTruthy()
   })
 
-  test('a seat that stopped beating is away, and says where it was last seen', async () => {
+  test('a seat that stopped beating is away: dimmed, Away, its mount where it was last seen', async () => {
     await renderCockpit()
     const wren = screen
       .getByRole('button', { name: /^Wren \(Pilot\), away/ })
       .closest('li') as HTMLElement
     expect(wren.dataset.away).toBe('true')
-    expect(within(wren).getByText('Last seen Boarded · Mule')).toBeTruthy()
+    expect(within(wren).getByText('Away')).toBeTruthy()
+    expect(within(wren).getByText('Boarded · Mule')).toBeTruthy()
+    expect(within(wren).queryByText(/^Last seen/)).toBeNull()
   })
 
   test('a seat speaks only at an exception: no Here, Away, a roll asked (K19)', async () => {

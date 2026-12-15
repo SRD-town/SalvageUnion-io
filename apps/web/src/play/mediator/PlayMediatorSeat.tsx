@@ -11,8 +11,9 @@
  *  - **Attention** — something needs the Mediator (`crewLines()`'s verdict):
  *    a ring in the bad hue around the seat, the flagged vital ▲ and critical,
  *    and the problem in words, so colour is never the only signal.
- *  - **Away** — their seat has stopped beating: the line says where they
- *    were last seen.
+ *  - **Away** — their seat has stopped beating: the seat is dimmed
+ *    (`mediator.css`), its Away chip says so, and the mount line is where
+ *    they were last seen.
  *  - **Downtime** — the line says whether they are done with the step.
  *
  * The Mini is a toggle (EDL Modes): pressed, its name aims Propose at this
@@ -130,6 +131,7 @@ export function PlayMediatorSeat({
       className="su-play-seat"
       data-seat-id={seat.pilotId}
       data-attention={seat.attention || undefined}
+      data-up-now={upNow || undefined}
       data-away={away || undefined}
       data-choice-toggle=""
     >
@@ -232,7 +234,7 @@ export function PlayMediatorSeat({
                   onClose={() => setHitting(null)}
                 />
               ) : null}
-              <SeatLine seat={seat} mount={mount} stepLine={stepLine} />
+              <SeatLine seat={seat} stepLine={stepLine} />
               {onUpNow || acted ? (
                 <div style={CHIPS}>
                   {acted && (
@@ -264,19 +266,11 @@ function SeatMount({ mount }: { mount: string }) {
   return <p style={NOTE_MUTED}>{mount}</p>
 }
 
-/** What they are doing now: the step, the roll, the problem, or where they were last seen. */
-function SeatLine({
-  seat,
-  mount,
-  stepLine,
-}: {
-  seat: MediatorSeat
-  mount: string
-  stepLine: string | null
-}) {
-  if (!seat.present) {
-    return <p style={NOTE_MUTED}>{mediatorCopy('lastSeen', { mount })}</p>
-  }
+/** What they are doing now: the step, the roll or the problem; nothing while they are away. */
+function SeatLine({ seat, stepLine }: { seat: MediatorSeat; stepLine: string | null }) {
+  // Away, the head's chip says so and the mount line above says where they
+  // were: nothing to add.
+  if (!seat.present) return null
   return (
     <>
       {seat.problem !== null && (

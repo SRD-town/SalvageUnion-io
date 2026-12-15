@@ -664,6 +664,8 @@
   font-size: var(--text-lede);
   font-weight: var(--font-weight-bold);
   min-width: 0;
+  /* A long account name breaks anywhere, not only at a hyphen. */
+  overflow-wrap: anywhere;
 }
 
 .su-game-member__marks {

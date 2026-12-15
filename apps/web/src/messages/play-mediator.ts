@@ -127,7 +127,6 @@ export const mediatorCopy = messages({
   rollAsked: 'Roll asked',
   sheet: 'Sheet',
   openSSheet: 'Open {name}’s sheet',
-  lastSeen: 'Last seen {mount}',
   propose: 'Propose',
   allProposals: 'All proposals',
   proposalsYouSent: 'Proposals you sent',
