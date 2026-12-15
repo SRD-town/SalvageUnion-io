@@ -317,6 +317,22 @@ describe('useCargo — Storage Bay works with no docked mech', () => {
     expect(captured[0]?.patch.cargoLots).toEqual([])
   })
 
+  test('scrapCrawlerLot writes the bay and the pool together', async () => {
+    const captured: CapturedUpdate[] = []
+    const part: CargoLot = { ...unitLot, id: 'lot-part', cat: 'SYSTEM', tl: 3, units: 4 }
+    const { result } = renderHook(() =>
+      useCargo({ mech: null, crawler: makeCrawler([part], { tl3: 2 }), store: makeStore(captured) })
+    )
+
+    const outcome = await result.current.scrapCrawlerLot('lot-part')
+    expect(outcome.ok).toBe(true)
+
+    expect(captured).toHaveLength(1)
+    expect(captured[0]).toMatchObject({ type: 'crawler', id: 'crawler-1' })
+    expect(captured[0]?.patch.cargoLots).toEqual([])
+    expect(captured[0]?.patch.scrapPool).toEqual({ tl3: 6 })
+  })
+
   test('a Bay edit is refused when there is no crawler at all', async () => {
     const captured: CapturedUpdate[] = []
     const { result } = renderHook(() =>

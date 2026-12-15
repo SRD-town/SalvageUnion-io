@@ -90,6 +90,7 @@ const fakeCrawler: Crawler = {
 type Spies = {
   update: ReturnType<typeof mock>
   updateCrawlerBay: ReturnType<typeof mock>
+  transfer: ReturnType<typeof mock>
 }
 
 function makeStubStore(crawler: Crawler, spies?: Partial<Spies>) {
@@ -354,6 +355,61 @@ describe('CrawlerSheet — Scrap Pool steppers', () => {
 
     expect(screen.queryByRole('button', { name: /increase t2/i })).toBeNull()
     expect(update).not.toHaveBeenCalled()
+  })
+})
+
+describe('CrawlerSheet — breaking a stowed part down', () => {
+  let restore: () => void
+  afterEach(() => {
+    restore?.()
+  })
+
+  const withPart: Crawler = {
+    ...fakeCrawler,
+    cargoLots: [
+      {
+        id: 'lot-part',
+        kind: 'unit',
+        name: 'Blue Mining Laser',
+        cat: 'SYSTEM',
+        tl: 2,
+        units: 5,
+        code: 'BLU',
+      },
+      {
+        id: 'lot-sealed',
+        kind: 'unit',
+        name: 'Sealed Crate',
+        cat: 'SEALED',
+        units: 1,
+        code: 'SEA',
+      },
+    ],
+  }
+
+  test('Scrap sends a part’s Salvage Value into its Tech Level bucket; a sealed lot has no Scrap', async () => {
+    restore = await patchCrawlerBays()
+    const transfer = mock(async () => [])
+    render(<CrawlerSheet crawler={withPart} store={makeStubStore(withPart, { transfer })} />)
+
+    expect(screen.queryByRole('button', { name: 'Scrap Sealed Crate' })).toBeNull()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Scrap Blue Mining Laser' }))
+    })
+
+    await waitFor(() => expect(transfer).toHaveBeenCalled())
+    const [request] = transfer.mock.calls.at(-1) as unknown as [
+      { updates: Array<{ type: string; patch: Partial<Crawler> }> },
+    ]
+    expect(request.updates).toHaveLength(1)
+    expect(request.updates[0]?.patch.cargoLots?.map((lot) => lot.id)).toEqual(['lot-sealed'])
+    expect(request.updates[0]?.patch.scrapPool).toEqual({ tl2: 8, tl3: 4 })
+  })
+
+  test('Read draws no Scrap', async () => {
+    restore = await patchCrawlerBays()
+    render(<CrawlerSheet crawler={withPart} store={makeStubStore(withPart)} readOnly />)
+    expect(screen.queryByRole('button', { name: 'Scrap Blue Mining Laser' })).toBeNull()
   })
 })
 
