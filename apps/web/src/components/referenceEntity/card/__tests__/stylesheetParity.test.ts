@@ -22,8 +22,13 @@ describe('card grain', () => {
     })
 
     test(`.${grainClass(grain)} wears styles/grain/${grain}.svg`, () => {
+      // One copy of each image, in a custom property the class and a band's
+      // cut-out (`cutout.css`) both read.
+      expect(css).toMatch(
+        new RegExp(`--su-grain-${grain}:\\s*url\\('\\.\\./grain/${grain}\\.svg'\\);`)
+      )
       const rule = new RegExp(
-        `\\.${grainClass(grain)}\\s*\\{\\s*background-image:\\s*url\\('\\.\\./grain/${grain}\\.svg'\\);\\s*\\}`
+        `\\.${grainClass(grain)}\\s*\\{\\s*background-image:\\s*var\\(--su-grain-${grain}\\);\\s*\\}`
       )
       expect(css).toMatch(rule)
     })

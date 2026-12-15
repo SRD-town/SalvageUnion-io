@@ -37,13 +37,6 @@
   gap: var(--space-16);
 }
 
-/* The book's crews in the side column (`StarterShelf`): on the page's ground,
-   no paper panel, and at the column's width, so their Ledgers fit it. Its
-   tab is cut from that ground too (the cut-out law, R45). */
-.su-starter-shelf {
-  --cutout-ground: initial;
-}
-
 .su-starter-shelf > .su-slab-section__body {
   background-color: transparent;
   padding-inline: 0;

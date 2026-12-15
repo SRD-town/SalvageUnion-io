@@ -17,7 +17,7 @@ import type { Finding } from './_findings'
  *   ink-deep, or on or inside a button or a field.
  * - `band`: Manage (the Training Bay, the Play hub, a Game's page, the invite
  *   screen) is paper under its area's band, and the band keeps its speckle
- *   (`ChapterBand`'s `.su-grain-layer`).
+ *   (`ChapterBand`'s `[data-band-grain]`, which its cut-out paints).
  */
 
 /** The Cockpit, at any width. */
@@ -139,7 +139,7 @@ export async function readOverlays(page: Page): Promise<{ what: string; findings
 export async function findBand(page: Page): Promise<Finding[]> {
   const band = page.locator('.su-chapter-band').first()
   if ((await band.count()) === 0) return [{ rule: 'band', detail: 'no ChapterBand' }]
-  if ((await band.locator('.su-grain-layer').count()) > 0) return []
+  if ((await band.getAttribute('data-band-grain')) !== null) return []
   const name = (await band.innerText()).trim().slice(0, 40)
   return [{ rule: 'band', detail: `the band "${name}" is flat` }]
 }

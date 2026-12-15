@@ -28,7 +28,7 @@ function kindPaint(band: string): string {
  * ChapterBand — the page title as the Workshop Manual sets it (ruleset, "The
  * source": the chapter band). A band in the section colour across the top of
  * the page, ink speckle behind it, and the title notched into the band's foot
- * on a cut-out of the page ground, **in ink**. Never a white knockout: paper on
+ * on a cut-out (a hole: it shows what the band stands on), **in ink**. Never a white knockout: paper on
  * pilot orange is 2.4 : 1.
  *
  * The band is the page's one `h1`; every section head below it is a `Slab`
@@ -42,8 +42,8 @@ function kindPaint(band: string): string {
  * masthead the way it does on the SRD. Anywhere deeper in the shell it only
  * fills its container. `measure` caps the inner row so the
  * notch lines up with the column of content under it. The notch's bottom edge
- * IS the band's bottom edge, and it is painted in the page ground
- * (`--color-wk-bg`), so the title reads as cut out of the band rather than
+ * IS the band's bottom edge, and it paints nothing (`partials/cutout.css`), so
+ * the title reads as cut out of the band rather than
  * stuck onto it.
  *
  * `lead` sits on the band LEFT of the notch, on its foot, in the title's type
@@ -236,12 +236,9 @@ const ASIDE = {
   gap: space[8],
 } satisfies CSSProperties
 
-// The notch: the page ground, ink condensed caps, flush with the band's foot.
+// The notch: a hole, ink condensed caps, flush with the band's foot.
 // Size and padding change at `sm`, so they are `.su-chapter-band__title`'s.
 const TITLE = {
-  // A cut-out takes the ground of the body it opens
-  // into (`--cutout-ground`, set by that body); the page ground by default.
-  backgroundColor: `var(--cutout-ground, ${color.wkBg})`,
   color: color.ink,
   fontWeight: weight.extrabold,
   lineHeight: 0.92,
@@ -257,15 +254,17 @@ const TITLE_CAPS = capsLabel({ weight: 'inherit', tracking: 'inherit' })
 // The plate: the notch's cut-out around the trail and the title, so the two
 // read as one label at the wider one's width. Its padding is the parts'.
 const PLATE = {
-  // A cut-out takes the ground of the body it opens
-  // into (`--cutout-ground`, set by that body); the page ground by default.
-  backgroundColor: `var(--cutout-ground, ${color.wkBg})`,
   color: color.ink,
   display: 'flex',
   flexDirection: 'column',
   maxWidth: '100%',
   minWidth: 0,
 } satisfies CSSProperties
+
+// A page band's cut-out is a hole (`cutout.css`): it paints the band round
+// itself and shows whatever the band stands on. A link preview is a picture
+// drawn by a renderer with no masks, so its cut-out is painted the page ground.
+const OG_CUT = { backgroundColor: color.wkBg } satisfies CSSProperties
 
 // The lead: the notch's type, on the band, its foot on the band's foot.
 const LEAD = {
@@ -303,6 +302,7 @@ export function ChapterBand({
   // With a trail the dashes frame the plate, around both.
   const titleStyle = {
     ...TITLE,
+    ...(bleed ? {} : OG_CUT),
     ...(dashes && !trail ? dashes : {}),
   }
   // The book's crawler pink carries neither ink nor paper at 4.5:1: a band on
@@ -369,11 +369,21 @@ export function ChapterBand({
       // The deep crawler pink's kicker and tagline carry paper (`shared.css`).
       data-paint={band === color.crawlerBand ? 'crawler' : undefined}
       {...(bleed ? { [BAND_KEY_ATTRIBUTE]: key } : {})}
+      // A page band's paint is its cut-out's to draw round itself
+      // (`cutout.css`); a preview's band paints itself.
+      data-band-grain={bleed ? speckle : undefined}
       style={{
         ...ROOT,
         ...(bleed ? {} : INSET),
-        backgroundColor: band,
-        ...(userMade ? { backgroundImage: USER_MADE_HATCH } : {}),
+        ...(bleed
+          ? ({
+              '--su-strip': band,
+              ...(userMade ? { '--su-strip-image': USER_MADE_HATCH } : {}),
+            } as CSSProperties)
+          : {
+              backgroundColor: band,
+              ...(userMade ? { backgroundImage: USER_MADE_HATCH } : {}),
+            }),
         // The measure its row, eyebrow and corner keep (`shell.css`).
         ...(measure ? ({ '--su-band-measure': measure } as CSSProperties) : {}),
       }}
@@ -381,7 +391,7 @@ export function ChapterBand({
       {bleed && (
         <style>{kindMatchCss(key, kindPaint(band), foregroundOn(kindPaint(band), 'ink'))}</style>
       )}
-      <Speckle grain={speckle} />
+      {!bleed && <Speckle grain={speckle} />}
       {corner && (
         <div className="su-chapter-band__corner" style={CORNER}>
           {corner}

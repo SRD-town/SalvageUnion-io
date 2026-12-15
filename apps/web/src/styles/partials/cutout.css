@@ -103,3 +103,62 @@
   position: absolute;
   z-index: -1;
 }
+
+/* ── A page's chapter band (`ChapterBand`) ─────────────────────────────────
+   The band paints nothing; its cut-out (the plate round the trail and the
+   title, or the title alone) paints the band's colour, grain and any
+   user-made hatch round itself, above, left and right, never below: the
+   cut-out stands on the band's foot, and what a phone sets under it (an
+   index's controls, a show page's stamps) stands on the band's ground too.
+   So the plate shows whatever the band stands on. The band clips the paint
+   at its top and sides only (and keeps it out of the page's scroll width),
+   so a search's suggestions still hang below it.
+   A link preview's band (`data-scale='og'`) is a picture and still paints
+   itself. */
+.su-chapter-band[data-band-grain] {
+  --su-solid: linear-gradient(var(--color-ink) 0 0); /* design-tokens-ignore(gradient): solid */
+  /* The paint is an image to a contrast checker (axe reads no pseudo-element),
+     so it defers on the band's text instead of reading the page ground. */
+  --su-clear: linear-gradient(transparent 0 0); /* design-tokens-ignore(gradient): clear */
+  background-image: var(--su-clear);
+  clip-path: inset(0 0 -100vmax);
+  overflow-x: clip;
+}
+
+.su-chapter-band[data-band-grain='ink'] {
+  --su-strip-grain: var(--su-grain-ink);
+}
+
+.su-chapter-band[data-band-grain='paper'] {
+  --su-strip-grain: var(--su-grain-paper);
+}
+
+.su-chapter-band[data-band-grain]
+  :is(.su-chapter-band__plate, .su-chapter-band__title:not(.su-chapter-band__plate > *)) {
+  position: relative;
+}
+
+/* The paint: a box 100vmax larger than the cut-out above and to each side,
+   masked to the part outside the cut-out's padding box. The grain is tiled,
+   so every band draws its noise once at one size; the hatch is one tile the
+   size of the paint, so its stripes never restart. */
+.su-chapter-band[data-band-grain]
+:is(.su-chapter-band__plate, .su-chapter-band__title:not(.su-chapter-band__plate > *))::before {
+  background-color: var(--su-strip);
+  background-image: var(--su-strip-grain), var(--su-strip-image, none);
+  background-origin: border-box;
+  background-size:
+    calc(6 * var(--space-64)) calc(6 * var(--space-64)),
+    auto;
+  border: 100vmax solid transparent;
+  border-bottom-width: 0;
+  content: '';
+  inset: -100vmax -100vmax 0;
+  mask:
+    var(--su-solid) border-box,
+    var(--su-solid) padding-box;
+  mask-composite: exclude;
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+}

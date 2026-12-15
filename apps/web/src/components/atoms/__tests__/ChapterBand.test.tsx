@@ -14,28 +14,47 @@ describe('ChapterBand', () => {
     render(<ChapterBand>Changelog</ChapterBand>)
     const title = screen.getByRole('heading', { level: 1, name: 'Changelog' })
     expect(title.style.color).toBe(color.ink)
-    // The cut-out takes the ground it notches into, the page's by default.
-    expect(title.style.backgroundColor).toBe(`var(--cutout-ground, ${color.wkBg})`)
+    // The cut-out is a hole (`cutout.css`): it paints nothing of its own.
+    expect(title.style.backgroundColor).toBe('')
+  })
+
+  test('a link preview paints its band and its cut-out: a picture has no holes', () => {
+    const { container } = render(<ChapterBand scale="og">Gopher</ChapterBand>)
+    const band = container.firstElementChild as HTMLElement
+    expect(band.style.backgroundColor).toBe(color.wkLine)
+    expect(band.dataset.bandGrain).toBeUndefined()
+    const title = screen.getByRole('heading', { level: 1, name: 'Gopher' })
+    expect(title.style.backgroundColor).toBe(color.wkBg)
   })
 
   test('takes the band colour from the book’s colour map', () => {
     const { container } = render(<ChapterBand tone="mech">Gopher</ChapterBand>)
     const band = container.firstElementChild as HTMLElement
-    expect(band.style.backgroundColor).toBe(color.mech)
+    // The band's paint is its cut-out's to draw (`cutout.css`).
+    expect(band.style.getPropertyValue('--su-strip')).toBe(color.mech)
+    expect(band.style.backgroundColor).toBe('')
   })
 
   test('defaults to the rules-blue band', () => {
     const { container } = render(<ChapterBand>Keywords</ChapterBand>)
-    expect((container.firstElementChild as HTMLElement).style.backgroundColor).toBe(color.wkLine)
+    const band = container.firstElementChild as HTMLElement
+    expect(band.style.getPropertyValue('--su-strip')).toBe(color.wkLine)
   })
 
   test('the ink band (Training Bay) wears paper flecks, not ink speckle', () => {
     const html = renderToStaticMarkup(<ChapterBand tone="ink">Shelves</ChapterBand>)
-    expect(html).toContain(`background-color:${color.ink}`)
-    // One fleck layer in the page-ground colour; no ink blot or speck.
-    expect(Array.from(html.matchAll(/<filter id="su-fleck/g))).toHaveLength(1)
-    expect(html).not.toContain('su-blot')
-    expect(html).not.toContain('su-speck')
+    expect(html).toContain(`--su-strip:${color.ink}`)
+    // The paper flecks (`grain/paper.svg`, drawn by the cut-out); no ink speckle.
+    expect(html).toContain('data-band-grain="paper"')
+    const og = renderToStaticMarkup(
+      <ChapterBand tone="ink" scale="og">
+        Shelves
+      </ChapterBand>
+    )
+    // A preview draws its own: one fleck layer in the page-ground colour.
+    expect(Array.from(og.matchAll(/<filter id="su-fleck/g))).toHaveLength(1)
+    expect(og).not.toContain('su-blot')
+    expect(og).not.toContain('su-speck')
   })
 
   test('renders the aside on the band and honours `as` and `id`', () => {
@@ -169,8 +188,10 @@ describe('ChapterBand', () => {
     )
     const band = container.firstElementChild as HTMLElement
     // The chapter colour still names the chapter; the hatch rides over it.
-    expect(band.style.backgroundColor).toBe(color.mech)
-    expect(band.style.backgroundImage).toContain('repeating-linear-gradient(135deg')
+    expect(band.style.getPropertyValue('--su-strip')).toBe(color.mech)
+    expect(band.style.getPropertyValue('--su-strip-image')).toContain(
+      'repeating-linear-gradient(135deg'
+    )
     expect(band.dataset.userMade).toBe('true')
     const title = screen.getByRole('heading', { level: 1, name: 'Tow Rig' })
     for (const side of ['Top', 'Left', 'Right'] as const) {
@@ -184,8 +205,10 @@ describe('ChapterBand', () => {
   test('two bands on one page never share a filter id', () => {
     const html = renderToStaticMarkup(
       <>
-        <ChapterBand>Rules</ChapterBand>
-        <ChapterBand tone="pilot">Pilot Bay</ChapterBand>
+        <ChapterBand scale="og">Rules</ChapterBand>
+        <ChapterBand scale="og" tone="pilot">
+          Pilot Bay
+        </ChapterBand>
       </>
     )
     const ids = Array.from(html.matchAll(/<filter id="([^"]+)"/g), (m) => m[1])

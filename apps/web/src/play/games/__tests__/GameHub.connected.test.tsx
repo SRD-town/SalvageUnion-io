@@ -209,7 +209,9 @@ describe('a Manage page in Play (ADR-052 §5, §7)', () => {
     await renderHub()
     const title = screen.getByRole('heading', { level: 1, name: 'Union Crawler #430' })
     const band = title.closest('.su-chapter-band') as HTMLElement
-    expect(band.style.backgroundColor).toBe(colorOf(CHAPTER_BAND_COLOR.play))
+    expect(colorOf(band.style.getPropertyValue('--su-strip'))).toBe(
+      colorOf(CHAPTER_BAND_COLOR.play)
+    )
     expect(screen.queryByLabelText('Games')).toBeNull()
     expect(screen.queryByRole('button', { name: /Import/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /Export/ })).toBeNull()

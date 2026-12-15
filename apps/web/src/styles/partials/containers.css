@@ -485,21 +485,6 @@
   background-color: var(--su-ground, var(--color-wk-bg));
 }
 
-/* No box stands naked on the ground: a section whose body is words (a
-   Description, a chassis ability, a sheet's facts or prose, a guide step, a
-   pattern's own words) sits on a paper panel, as a Ledger's rows do, and its
-   tab is cut from the same paper (the cut-out law). */
-.su-slab-section:is(.su-manual__lore, .su-manual__ability),
-.su-slab-section:has(
-  > .su-slab-section__body > :is(.su-chassis-ability, .su-dash-facts, .su-dash-prose)
-),
-.su-slab-section:has(
-  > .su-slab-section__body > :is(p, st-prose, .su-entity-page__prose):first-child
-),
-.su-slab-section--panel {
-  --cutout-ground: var(--color-paper);
-}
-
 .su-slab-section:is(.su-manual__lore, .su-manual__ability) > .su-slab-section__body,
 .su-slab-section:has(
     > .su-slab-section__body > :is(.su-chassis-ability, .su-dash-facts, .su-dash-prose)

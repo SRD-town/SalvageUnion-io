@@ -52,7 +52,7 @@ describe('the detail dialog is the Page', () => {
     const title = within(band).getByRole('heading', { name: 'Red Laser (System)' })
     expect(title.classList.contains('su-chapter-band__title')).toBe(true)
     // The band wears the entity's tone (a gear's tech level), as its card's head does.
-    expect(band.style.backgroundColor).toContain('--color-tl-')
+    expect(band.style.getPropertyValue('--su-strip')).toContain('--color-tl-')
     // An item's chips and stats, Tech Level among them, ride the band; its
     // body repeats no stat column.
     const stamps = band.querySelector<HTMLElement>('.su-entity-stamps')
