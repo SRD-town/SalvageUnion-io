@@ -1873,17 +1873,18 @@ ul:has(> li > .su-entity-index:not(.su-entity-index--bare))
 .su-entity-compact__head[data-notch]:not([data-row]) .su-entity-compact__notch {
   background-color: transparent;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
 }
 
 .su-entity-compact__head[data-notch]:not([data-row]) .su-entity-compact__notch > * {
   grid-area: 1 / 1;
 }
 
+/* Out over the tab's padding, so the hole is the whole tab. */
 .su-entity-compact__hole {
   align-self: stretch;
   contain: layout;
   justify-self: stretch;
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-8)) calc(-1 * var(--space-2));
   pointer-events: none;
   z-index: -1;
 }

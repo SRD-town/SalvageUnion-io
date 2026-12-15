@@ -160,11 +160,12 @@ export function Head({
       {...(whole ? { [WHOLE_ATTRIBUTE]: '' } : {})}
     >
       <span className="su-entity-compact__notch">
+        {titleNode}
         {/* The tab's hole (`entity-forms.css`): its own box, so the paint it
             draws round the tab neither scrolls the head nor holds the name's
-            stretched link. */}
+            stretched link. After the name, so the chip fill's first-child
+            walk still finds the name. */}
         {!row && <span className="su-entity-compact__hole" />}
-        {titleNode}
       </span>
       {!labelsWithChips && labelsNode}
     </div>
