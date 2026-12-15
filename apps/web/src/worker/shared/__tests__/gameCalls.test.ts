@@ -565,3 +565,232 @@ describe("Discord's channels", () => {
     })
   })
 })
+
+/**
+ * A Kith gateway in memory (ADR-070): one table, `hollow`, that the Organiser
+ * runs, with its Discord channel and one session to come; the player has a
+ * seat there. It records each write it was sent.
+ */
+function fakeKith() {
+  const writes: { viewer: string | null; method: string; path: string; body: unknown }[] = []
+  const entry = {
+    sessionId: 's-1',
+    title: 'Session 4',
+    startsAt: 1_800_000_000,
+    tally: { in: 1, maybe: 0, out: 0 },
+    canAnswer: true,
+    myIntent: null as string | null,
+  }
+  /** The player's seat, with what they wrote about their character on Kith. */
+  const seat = {
+    name: null as string | null,
+    sheetUrl: null as string | null,
+    description: 'Owes the Union' as string | null,
+  }
+  const binding = {
+    fetch: async (request: Request) => {
+      const viewer = request.headers.get('kith-viewer')
+      const path = new URL(request.url).pathname.replace(/^\/v1/, '')
+      if (request.method !== 'GET') {
+        const body = (await request.json()) as { intent?: string }
+        writes.push({ viewer, method: request.method, path, body })
+        if (path === '/sessions/s-1/rsvp') entry.myIntent = body.intent ?? null
+        if (path === '/homes/hollow/character') Object.assign(seat, body)
+        return Response.json({ ok: true })
+      }
+      if (path === '/campaigns/hollow')
+        return Response.json({
+          id: 'hollow',
+          listing: {
+            name: 'The Hollow Crown',
+            channelUrl: 'https://discord.com/channels/111111111111111111/222222222222222222',
+          },
+          member: viewer === PLAYER.discordId,
+          canEdit: viewer === ORG.discordId,
+        })
+      if (path === '/campaigns/hollow/roster')
+        return Response.json({
+          roster: [
+            {
+              person: null,
+              character: null,
+              sheetUrl: null,
+              description: null,
+              mine: viewer === ORG.discordId,
+              role: 'gm',
+              state: 'in',
+            },
+            {
+              person: null,
+              character: seat.name,
+              sheetUrl: seat.sheetUrl,
+              description: seat.description,
+              mine: viewer === PLAYER.discordId,
+              role: 'player',
+              state: 'in',
+            },
+          ],
+        })
+      if (path === '/campaigns/hollow/sessions')
+        return Response.json({ upcoming: [entry], past: [] })
+      return Response.json({ error: { code: 'not_found', message: 'No.' } }, { status: 404 })
+    },
+  }
+  return { binding, writes }
+}
+
+describe('a Game run on Kith (ADR-070)', () => {
+  /** The bot, saying the Organiser can see the Kith table's channel and one other. */
+  const bot = {
+    fetch: async () =>
+      Response.json({
+        servers: [
+          {
+            guildId: '111111111111111111',
+            name: 'Union Hall',
+            channels: [
+              {
+                channelId: '222222222222222222',
+                name: 'hollow',
+                categoryId: 'cat',
+                categoryName: 'Games',
+              },
+              { channelId: 'c-war', name: 'war-room', categoryId: null, categoryName: null },
+              { channelId: 'c-cat', name: 'other', categoryId: 'cat', categoryName: 'Games' },
+            ],
+          },
+        ],
+      }),
+  }
+
+  async function linkedWorld() {
+    const kith = fakeKith()
+    const w = world({ kith: kith.binding, bot: bot as never })
+    const gameId = (await w.call('games.create', { name: 'Tenacity', mediator: true })) as string
+    const code = (await w.call('invites.link', { gameId })) as string
+    await w.call('invites.redeem', { code }, PLAYER)
+    return { ...w, kith, gameId }
+  }
+
+  test('the Mediator links a table they run; its channel becomes the Game’s', async () => {
+    const { call, deps, gameId } = await linkedWorld()
+    expect(await call('kith.table', { gameId })).toEqual({ campaignId: null, table: null })
+    const linked = (await call('kith.link', {
+      gameId,
+      link: 'https://kith.town/table/campaign/hollow',
+    })) as { campaignId: string; table: { name: string; runs: boolean } }
+    expect(linked).toMatchObject({
+      campaignId: 'hollow',
+      table: { name: 'The Hollow Crown', runs: true },
+    })
+    expect(await call('channelBindings.current', { gameId })).toMatchObject({
+      channelId: '222222222222222222',
+    })
+    // The player reads it too, but may not relink it.
+    expect(await call('kith.table', { gameId }, PLAYER)).toMatchObject({ campaignId: 'hollow' })
+    expect(await gameCall('kith.link', { gameId, link: null }, PLAYER, deps)).toEqual({
+      ok: false,
+      refusal: 'Only the Game’s Mediator can link it to Kith.',
+    })
+    await call('kith.link', { gameId, link: '' })
+    expect(await call('kith.table', { gameId })).toEqual({ campaignId: null, table: null })
+  })
+
+  test('a channel the Mediator picked by hand stays the Game’s', async () => {
+    const { call, gameId } = await linkedWorld()
+    await call('channelBindings.bindPicked', { gameId, channelId: 'c-war' })
+    await call('kith.link', { gameId, link: 'hollow' })
+    await call('kith.table', { gameId })
+    expect(await call('channelBindings.current', { gameId })).toMatchObject({ channelId: 'c-war' })
+  })
+
+  test('linking the same table again leaves an unbound channel unbound', async () => {
+    const { call, deps, gameId } = await linkedWorld()
+    await call('kith.link', { gameId, link: 'hollow' })
+    await deps.db.prepare('delete from channel_bindings where game_id = ?1').bind(gameId).run()
+    await call('kith.link', { gameId, link: 'https://kith.town/table/campaign/hollow' })
+    expect(await call('channelBindings.current', { gameId })).toBeNull()
+  })
+
+  test('a category another Game holds stays that Game’s', async () => {
+    const { call, gameId } = await linkedWorld()
+    const other = (await call('games.create', { name: 'Other', mediator: true })) as string
+    await call('channelBindings.bindPicked', { gameId: other, channelId: 'c-cat' })
+    await call('kith.link', { gameId, link: 'hollow' })
+    expect(await call('channelBindings.current', { gameId: other })).toMatchObject({
+      channelId: 'c-cat',
+    })
+    expect(await call('channelBindings.current', { gameId })).toBeNull()
+  })
+
+  test('a channel the bot says the Mediator cannot see is not bound', async () => {
+    const kith = fakeKith()
+    const w = world({ kith: kith.binding })
+    const gameId = (await w.call('games.create', { name: 'Tenacity', mediator: true })) as string
+    await w.call('kith.link', { gameId, link: 'hollow' })
+    expect(await w.call('channelBindings.current', { gameId })).toBeNull()
+  })
+
+  test('refuses a table the Mediator does not run, and an address that is not Kith’s', async () => {
+    const { deps, gameId } = await linkedWorld()
+    await gameCall(
+      'games.setMediator',
+      { gameId, userId: PLAYER.discordId, mediator: true },
+      ORG,
+      deps
+    )
+    expect(await gameCall('kith.link', { gameId, link: 'hollow' }, PLAYER, deps)).toEqual({
+      ok: false,
+      refusal: 'Only someone who runs that table on Kith can link this Game to it.',
+    })
+    expect(
+      await gameCall('kith.link', { gameId, link: 'https://example.com/x' }, PLAYER, deps)
+    ).toMatchObject({ ok: false, refusal: expect.stringContaining('not a Kith table') })
+  })
+
+  test('a seated player answers the next session, and their pilot goes on their seat once', async () => {
+    const { call, game, gameId, kith } = await linkedWorld()
+    await call('kith.link', { gameId, link: 'hollow' })
+    await game(gameId).act(PLAYER.discordId, 'createUnit', {
+      id: 'p1',
+      kind: 'pilot',
+      body: pilotFixture({ id: 'p1', name: 'Brick' }),
+    } as never)
+    await call('kith.character', { gameId }, PLAYER)
+    await call('kith.character', { gameId }, PLAYER)
+    const seats = kith.writes.filter((w) => w.path === '/homes/hollow/character')
+    // Unshared, the seat gets the name and no sheet, keeping what was written on Kith; and only
+    // once while it stays so.
+    expect(seats).toEqual([
+      {
+        viewer: PLAYER.discordId,
+        method: 'PUT',
+        path: '/homes/hollow/character',
+        body: { name: 'Brick', sheetUrl: null, description: 'Owes the Union' },
+      },
+    ])
+    const answered = (await call(
+      'kith.answer',
+      { gameId, sessionId: 's-1', intent: 'maybe' },
+      PLAYER
+    )) as { table: { next: { myIntent: string } } }
+    expect(answered.table.next.myIntent).toBe('maybe')
+    expect(
+      (
+        await gameCall(
+          'kith.answer',
+          { gameId, sessionId: 's-9', intent: 'in' },
+          PLAYER,
+          world().deps
+        )
+      )?.ok
+    ).toBe(false)
+  })
+
+  test('without the binding the Game reads as linked, with no table to show', async () => {
+    const w = world()
+    const gameId = (await w.call('games.create', { name: 'Quiet', mediator: true })) as string
+    await w.deps.db.prepare("insert into kith_links values (?1, 'hollow', 1)").bind(gameId).run()
+    expect(await w.call('kith.table', { gameId })).toEqual({ campaignId: 'hollow', table: null })
+  })
+})

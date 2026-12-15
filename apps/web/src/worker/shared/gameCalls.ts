@@ -30,6 +30,7 @@ import type { PostRollResult } from 'game-domain/games/discord'
 import { mayBindChannel } from 'game-domain/games/discord'
 import { pilotLabelOf } from 'game-domain/pilotLabel'
 import type { GamePlan } from 'game-domain/schemas/gamePlan'
+import type { KithBinding } from 'kithtown/client'
 import type { GameActAnswer, GameActArgs, GameActName, GameActResult } from '../../rooms/game/acts'
 import type { GameRead, Profile } from '../../rooms/game/roster'
 import { templateList } from '../../rooms/game/template'
@@ -42,6 +43,8 @@ import { gameBindingView, rollChannel, soloBindingView } from './channelBindings
 import type { SharedDb } from './db'
 import { CALL_ARGS } from './gameCallArgs'
 import { gameOfInvite, gamesOf, memberAccountNames, membershipOf } from './games'
+import type { KithIntent } from './kith'
+import { answerKith, kithCharacter, kithTable, linkKith } from './kith'
 import { bindablePlaces, bindHere, bindPicked, launchAnswer } from './launchBinding'
 import { bringBack } from './rejoin'
 
@@ -60,6 +63,8 @@ export type CallDeps = {
   account(discordId: string): AccountStub
   /** The bot's relay (`wrangler.jsonc` `BOT`); unbound, a roll is not posted. */
   bot: BotRelay | undefined
+  /** Kith's gateway (`wrangler.jsonc` `KITH`, ADR-070); unbound, a Game plays on without Kith. */
+  kith?: KithBinding | undefined
   newId(): string
 }
 
@@ -166,6 +171,14 @@ async function rollerName(
   }
   return (await profileOf(deps, who)).displayName ?? 'Crewmate'
 }
+
+/** What Kith's calls reach of a call's deps. */
+const kithDeps = (deps: CallDeps) => ({
+  db: deps.db,
+  game: (gameId: string) => deps.game(gameId) as never,
+  kith: deps.kith,
+  bot: deps.bot,
+})
 
 const CALLS = {
   'games.listMine': async (who: Caller, _: object, deps: CallDeps) => {
@@ -470,6 +483,18 @@ const CALLS = {
     const read = await act(deps.game(a.gameId), who.discordId, 'read', undefined as never)
     return read === null ? null : rollChannel(deps.db, who.discordId, a.gameId)
   },
+  // A Game run on Kith (ADR-070, `./kith.ts`).
+  'kith.table': async (who: Caller, a: { gameId: string }, deps: CallDeps) =>
+    kithTable(kithDeps(deps), who, a),
+  'kith.character': async (who: Caller, a: { gameId: string }, deps: CallDeps) =>
+    kithCharacter(kithDeps(deps), who, a),
+  'kith.link': async (who: Caller, a: { gameId: string; link: string | null }, deps: CallDeps) =>
+    linkKith(kithDeps(deps), who, a),
+  'kith.answer': async (
+    who: Caller,
+    a: { gameId: string; sessionId: string; intent: KithIntent },
+    deps: CallDeps
+  ) => answerKith(kithDeps(deps), who, a),
   'channelBindings.postRoll': async (
     who: Caller,
     a: {
