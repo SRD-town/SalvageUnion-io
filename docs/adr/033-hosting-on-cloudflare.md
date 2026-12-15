@@ -23,7 +23,7 @@ calls the shared Deploy from jrvs-works/ci once the `CI` workflow is green on
 `main`'s head. Its jobs still call `tools/workers-builds.ts`, so what a deploy
 does is reviewed in git: `build`, then `deploy` on `main` (D1 migrations,
 `wrangler deploy`, the smoke list); the bot's `deploy-bot`; and, only for a PR
-labelled `preview`, `preview`. Credentials come from the srd-town-ci
+labelled `preview`, `preview`. Credentials come from the kith-town-ci
 1Password Environment; GitHub holds only the 1Password service account token.
 Both Workers' Workers Builds connections are disconnected, or a push would
 deploy twice, once ahead of CI. Only `CI` gates a deploy: the shared Review
