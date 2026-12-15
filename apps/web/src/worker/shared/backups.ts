@@ -8,12 +8,12 @@
  *
  * Which rooms exist is the shared database's to say: an account room for
  * every Discord id that signed in or sits in a Game, a Game room for every
- * Game it lists or that has a member.
+ * Game it lists or that has a member. Walking them, a few at a time, is the
+ * kit's (`archiveRooms`, shared with Duality Town's tables).
  */
 
-import type { RoomDump } from 'kithtown/worker/rooms'
-import { isEmptyDump } from 'kithtown/worker/rooms'
-import { reportError } from '../errorReports'
+import type { ArchiveManifest, RoomDump } from 'kithtown/worker/rooms'
+import { archiveKey, archiveRooms } from 'kithtown/worker/rooms'
 import type { SharedDb } from './db'
 
 export type RoomKind = 'account' | 'game'
@@ -35,24 +35,12 @@ export type BackupRooms = {
 }
 
 /** What one night's run wrote, kept beside the dumps as `manifest.json`. */
-export type BackupManifest = {
-  takenAt: string
-  written: number
-  empty: number
-  /** Each room that failed; its error went to Workers Issues (`reportError`). */
-  failed: { kind: RoomKind; name: string }[]
-}
-
-/** Rooms dumped at once: enough to finish quickly, few enough to stay polite. */
-const AT_ONCE = 6
+export type BackupManifest = ArchiveManifest
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
-/** The UTC day a run at `now` files its dumps under. */
-const backupDay = (now: number): string => new Date(now).toISOString().slice(0, 10)
-
 export const backupKey = (day: string, kind: RoomKind, name: string): string =>
-  `rooms/${day}/${kind}/${encodeURIComponent(name)}.json`
+  archiveKey(day, { kind, name })
 
 /** Every room the shared database knows of, by kind. */
 export async function roomNames(db: SharedDb): Promise<Record<RoomKind, string[]>> {
@@ -80,42 +68,15 @@ export async function backUpRooms(
   rooms: BackupRooms,
   now: number
 ): Promise<BackupManifest> {
-  const day = backupDay(now)
   const names = await roomNames(db)
-  const queue = (['account', 'game'] as const).flatMap((kind) =>
-    names[kind].map((name) => ({ kind, name }))
-  )
-  const manifest: BackupManifest = {
-    takenAt: new Date(now).toISOString(),
-    written: 0,
-    empty: 0,
-    failed: [],
-  }
-  const json = { httpMetadata: { contentType: 'application/json' } }
-  const next = async (): Promise<void> => {
-    const room = queue.shift()
-    if (room === undefined) return
-    try {
-      const dump = await rooms.dump(room.kind, room.name)
-      if (isEmptyDump(dump)) manifest.empty++
-      else {
-        await archive.put(backupKey(day, room.kind, room.name), JSON.stringify(dump), json)
-        manifest.written++
-      }
-    } catch (error) {
-      reportError(error, { where: 'room.backup', ...room })
-      manifest.failed.push(room)
-    }
-    await next()
-  }
-  await Promise.all(Array.from({ length: AT_ONCE }, next))
-  await archive.put(`rooms/${day}/manifest.json`, JSON.stringify(manifest), json)
-  if (manifest.failed.length > 0) {
-    throw new Error(
-      `room backup: ${manifest.failed.length} room(s) failed (${manifest.failed.map((f) => `${f.kind}/${f.name}`).join(', ')})`
-    )
-  }
-  return manifest
+  return archiveRooms({
+    archive,
+    rooms: (['account', 'game'] as const).flatMap((kind) =>
+      names[kind].map((name) => ({ kind, name }))
+    ),
+    dump: (room) => rooms.dump(room.kind as RoomKind, room.name),
+    now,
+  })
 }
 
 /** Load the dump `day` holds for one room back into it; `missing` when there is none. */

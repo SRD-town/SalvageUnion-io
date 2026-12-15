@@ -49,7 +49,7 @@ function bytesToHex(bytes: Uint8Array): string {
 /**
  * A throwaway Ed25519 identity standing in for the Discord application's.
  *
- * The double cast is the same class of problem `verify.ts` documents: this app
+ * The double cast is the same class of problem the old `verify.ts` documented: this app
  * is typechecked against Node's lib, whose `generateKey` overloads do not know
  * `Ed25519` and so resolve to the single-`CryptoKey` return rather than a pair.
  * The runtime — Bun here, workerd in production — returns a pair.
