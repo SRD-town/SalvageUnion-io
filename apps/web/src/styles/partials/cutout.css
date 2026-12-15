@@ -1,0 +1,105 @@
+/*
+ * The package stylesheet: the cut-out as a hole (Jrvs, Dec 15: a cut-out is
+ * always transparent). A strip that wears a cut-out does not paint itself;
+ * the cut-out paints the strip around itself, so where it stands nothing is
+ * painted and the cut-out shows whatever the strip stands on: the page, or
+ * the paper panel the strip heads when it stands inside that panel. No
+ * cut-out guesses a ground any more.
+ *
+ * A strip names its paint in `--su-strip` (`--su-hole` is that paint as an
+ * image). Its cut-out stands on its foot (the cut-out law), so the paint is
+ * drawn above, left and right of it and never below. The strip is its own
+ * stacking context, so the paint lies under everything in it.
+ */
+
+/* ── A section band (`.su-rule-head`) ─────────────────────────────────────
+   Its cut-out stands at the foot of its last line (wrap-reverse), the
+   strip's 24px. The strip paints what is above that line; the cut-out
+   paints the line left and right of itself. The strip clips only sideways,
+   so a focus ring or a popup above or below it is never cut off. */
+.su-rule-head:not(.su-rule-head--sub) {
+  --su-hole: linear-gradient(var(--su-strip) 0 0); /* design-tokens-ignore(gradient): solid */
+  background: var(--su-hole) top left / 100% calc(100% - var(--space-24)) no-repeat;
+  isolation: isolate;
+  overflow-x: clip;
+}
+
+.su-rule-head:not(.su-rule-head--sub) > .su-rule-head__label {
+  background-color: transparent;
+  position: relative;
+}
+
+.su-rule-head:not(.su-rule-head--sub) > .su-rule-head__label::before,
+.su-rule-head:not(.su-rule-head--sub) > .su-rule-head__label::after {
+  background-image: var(--su-hole);
+  content: '';
+  inset-block: 0;
+  pointer-events: none;
+  position: absolute;
+  width: 100vmax;
+  z-index: -1;
+}
+
+.su-rule-head:not(.su-rule-head--sub) > .su-rule-head__label::before {
+  right: 100%;
+}
+
+.su-rule-head:not(.su-rule-head--sub) > .su-rule-head__label::after {
+  left: 100%;
+}
+
+/* ── A Ledger's strip (`LedgerOpen`) ───────────────────────────────────────
+   The strip is its head cells' paint; a cell that holds a tab (the title's or
+   a column's) stops painting and its tab paints it instead. The Ledger is a
+   paper panel (its rows are paper), so the holes show that paper. */
+.su-open:not(.su-open--sub) {
+  background-color: var(--color-paper);
+}
+
+.su-open:not(.su-open--sub)
+  thead
+  th:has(.su-open__col-tab, .su-open__title > .su-rule-head__label) {
+  --su-strip: var(--su-kind, var(--color-ink));
+  --su-hole: linear-gradient(var(--su-strip) 0 0); /* design-tokens-ignore(gradient): solid */
+  background-color: transparent;
+  isolation: isolate;
+  overflow: clip;
+}
+
+.su-open:not(.su-open--sub) thead :is(.su-open__col-tab, .su-open__title > .su-rule-head__label) {
+  background-color: transparent;
+  position: relative;
+}
+
+/* ── Sections that are paper panels ────────────────────────────────────────
+   A band that heads a paper panel stands inside it (Jrvs, Dec 15): the
+   section is the panel, so the band's hole is the panel's paper. */
+.su-slab-section:is(.su-manual__lore, .su-manual__ability),
+.su-slab-section:has(
+  > .su-slab-section__body > :is(.su-chassis-ability, .su-dash-facts, .su-dash-prose)
+),
+.su-slab-section:not(.su-starter-shelf):has(
+  > .su-slab-section__body > :is(p, st-prose, .su-entity-page__prose):first-child
+),
+.su-slab-section--panel,
+.su-manual__ability,
+.su-class-brief:has(> .su-class-brief__cards[data-rows]) {
+  background-color: var(--color-paper);
+}
+
+/* A Ledger's tab can sit anywhere along its cell's foot, so it paints its
+   cell above, left and right of itself: a `border-image` outset past the
+   cell on those sides, with no fill, which the cell clips. */
+.su-open:not(.su-open--sub)
+  thead
+  :is(.su-open__col-tab, .su-open__title > .su-rule-head__label)::before {
+  border-image-outset: 100vmax 100vmax 0 100vmax;
+  border-image-slice: 1;
+  border-image-source: var(--su-hole);
+  border-image-width: 100vmax 100vmax 0 100vmax;
+  content: '';
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+}

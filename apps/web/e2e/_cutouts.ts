@@ -5,20 +5,21 @@ import { fromFaults } from './_findings'
 /**
  * The cut-out law at render: every paper cut-out stands flush on its strip's
  * foot, notched into the body under it, never floated over the strip's paint
- * (ruleset, the cut-out law; ledger.md L2). It reads each strip that wears
+ * (ruleset, the cut-out law; ledger.md L2). A section band's cut-out is a
+ * hole (cutout.css): what shows through it is what the band stands on. It reads each strip that wears
  * cut-outs and the cut-outs on it:
  *
  * - a Ledger's head: its title tab and each column's label;
  * - a sheet table's painted head: its title tab and each column's label;
- * - a section's band (`.su-rule-head`): its label, where the label is paper
- *   (a guide's phase is a plain ruled label, no cut-out);
+ * - a section's band (`.su-rule-head`): its label, where the label is a
+ *   hole in the band (a guide's phase is a plain ruled label, no cut-out);
  * - the home's slideshow: the site's name hangs from its top edge, a slide's
  *   plate stands on its foot.
  *
  * Each fault is `foot: <what> "<label>" <n>px off its strip's foot`. A
- * section band's cut-out also wears the ground of the body it heads (R45):
- * paper over a paper panel, the page's ground over cards or words that stand
- * on it; a mismatch is `ground: band "<label>" <cut> over a <body> body`.
+ * section band's hole also shows the ground of the body it heads (R45):
+ * a band that heads a paper panel stands inside that panel, so the hole is
+ * its paper; a mismatch is `ground: band "<label>" <cut> over a <body> body`.
  * `findCutouts` reads the page; `findCutoutFaults`, pure, judges what it read
  * (`e2e/__tests__/cutouts.test.ts`).
  */
@@ -47,8 +48,8 @@ export const CUTOUT_FIX =
 
 /** The fix a ground fault prints. */
 const CUTOUT_GROUND_FIX =
-  "a cut-out wears its body's ground (R45): `--su-head-cut` follows `--su-ground`; " +
-  'a body that is paper on the page sets the strip paper, cards on the ground leave it'
+  "a cut-out is a hole that shows its body's ground (R45): a band that heads a paper " +
+  'panel stands inside it (paint the section paper in `styles/partials/cutout.css`)'
 
 /** The fix a band that stands alone prints. */
 const ALONE_FIX =
@@ -116,8 +117,12 @@ function readCutouts(page: Page): Promise<CutoutRead[]> {
     for (const band of document.querySelectorAll('.su-rule-head:not(.su-rule-head--sub)')) {
       if (band.closest('thead')) continue
       for (const label of band.querySelectorAll(':scope > .su-rule-head__label')) {
-        const paper = getComputedStyle(label).backgroundColor
-        if (clear(paper)) continue
+        // A cut-out is a hole (cutout.css): the label paints the strip round
+        // itself and shows what the band stands on. A plain ruled label
+        // (a guide's phase, a Peek's section) paints nothing.
+        const paint = getComputedStyle(band).getPropertyValue('--su-strip').trim()
+        if (paint === '' || clear(paint)) continue
+        const paper = groundOf(band.parentElement)
         foot(band, label, 'band')
         const body = band.nextElementSibling
         const ground = body && !body.matches('.su-rule-head') && shown(body) ? groundOf(body) : ''
@@ -135,7 +140,7 @@ function readCutouts(page: Page): Promise<CutoutRead[]> {
           const attached = ground !== '' && body !== null && (own(body) || flush)
           if (!attached) out.push({ what: 'band', label: words(label), off: 0, alone: true })
         }
-        if (ground && shown(label))
+        if (ground && paper && shown(label))
           out.push({
             what: 'band',
             label: words(label),
