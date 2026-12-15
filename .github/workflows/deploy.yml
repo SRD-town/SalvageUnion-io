@@ -12,7 +12,7 @@
 # - `bot` on main, after `site` and only when something since its last deploy
 #   touches it: `deploy-bot` (`wrangler deploy`, then the slash commands).
 #
-# Credentials come from the srd-town-ci 1Password Environment, loaded with
+# Credentials come from the kith-town-ci 1Password Environment, loaded with
 # the repository secret OP_SERVICE_ACCOUNT_TOKEN (REPOSITORY_SECRETS in
 # tools/environments.ts); GitHub holds no copy of a deploy credential. To
 # redeploy, re-run the last green Deploy run.
