@@ -4,7 +4,7 @@ import { changelogFeed } from '../changelogFeed'
 const feed = changelogFeed([
   {
     date: '2026-12-09',
-    items: ['marks & things ([#2011](https://github.com/SRD-town/SalvageUnion-io/pull/2011))'],
+    items: ['marks & things ([#2011](https://github.com/kith-town/SalvageUnion-io/pull/2011))'],
   },
   { date: '2026-12-07', items: ['a <finishing> pass'] },
 ])
@@ -34,7 +34,7 @@ describe('changelogFeed', () => {
 
   it('carries each day’s items as escaped HTML, a PR link linked', () => {
     expect(feed).toContain(
-      '&lt;li&gt;marks &amp;amp; things (&lt;a href=&quot;https://github.com/SRD-town/SalvageUnion-io/pull/2011&quot;&gt;#2011&lt;/a&gt;)&lt;/li&gt;'
+      '&lt;li&gt;marks &amp;amp; things (&lt;a href=&quot;https://github.com/kith-town/SalvageUnion-io/pull/2011&quot;&gt;#2011&lt;/a&gt;)&lt;/li&gt;'
     )
     expect(feed).toContain('a &amp;lt;finishing&amp;gt; pass')
   })

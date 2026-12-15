@@ -18,7 +18,7 @@ describe('renderStamps', () => {
   it('fills in the three stamps the footer draws, with their links', async () => {
     const html = await renderStamps(footer())
     for (const [tag, href] of [
-      ['st-srdtown-stamp', 'https://srd.town'],
+      ['st-kithtown-stamp', 'https://dev.kith.town'],
       ['st-jrvs-works-stamp', 'https://jrvs.works'],
       ['randsum-rolls-by', 'https://randsum.dev'],
     ] as const) {

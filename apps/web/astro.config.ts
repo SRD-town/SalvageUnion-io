@@ -12,7 +12,7 @@ import react from '@astrojs/react'
 import { TanStackRouterVite } from '@tanstack/router-plugin/vite'
 import { defineConfig } from 'astro/config'
 import { CHECKOUT_HEADER, CHECKOUT_ROOT, portFor } from 'gates/ports'
-import srdtown from 'srdtown/astro'
+import kithtown from 'kithtown/astro'
 import type { Plugin } from 'vite'
 import type { VitePluginPWAAPI } from 'vite-plugin-pwa'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -137,9 +137,9 @@ export default defineConfig({
     devWorker(),
     site({ pwa: pwaApi, appAnswers: APP_ANSWERS }),
     // The sitemap, `/api/info.json` (from `astro/build/game.ts`) and the
-    // build's refusals (`srdtown/astro`), after `site` so they read the pages
-    // as they deploy. `llms.txt` is the site's own endpoint, on `srdtown/api`.
-    srdtown({
+    // build's refusals (`kithtown/astro`), after `site` so they read the pages
+    // as they deploy. `llms.txt` is the site's own endpoint, on `kithtown/api`.
+    kithtown({
       // The game config at this build's origin (a preview's, or salvageunion.io).
       game: { ...GAME, site: SITE_URL },
       info: { name: SITE_NAME, api: { version: API_VERSION, path: API_V1_PATH } },

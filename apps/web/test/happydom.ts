@@ -20,18 +20,18 @@ globalThis.BASE_UI_ANIMATIONS_DISABLED = true
 // arrives; happy-dom does not. `Segmented`, `Tabs`, `PopoverPanel`, `SearchBox`
 // and `State` load the kit's elements after they render, so they are defined
 // here, before any test renders one; so does `AccountMenu`.
-await import('srdtown/ui/account-menu')
-await import('srdtown/ui/segmented')
-await import('srdtown/ui/tab-list')
-await import('srdtown/ui/tabs')
-await import('srdtown/ui/popover')
-await import('srdtown/ui/search')
-await import('srdtown/ui/state')
+await import('kithtown/ui/account-menu')
+await import('kithtown/ui/segmented')
+await import('kithtown/ui/tab-list')
+await import('kithtown/ui/tabs')
+await import('kithtown/ui/popover')
+await import('kithtown/ui/search')
+await import('kithtown/ui/state')
 // `ModalShell` loads the kit's dialog as it mounts and renders once it is
 // defined; here it is defined already, so a shell renders at once.
-await import('srdtown/ui/dialog')
+await import('kithtown/ui/dialog')
 // `toast.ts` loads the toaster with its first post, and a new toast region
 // settles before it is posted to; here it is loaded, and posts go in at once.
-await import('srdtown/ui/toaster')
+await import('kithtown/ui/toaster')
 const { settleToasts } = await import('../src/components/containers/toast')
 settleToasts(0)

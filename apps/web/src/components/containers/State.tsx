@@ -18,7 +18,7 @@ type StateProps = {
 const CONTENTS = { display: 'contents' } satisfies CSSProperties
 
 /**
- * srdtown/ui's `st-state` in this site's look: the page's or panel's state
+ * kithtown/ui's `st-state` in this site's look: the page's or panel's state
  * (nothing yet, not found, offline, sign-in unavailable) as the kit's
  * element, titled and worded by the site. Its heading and message are left
  * empty, since the site titles the state itself (a page band over it, a
@@ -33,7 +33,7 @@ const CONTENTS = { display: 'contents' } satisfies CSSProperties
  */
 export function State({ kind, children, actions, actionsClassName, className, style }: StateProps) {
   useEffect(() => {
-    import('srdtown/ui/state').catch(() => undefined)
+    import('kithtown/ui/state').catch(() => undefined)
   }, [])
 
   return createElement(

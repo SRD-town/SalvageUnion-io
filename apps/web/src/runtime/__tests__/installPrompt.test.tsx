@@ -6,7 +6,7 @@
 
 import { afterEach, describe, expect, test } from 'bun:test'
 import { act, render, screen } from '@testing-library/react'
-import { holdInstallOffer } from 'srdtown/ui/install-prompt'
+import { holdInstallOffer } from 'kithtown/ui/install-prompt'
 import { Footer } from '../../components/compositions/Footer'
 import { watchInstall } from '../installPrompt'
 

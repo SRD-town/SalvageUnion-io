@@ -15,6 +15,6 @@
   },
   "dependencies": {
     "salvageunion-reference": "workspace:*",
-    "srdtown": "catalog:"
+    "kithtown": "catalog:"
   }
 }

@@ -20,4 +20,4 @@ Intent → doc. Area links and "ADR-N" resolve in [ARCHITECTURE.md](ARCHITECTURE
 16. **Hosting, CI, deploys, PRs** — ADR-033; [CI](ARCHITECTURE.md#ci) to [previews](ARCHITECTURE.md#previews); [pull requests](agents/open-pr.md).
 17. **Dependencies** — [dependencies](ARCHITECTURE.md#dependencies) to [dead code](ARCHITECTURE.md#dead-code).
 18. **Services, MCP, cloud sessions** — [MCP](ARCHITECTURE.md#mcp) to [identifiers](ARCHITECTURE.md#identifiers); [cloud-environment.md](ops/cloud-environment.md).
-19. **A Salvage Union rule** — the srdtown plugin's `rules-lookup` agent, or `bun run rules:find <term>`; setup is AGENTS.md's Rules text.
+19. **A Salvage Union rule** — the kithtown plugin's `rules-lookup` agent, or `bun run rules:find <term>`; setup is AGENTS.md's Rules text.

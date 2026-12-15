@@ -74,9 +74,9 @@ apps/web/src/.routeTree.gen.*.ts
 
 # Salvage Union rules content is NOT checked into this public repo. The source
 # PDFs and their text extract (rules/) are copyright-bearing verbatim material;
-# their source of record is the private repo SRD-town/su-rules (a cloud
+# their source of record is the private repo kith-town/su-rules (a cloud
 # session attaches it as a second repository). Locally, produce the extract with
-# `bun run rules:extract`. Only the tooling (`srdtown-rules extract`, tools/rulesExtract.ts) lives here.
+# `bun run rules:extract`. Only the tooling (`kithtown-rules extract`, tools/rulesExtract.ts) lives here.
 /rules/*
 
 # wrangler's local state and build scratch. `wrangler dev` writes its bundled

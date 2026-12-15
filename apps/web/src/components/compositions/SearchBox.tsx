@@ -22,7 +22,7 @@ type SearchBoxProps = {
 const BLOCK = { display: 'block' } satisfies CSSProperties
 
 /**
- * srdtown/ui's `st-search`, driving this site's own search: the field
+ * kithtown/ui's `st-search`, driving this site's own search: the field
  * (`SearchField`) and the list (`SearchListbox`) are this site's, in the
  * element's light DOM (`own`), and the element works them as one combobox:
  * its ARIA, the arrow keys over the results (`aria-selected`, which the rows'
@@ -51,7 +51,7 @@ export function SearchBox({
   handlers.current = { onPick, onSubmitQuery }
 
   useEffect(() => {
-    import('srdtown/ui/search').catch(() => undefined)
+    import('kithtown/ui/search').catch(() => undefined)
     const box = element.current
     if (!box) return
     const pick = (event: Event) => {

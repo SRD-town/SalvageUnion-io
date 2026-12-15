@@ -3,8 +3,8 @@
  * of the /bot page's `st-discord-reply` pictures (`reference/DiscordReply.tsx`),
  * and those of every citation line (`st-citation`, `atoms/CiteLine.tsx`).
  *
- * The site `Footer` draws Rolls by RANDSUM (`@randsum/ui`) and the SRD.town
- * and JRVS.works stamps (`srdtown/ui`) as their bare tags, which render each element's
+ * The site `Footer` draws Rolls by RANDSUM (`@randsum/ui`) and the Kith.town
+ * and JRVS.works stamps (`kithtown/ui`) as their bare tags, which render each element's
  * bare tag. A reference page loads no script for its footer, so this writes
  * each tag's shadow root into the page (Declarative Shadow DOM, the kits' own
  * server rendering): the stamps show, and link, with no script at all. The app
@@ -12,14 +12,14 @@
  */
 
 import { renderToString as renderRandsum } from '@randsum/ui/ssr'
-import { renderToString as renderSrdTown } from 'srdtown/ui/ssr'
+import { renderToString as renderKithTown } from 'kithtown/ui/ssr'
 
 /**
  * A kit tag as React renders it: the element, its attributes, nothing inside.
  * The stamps, and the /bot page's pictures of the bot's replies.
  */
 const STAMP =
-  /<(st-srdtown-stamp|st-jrvs-works-stamp|randsum-rolls-by|st-discord-reply)(?:\s[^>]*)?><\/\1>/g
+  /<(st-kithtown-stamp|st-jrvs-works-stamp|randsum-rolls-by|st-discord-reply)(?:\s[^>]*)?><\/\1>/g
 
 /**
  * Lit's hydration markers. Nothing hydrates these copies (a reference page
@@ -39,7 +39,7 @@ const rendered = new Map<string, Promise<string>>()
 function render(tag: string, markup: string): Promise<string> {
   const cached = rendered.get(markup)
   if (cached) return cached
-  const html = (tag === 'randsum-rolls-by' ? renderRandsum(markup) : renderSrdTown(markup)).then(
+  const html = (tag === 'randsum-rolls-by' ? renderRandsum(markup) : renderKithTown(markup)).then(
     (out) => {
       // A tag the kit did not render would ship an empty box: refuse the build.
       if (!out.includes('<template shadowroot')) {

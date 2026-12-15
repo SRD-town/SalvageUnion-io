@@ -27,7 +27,7 @@
     "@fontsource/caveat": "catalog:",
     "@randsum/games": "catalog:",
     "@randsum/roller": "catalog:",
-    "@randsum/ui": "0.6.0",
+    "@randsum/ui": "0.7.0",
     "@tanstack/react-router": "1.170.31",
     "@tanstack/router-plugin": "1.168.34",
     "clsx": "2.1.1",
@@ -37,7 +37,7 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "salvageunion-reference": "workspace:*",
-    "srdtown": "catalog:",
+    "kithtown": "catalog:",
     "workbox-window": "7.4.1",
     "zustand": "5.0.15"
   },

@@ -1,6 +1,6 @@
 # Design review
 
-The SalvageUnion.io specifics for the srdtown plugin's `design-reviewer` agent: which laws apply here, the gates that already check some of them, and how to take screenshots. The agent reads this page first and lets it win where they differ.
+The SalvageUnion.io specifics for the kithtown plugin's `design-reviewer` agent: which laws apply here, the gates that already check some of them, and how to take screenshots. The agent reads this page first and lets it win where they differ.
 
 You audit UI against the numbered laws in `docs/design-system/`:
 `ruleset.md` (§0 the one law through §7.2 the StampSeam law),

@@ -16,6 +16,8 @@
  * names, its tie-breaks and its row labels.
  */
 
+import type { Term } from 'kithtown/bot'
+import { createTermFinder } from 'kithtown/bot'
 import type { RefEntity } from 'salvageunion-reference'
 import {
   getDataMaps,
@@ -24,8 +26,6 @@ import {
   nameRefIndex,
   toEntityModel,
 } from 'salvageunion-reference'
-import type { Term } from 'srdtown/bot'
-import { createTermFinder } from 'srdtown/bot'
 import type { LookupHit } from './lookupCard'
 
 /** A term found in a message: the entry, the words that named it, and the row a label matched. */

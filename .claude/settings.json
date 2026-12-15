@@ -223,14 +223,14 @@
     ]
   },
   "extraKnownMarketplaces": {
-    "srdtown": {
+    "kithtown": {
       "source": {
         "source": "github",
-        "repo": "SRD-town/srdtown"
+        "repo": "kith-town/kith-town"
       }
     }
   },
   "enabledPlugins": {
-    "srdtown@srdtown": true
+    "kithtown@kithtown": true
   }
 }
