@@ -209,8 +209,9 @@ export function readCard(payload: string): ContainerData | null {
     blocks: [
       { kind: 'text', content: `-# ${parts.url ? `[${title}](${parts.url})` : title}` },
       { kind: 'text', content: action.text },
-      { kind: 'separator' },
       { kind: 'text', content: parts.cite },
+      { kind: 'separator' },
+      { kind: 'text', content: parts.footer },
     ],
   }
 }

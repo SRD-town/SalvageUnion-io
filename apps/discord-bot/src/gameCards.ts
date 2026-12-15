@@ -73,8 +73,6 @@ const CRITICAL = DISCORD_ROLL_ACCENT.cascade
 /** An app route as a production link (`appPath`: `/build`, or `/play`; ADR-062). */
 const appUrl = (route: string): string => `${SRD_SITE_URL}${appPath(route)}`
 
-const FOOTER = PRODUCT.wordmark
-
 /** The stats' full names, from the reference vocabulary (a gauge is Heat, not its capacity). */
 const HP = STAT_LABELS.hitPoints.label
 const SP = STAT_LABELS.structurePoints.label
@@ -281,7 +279,6 @@ export function meCard(me: MeResult): ContainerData {
         value: gameLines(me.games),
       },
     ],
-    footer: FOOTER,
   })
 }
 
@@ -293,7 +290,6 @@ export function gamesCard(games: GameSummary[]): ContainerData {
     accent: DISCORD_NEUTRAL_ACCENT,
     description: gameLines(games),
     fields: [],
-    footer: FOOTER,
   })
 }
 
@@ -654,7 +650,6 @@ export function sheetCard(sheet: SheetResult): ContainerData {
     accent: rendered.critical ? CRITICAL : SHEET_ACCENT[sheet.table],
     description,
     fields,
-    footer: FOOTER,
     ...(rendered.thumbnail === undefined ? {} : { thumbnail: rendered.thumbnail }),
   })
 }
