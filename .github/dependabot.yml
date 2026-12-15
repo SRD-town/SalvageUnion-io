@@ -1,7 +1,28 @@
-# The only dependency updater, and it updates GitHub Actions only. Bun
-# dependencies are updated by hand: docs/ARCHITECTURE.md#dependencies.
+# The only dependency updater: GitHub Actions, and the owner's own Bun
+# libraries. Every other Bun dependency is updated by hand:
+# docs/ARCHITECTURE.md#dependencies.
 version: 2
 updates:
+  # The owner's own libraries (kithtown, srdtown, their scopes, @randsum/*), the day each
+  # ships: one grouped PR, merged once its checks are green. No cooldown, like
+  # bunfig.toml's minimumReleaseAgeExcludes for them. Everything else is
+  # updated by hand.
+  - package-ecosystem: 'bun' # zizmor: ignore[dependabot-cooldown] own libraries, same day
+    directory: '/'
+    schedule:
+      interval: 'daily'
+    allow:
+      - dependency-name: 'kithtown'
+      - dependency-name: '@kithtown/*'
+      - dependency-name: 'srdtown'
+      - dependency-name: '@srdtown/*'
+      - dependency-name: '@randsum/*'
+    groups:
+      jrvs-works:
+        patterns: ['kithtown', '@kithtown/*', 'srdtown', '@srdtown/*', '@randsum/*']
+    commit-message:
+      prefix: 'chore(deps)'
+
   - package-ecosystem: 'github-actions'
     # `directory: '/'` scans only .github/workflows; the composite action in
     # .github/actions/setup-bun needs its own entry or it stalls behind them.
