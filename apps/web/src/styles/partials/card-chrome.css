@@ -29,12 +29,17 @@
  * on ink, as a background over the band's fill. The images are `grainSvg`'s
  * output (`__tests__/stylesheetParity.test.ts` holds them to the tokens), and
  * the bundler inlines them here once. */
+:root {
+  --su-grain-ink: url('../grain/ink.svg');
+  --su-grain-paper: url('../grain/paper.svg');
+}
+
 .su-grain--ink {
-  background-image: url('../grain/ink.svg');
+  background-image: var(--su-grain-ink);
 }
 
 .su-grain--paper {
-  background-image: url('../grain/paper.svg');
+  background-image: var(--su-grain-paper);
 }
 
 /* The card's frame box (`card/ReferenceEntityCard.tsx`): the frame lives on

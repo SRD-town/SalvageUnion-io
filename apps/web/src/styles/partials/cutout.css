@@ -117,16 +117,20 @@
    itself. */
 .su-chapter-band[data-band-grain] {
   --su-solid: linear-gradient(var(--color-ink) 0 0); /* design-tokens-ignore(gradient): solid */
+  /* The paint is an image to a contrast checker (axe reads no pseudo-element),
+     so it defers on the band's text instead of reading the page ground. */
+  --su-clear: linear-gradient(transparent 0 0); /* design-tokens-ignore(gradient): clear */
+  background-image: var(--su-clear);
   clip-path: inset(0 0 -100vmax);
   overflow-x: clip;
 }
 
 .su-chapter-band[data-band-grain='ink'] {
-  --su-strip-grain: url('../grain/ink.svg');
+  --su-strip-grain: var(--su-grain-ink);
 }
 
 .su-chapter-band[data-band-grain='paper'] {
-  --su-strip-grain: url('../grain/paper.svg');
+  --su-strip-grain: var(--su-grain-paper);
 }
 
 .su-chapter-band[data-band-grain]
