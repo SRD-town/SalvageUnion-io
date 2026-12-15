@@ -1955,7 +1955,8 @@ ul:has(> li > .su-entity-index:not(.su-entity-index--bare))
   position: relative;
 }
 
-.su-entity-index:not(.su-entity-index--bare) .su-entity-index__band[data-notch]::after {
+/* `::before`: a chip band's `::after` is its fill's line break. */
+.su-entity-index:not(.su-entity-index--bare) .su-entity-index__band[data-notch]::before {
   background-color: var(--color-ink-40);
   content: '';
   height: var(--bw-chrome);

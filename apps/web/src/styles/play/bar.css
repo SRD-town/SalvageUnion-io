@@ -29,9 +29,9 @@
 
 /*
  * The band's line: the title's cut-out sits flush on the band's foot, so
- * every other item stands off it. Below `lg` the title has its own line under the controls (the break,
- * then the title, last in the line's order): its text's own height, a little
- * room above and below.
+ * every other item stands off it. Below `lg` the title has its own line
+ * under the controls (the break, then the title, last in the line's order):
+ * its text's own height, a little room above and below.
  */
 .su-play-bar > :not(.su-play-bar__notch) {
   margin-bottom: var(--space-4);
@@ -85,7 +85,8 @@
  * The bar and the foot wear the phase's band (`PHASE_TONE`): on foot, Boarded
  * or Downtime, the Mediator's Scene. Changing phase crossfades the band and
  * its foreground (`--dur-phase`), so the screen visibly turns into the next
- * one. The reduced-motion backstop (`theme.css`) makes it a cut.
+ * one: the foot's own background, and the bar's paint round its title's
+ * hole (below). The reduced-motion backstop (`theme.css`) makes it a cut.
  */
 .su-play-band {
   transition:
