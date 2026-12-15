@@ -21,6 +21,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -150,6 +151,9 @@ let diagnostics: Diagnostic[] = []
 beforeAll(() => {
   root = mkdtempSync(join(tmpdir(), 'biome-plugins-'))
   writeFileSync(join(root, 'biome.jsonc'), CONFIG)
+  // The config extends the shared baseline (jrvs-works-ci/biome), which Biome
+  // resolves from node_modules.
+  symlinkSync(join(REPO, 'node_modules'), join(root, 'node_modules'), 'dir')
   mkdirSync(join(root, 'packages', 'gates', 'biome'), { recursive: true })
   for (const grit of readdirSync(join(REPO, 'packages', 'gates', 'biome'))) {
     copyFileSync(

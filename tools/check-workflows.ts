@@ -7,7 +7,7 @@
  * YAML state machine can be fooled by a `run: |` body shaped like YAML; a real
  * parse cannot be. What actionlint and zizmor (`bun run check actionlint`) do
  * hold — syntax, expressions, action SHA pins — is theirs, and the Bun version
- * is setup-bun's (it reads `packageManager`).
+ * is jrvs-works/ci's setup-bun's (it reads `packageManager`).
  *
  *   aggregator    `CI Success` (`quality-checks` in ci.yml) `needs:` every job
  *                 in ci.yml. It is ci.yml's one required status check, and it

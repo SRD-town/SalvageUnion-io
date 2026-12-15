@@ -38,8 +38,9 @@ jobs:
 
       # The script imports nothing installed, so no `bun install`.
       - name: Set up Bun
-        uses: ./.github/actions/setup-bun
+        uses: jrvs-works/ci/setup-bun@ab81a87d5fa54a5560954ed5b9afb0ee64a420e5 # v1
         with:
+          cache: 'false'
           install: 'false'
 
       - name: Publish the release
