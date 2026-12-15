@@ -248,10 +248,12 @@ describe('the contentful Mini (N3)', () => {
     )
     const pill = container.querySelector<HTMLElement>('.su-entity-mini__pill')
     const body = container.querySelector<HTMLElement>('.su-entity-mini__body')
-    expect(pill?.style.backgroundColor).not.toBe('')
+    // The pill's paint, which its name's hole draws round itself.
+    const paint = pill?.style.getPropertyValue('--su-strip')
+    expect(paint).not.toBe('')
     // The Mini hands its frame the pill's paint; the stylesheet draws it, or an ability tree's tier.
     const root = container.querySelector<HTMLElement>('.su-entity-mini[data-contentful]')
-    expect(root?.style.getPropertyValue('--su-band')).toBe(pill?.style.backgroundColor)
+    expect(root?.style.getPropertyValue('--su-band')).toBe(paint)
     expect(body?.style.borderColor).toBe('')
     const css = readPackageStylesheet()
     expect(css).toMatch(

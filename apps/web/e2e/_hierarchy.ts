@@ -151,12 +151,14 @@ function scan({ ladder, context, phone }: Context & { ladder: number[] }): strin
   // A band whose cut-out is a hole paints nothing itself: its cut-out draws
   // its paint (`--su-strip`) round the hole (`partials/cutout.css`).
   const HOLE_HOST =
-    '.su-chapter-band[data-band-grain], .su-entity-compact__head[data-notch]:not([data-row]), .su-play-bar, .su-entity-index__band[data-notch]'
+    '.su-chapter-band[data-band-grain], .su-entity-compact__head[data-notch]:not([data-row]), .su-play-bar, .su-entity-index__band[data-notch], .su-entity-mini__pill[data-notch]'
   const CUT =
-    '.su-entity-compact__notch, .su-chapter-band__plate, .su-chapter-band__title:not(.su-chapter-band__plate > *), .su-play-bar__notch, .su-entity-index__notch'
+    '.su-entity-compact__notch, .su-chapter-band__plate, .su-chapter-band__title:not(.su-chapter-band__plate > *), .su-play-bar__notch, .su-entity-index__notch, .su-entity-mini__notch'
   const paintOf = (el: Element, c: Element) => {
     const bg = getComputedStyle(el).backgroundColor
-    if (bg !== 'rgba(0, 0, 0, 0)' || !el.matches(HOLE_HOST)) return bg
+    // A contentful Mini's pill is the paper under its hole: its paint is still its strip.
+    const paperUnder = el.matches('.su-entity-mini__pill[data-notch]')
+    if ((bg !== 'rgba(0, 0, 0, 0)' && !paperUnder) || !el.matches(HOLE_HOST)) return bg
     // What stands in the hole, or under its foot (a phone's strip under a
     // plate), stands on whatever the band stands on: keep walking.
     const cut = el.querySelector(CUT)

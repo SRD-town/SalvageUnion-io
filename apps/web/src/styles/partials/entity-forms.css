@@ -264,10 +264,10 @@
   padding: var(--space-4) var(--space-8) var(--space-2);
 }
 
-/* A contentless header's cut-out that is not yet a hole (a header-only Mini)
-   is the ground it sits on, not its own paper (R45): the page's workshop
-   ground, or the paper of the body or box it stands in, which each set
-   `--su-ground`. A Compact's tab is a hole (last in the file). */
+/* The ground a header stands on (R45): the page's workshop ground, or the
+   paper of the body or box it stands in, which each set `--su-ground`, for
+   a cut-out that is not a hole (a ledger's). A Compact's and a Mini's tab is
+   a hole (last in the file). */
 :root {
   --su-ground: var(--color-wk-bg);
 }
@@ -1361,10 +1361,12 @@ ul:has(> li > .su-entity-index:not(.su-entity-index--bare))
   margin-left: calc(-1 * var(--space-2));
   margin-right: auto;
   min-width: 0;
+  /* The hole's margin (last in the file) undoes this padding: change both. */
   padding: var(--space-2) var(--space-6);
 }
 
-/* A header-only Mini's cut-out is its ground's (`--su-ground`, above). */
+/* A header-only Mini's cut-out that is not a hole (a row's) is its ground's
+   (`--su-ground`, above). Every other is a hole (last in the file). */
 .su-entity-mini:not([data-contentful]) .su-entity-mini__notch {
   background-color: var(--su-ground);
 }
@@ -1998,6 +2000,68 @@ ul:has(> li > .su-entity-index:not(.su-entity-index--bare))
   background-image: var(--su-strip-grain);
   background-origin: border-box;
   background-size: calc(6 * var(--space-64)) calc(6 * var(--space-64));
+  border: 100vmax solid transparent;
+  border-bottom-width: 0;
+  content: '';
+  inset: -100vmax -100vmax 0;
+  mask:
+    var(--su-solid) border-box,
+    var(--su-solid) padding-box;
+  mask-composite: exclude;
+  pointer-events: none;
+  position: absolute;
+}
+
+/* ── A MINI'S NAME IS A HOLE (`Mini`, `RollMini`) ──────────────────────────
+   As a Compact's tab: the pill paints nothing, the name's hole paints the
+   pill's paint round itself, so the name stands on whatever the pill stands
+   on: the paper of a contentful Mini's body, or a header-only Mini's ground.
+   The pill already clips at its padding box (`overflow: hidden`), so its
+   edge and a chosen Mini's ring stay drawn. A row has no tab. */
+.su-entity-mini__pill[data-notch] {
+  --su-solid: linear-gradient(var(--color-ink) 0 0); /* design-tokens-ignore(gradient): solid */
+  --su-clear: linear-gradient(transparent 0 0); /* design-tokens-ignore(gradient): clear */
+  background-image: var(--su-clear);
+  isolation: isolate;
+}
+
+/* A header-only pill's edge is clear, and its paint ran under it: the paint
+   round the hole runs to the pill's border box (the edge as the browser
+   draws it, a whole pixel), never leaving a ring of ground inside the edge. */
+.su-entity-mini:not([data-contentful]) .su-entity-mini__pill[data-notch] {
+  overflow: clip;
+  overflow-clip-margin: round(down, var(--bw-chrome), 1px);
+}
+
+/* A contentful Mini's tab opens into its body's paper: the pill is the paper
+   under its hole. */
+.su-entity-mini[data-contentful] .su-entity-mini__pill[data-notch] {
+  background-color: var(--color-paper);
+}
+
+.su-entity-mini__pill[data-notch] > .su-entity-mini__notch {
+  background-color: transparent;
+  display: grid;
+}
+
+.su-entity-mini__pill[data-notch] > .su-entity-mini__notch > * {
+  align-self: center;
+  grid-area: 1 / 1;
+}
+
+/* Out over the notch's padding (`.su-entity-mini__notch`), so the hole is the
+   whole tab; it holds its layout, so its paint never scrolls the pill. */
+.su-entity-mini__pill[data-notch] .su-entity-mini__hole {
+  align-self: stretch;
+  contain: layout;
+  justify-self: stretch;
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-6));
+  pointer-events: none;
+  z-index: -1;
+}
+
+.su-entity-mini__pill[data-notch] .su-entity-mini__hole::before {
+  background-color: var(--su-strip);
   border: 100vmax solid transparent;
   border-bottom-width: 0;
   content: '';
