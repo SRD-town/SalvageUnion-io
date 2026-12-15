@@ -73,6 +73,7 @@ export async function deleteRoomAccount(
         .prepare('delete from public_sheets where owner_id = ?1 or room = ?2')
         .bind(discordId, `account:${discordId}`),
       db.prepare('delete from memberships where discord_id = ?1').bind(discordId),
+      db.prepare('delete from kith_provisions where discord_id = ?1').bind(discordId),
       db.prepare('delete from account_totals where discord_id = ?1').bind(discordId),
       db
         .prepare('delete from channel_bindings where game_id is null and bound_by = ?1')

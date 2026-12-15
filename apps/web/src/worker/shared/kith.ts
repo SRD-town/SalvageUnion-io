@@ -210,6 +210,29 @@ async function syncKithCharacter(
 }
 
 /**
+ * The Kith channel of a table this Game was just linked to on Kith's asking
+ * (`./kithSite.ts`), bound as a link by hand binds it: best effort, as `who`.
+ */
+export async function bindLinkedChannel(
+  deps: KithDeps,
+  who: Caller,
+  gameId: string,
+  campaignId: string
+): Promise<void> {
+  if (deps.kith === undefined) return
+  try {
+    await bindKithChannel(
+      deps,
+      who,
+      gameId,
+      await tableOf(gateway(deps.kith, who.discordId), campaignId)
+    )
+  } catch {
+    // Kith away: the Mediator binds the channel by hand, as when the bot was away.
+  }
+}
+
+/**
  * A Game's Kith side as its page draws it: the Kith campaign it is linked to
  * (null when none), and that table as the viewer sees it there (null when
  * unlinked, when Kith is away, or when it won't show it to this viewer, which

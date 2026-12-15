@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'bun:test'
+import { KithSite } from '../kithSite'
+import { testDb } from '../shared/__tests__/d1'
+
+/** Kith's door in (ADR-070 §6): only a binding that names Kith gets through. */
+describe('KithSite', () => {
+  const INPUT = {
+    discordId: '111111111111111111',
+    name: 'Morgan',
+    avatarUrl: null,
+    kithCampaignId: 'hollow-crown',
+    campaignName: 'The Hollow Crown',
+  }
+
+  it('refuses a binding that does not name Kith', async () => {
+    const site = new KithSite({ props: {} } as never, { SHARED: testDb() } as never)
+    await expect(site.provision(INPUT)).rejects.toThrow('not_kith')
+  })
+
+  it('hands Kith’s call on to provisioning', async () => {
+    const site = new KithSite({ props: { caller: 'kith' } } as never, { SHARED: testDb() } as never)
+    expect(await site.provision({ ...INPUT, discordId: 'nope' })).toEqual({
+      ok: false,
+      refusal: 'Not a Discord account',
+    })
+  })
+
+  it('keeps a failure’s own text from Kith', async () => {
+    const broken = {
+      prepare: () => {
+        throw new Error('D1_ERROR: database is locked')
+      },
+    }
+    const site = new KithSite({ props: { caller: 'kith' } } as never, { SHARED: broken } as never)
+    const logged = console.error
+    console.error = () => undefined
+    try {
+      await expect(site.provision(INPUT)).rejects.toThrow(/^provision_failed$/)
+    } finally {
+      console.error = logged
+    }
+  })
+})

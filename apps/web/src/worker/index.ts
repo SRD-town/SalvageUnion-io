@@ -17,6 +17,7 @@ import type { Env } from './env'
 import { SERVE } from './routes'
 
 export { BotGateway } from './botGateway'
+export { KithSite } from './kithSite'
 export { AccountRoom, GameRoom } from './rooms'
 
 /** @public Cloudflare Worker entrypoint — loaded by workerd, not imported. */
