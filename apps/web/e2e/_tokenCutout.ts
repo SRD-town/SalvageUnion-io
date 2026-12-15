@@ -16,7 +16,8 @@ import { fromFaults } from './_findings'
  * `findTokenCutouts` returns one finding per fault:
  *
  * - **tab** the name is not on the cut-out (`.su-entity-mini__notch`).
- * - **hole** a hole's tab paints itself.
+ * - **hole** a hole's tab paints itself, or no hole paints round it (no
+ *   `.su-entity-mini__hole`, no `--su-strip` on the pill).
  * - **under** under a hole, the pill is not the paper (contentful) or
  *   paints at all (header-only).
  * - **paper** a painted contentful tab is not the paper.
@@ -106,6 +107,12 @@ export function scanMiniCutouts({
     if (hole) {
       if (!clear(ns.backgroundColor)) {
         faults.push(`hole: ${name}'s tab paints ${ns.backgroundColor}, not a hole`)
+      }
+      if (
+        !notch.querySelector('.su-entity-mini__hole') ||
+        pill.style.getPropertyValue('--su-strip') === ''
+      ) {
+        faults.push(`hole: ${name}'s hole paints nothing round it`)
       }
       const under = ps0.backgroundColor
       if (contentful ? under !== paper : !clear(under)) {

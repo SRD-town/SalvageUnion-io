@@ -76,15 +76,35 @@ const headerToken = ({ notchBg = GROUND, tab = [5, 24] }: Parts = {}) =>
 const scan = () => scanMiniCutouts({ a: TOKEN_CUTOUT_SELECTORS, minStrip: MIN_STRIP })
 
 /** A Mini whose tab is a hole: the pill paints only its `--su-strip` round it. */
-const holeToken = ({ pillBg, notchBg = 'transparent' }: { pillBg: string; notchBg?: string }) =>
-  token({ notchBg })
+const asHole = (html: string, pillBg: string, painted = true) =>
+  html
     .replace('class="su-entity-mini__pill"', 'class="su-entity-mini__pill" data-notch=""')
-    .replace(`background-color: ${BAND}`, `background-color: ${pillBg}`)
+    .replace(
+      `background-color: ${BAND}`,
+      `background-color: ${pillBg}${painted ? `; --su-strip: ${BAND}` : ''}`
+    )
+    .replace(
+      '<span class="su-entity-mini__name">Mule</span>',
+      `<span class="su-entity-mini__name">Mule</span>${painted ? '<span class="su-entity-mini__hole"></span>' : ''}`
+    )
+const holeToken = ({ pillBg, notchBg = 'transparent' }: { pillBg: string; notchBg?: string }) =>
+  asHole(token({ notchBg }), pillBg)
 
 describe('token cut-out scan', () => {
   test("a hole over the pill's paper, opening into a paper body, passes", () => {
     document.body.innerHTML = withPaper(holeToken({ pillBg: PAPER }))
     expect(scan()).toEqual([])
+  })
+
+  test('a header-only hole on its foot, the pill clear, passes; one that paints nothing is found', () => {
+    document.body.innerHTML = withPaper(
+      asHole(headerToken({ notchBg: 'transparent' }), 'transparent')
+    )
+    expect(scan()).toEqual([])
+    document.body.innerHTML = withPaper(
+      asHole(headerToken({ notchBg: 'transparent' }), 'transparent', false)
+    )
+    expect(scan()).toEqual(["hole: Mule's hole paints nothing round it"])
   })
 
   test('a hole that paints itself, or shows no paper, is found', () => {

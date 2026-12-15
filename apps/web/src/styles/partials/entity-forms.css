@@ -2025,6 +2025,14 @@ ul:has(> li > .su-entity-index:not(.su-entity-index--bare))
   isolation: isolate;
 }
 
+/* A header-only pill's edge is clear, and its paint ran under it: the paint
+   round the hole runs to the pill's border box (the edge as the browser
+   draws it, a whole pixel), never leaving a ring of ground inside the edge. */
+.su-entity-mini:not([data-contentful]) .su-entity-mini__pill[data-notch] {
+  overflow: clip;
+  overflow-clip-margin: round(down, var(--bw-chrome), 1px);
+}
+
 /* A contentful Mini's tab opens into its body's paper: the pill is the paper
    under its hole. */
 .su-entity-mini[data-contentful] .su-entity-mini__pill[data-notch] {
