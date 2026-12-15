@@ -336,13 +336,13 @@ describe('checkBacktickedPathsExist', () => {
     expect(failures[0]).toContain('`tools/gone.ts`')
   })
 
-  it('scans skills as live-instruction docs', () => {
+  it("scans the agents' notes as live-instruction docs", () => {
     const root = fixture({
-      '.claude/skills/ux/SKILL.md': 'Minis live in `packages/ui/theme.css`.\n',
+      'docs/agents/ux.md': 'Minis live in `packages/ui/theme.css`.\n',
     })
     const { failures } = checkBacktickedPathsExist(root)
     expect(failures).toHaveLength(1)
-    expect(failures[0]).toContain('.claude/skills/ux/SKILL.md:1')
+    expect(failures[0]).toContain('docs/agents/ux.md:1')
   })
 })
 

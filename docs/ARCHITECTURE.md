@@ -49,7 +49,7 @@ An Area's headline names the ADRs folded into it; its detail is the spec doc it 
     The one account-free share is the public sheet `/p/:kind/:appId`, opt-in via the `publicRead` column (ADR-032).
 15. **Deployments** <a id="deployments"></a>
     Production is the su-srd Worker with D1 `su-shared`; each Preview has its own rooms and the D1 `su-shared-preview`. Retired Convex: its last export in private R2 `su-archive`, its code at tag `convex-last`.
-    `bun run dev` runs the Worker beside the dev server with test auth; setup and rotations are the `site-ops` skill.
+    `bun run dev` runs the Worker beside the dev server with test auth; setup and rotations are [site operations](agents/site-ops.md).
 16. **Worker environment** <a id="worker-env"></a>
     Sign-in is the site Worker's (`src/worker/auth/`, D1 `SHARED`): `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`; the bot is reached by service binding (`BOT`), with no shared secret.
     `TEST_AUTH` never in production; `wrangler secret list` prints names only.

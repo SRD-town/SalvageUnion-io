@@ -1,7 +1,7 @@
 /**
  * The branch this one merges into, for anything that measures "the branch":
- * the session status hook (`.claude/hooks/session-status.sh`) and the open-pr
- * skill's `--base`.
+ * the session status hook (`.claude/hooks/session-status.sh`) and the PR
+ * base in docs/agents/open-pr.md.
  *
  * Diffing against `origin/main` was right while every branch came off main.
  * A branch cut from another branch (a release branch, a stacked PR's parent)

@@ -31,7 +31,7 @@ After any cross-package change, run typecheck, tests and lint, and check every c
 ```bash
 bun install                        # also builds reference schemas, git hooks
 bun run dev                        # the site (app at /build) on a local Worker
-bun run dev:backend                # agents: no login, seeded sign-in (site-ops)
+bun run dev:backend                # agents: no login, seeded sign-in (docs/agents)
 bun run check:fast                 # inner loop: all gates but suite, network, regeneration
 bun run check [<id> …]             # every gate (or just those); `--list` names each with its fix
 bun run test                       # full suite; one workspace: bun --filter <workspace> test
