@@ -14,10 +14,10 @@
  * no-JavaScript form, and the island mounts at once for it (`mountNow.ts`).
  */
 
+import { StSearch } from 'kithtown/ui/search'
 import type { CSSProperties } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getEntitySlug, suggestSearchQuery } from 'salvageunion-reference'
-import { StSearch } from 'srdtown/ui/search'
 import { layer, space } from '../../design/tokens'
 import { itemHref, schemaHref } from '../../lib/entityHref'
 import { HERO_SEARCH_PLACEHOLDER } from '../../lib/heroSearch'

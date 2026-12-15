@@ -30,6 +30,7 @@
  */
 
 import { ROLL_LABEL_MAX } from 'game-domain/botWire'
+import { sourceField } from 'kithtown/bot'
 import type { RefRollTable, RollOnTableOutcome } from 'salvageunion-reference'
 import {
   DISCORD_FOOTER,
@@ -44,7 +45,6 @@ import {
 } from 'salvageunion-reference'
 import type { CoreRollBand } from 'salvageunion-reference/rules'
 import { coreRollBand, coreRollBandLabel } from 'salvageunion-reference/rules'
-import { sourceField } from 'srdtown/bot'
 import type { ContainerBlock, ContainerData } from './container'
 import { deriveLabel } from './derivedLabel'
 

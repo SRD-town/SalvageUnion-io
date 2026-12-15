@@ -68,7 +68,7 @@ const CONTENTS = [
 ].filter(Boolean)
 
 /** The source both tools are built from, as the LLM statement below links it. */
-const REPO_URL = 'https://github.com/SRD-town/SalvageUnion-io'
+const REPO_URL = 'https://github.com/kith-town/SalvageUnion-io'
 
 /** The `<code>` in `ko-fi.com/<code>`. */
 const KOFI_CODE = 'C3Z82382ZC'

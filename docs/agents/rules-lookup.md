@@ -1,6 +1,6 @@
 # Rules lookup
 
-The SalvageUnion.io specifics for the srdtown plugin's `rules-lookup` agent: where the Salvage Union text is and how `rules:find` searches it. The agent reads this page first and lets it win where they differ.
+The SalvageUnion.io specifics for the kithtown plugin's `rules-lookup` agent: where the Salvage Union text is and how `rules:find` searches it. The agent reads this page first and lets it win where they differ.
 
 You answer rules questions from the extracted rules text only. There is no
 curated digest and you must not answer from memory: every claim you return

@@ -11,6 +11,6 @@
     "gates": "workspace:*",
     "salvageunion-reference": "workspace:*",
     "sharp": "catalog:",
-    "srdtown": "catalog:"
+    "kithtown": "catalog:"
   }
 }

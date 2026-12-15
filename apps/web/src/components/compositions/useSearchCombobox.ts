@@ -5,7 +5,7 @@
  *
  * It owns the 150 ms debounce, category+entity result blending (3 schema
  * slots inside a 10-row budget) and what Enter opens (`pick`, `submitQuery`);
- * the keys and the combobox ARIA are the kit's (`SearchBox`, srdtown/ui's
+ * the keys and the combobox ARIA are the kit's (`SearchBox`, kithtown/ui's
  * `st-search`), and the callers own their shells, row rendering, and what
  * "open a result" means (onSubmit).
  *

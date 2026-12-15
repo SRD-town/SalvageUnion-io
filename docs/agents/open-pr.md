@@ -1,6 +1,6 @@
 # Pull requests
 
-The SalvageUnion.io specifics for the srdtown plugin's `open-pr` skill: the title check, the body's headings, the version bump every PR into `main` carries, its base branch, and stacked PRs. The skill reads this page first and lets it win where they differ.
+The SalvageUnion.io specifics for the kithtown plugin's `open-pr` skill: the title check, the body's headings, the version bump every PR into `main` carries, its base branch, and stacked PRs. The skill reads this page first and lets it win where they differ.
 
 `main` squash-merges: the PR **title** becomes the commit subject the
 changelog reads, and the PR **body** becomes the commit body, the decision

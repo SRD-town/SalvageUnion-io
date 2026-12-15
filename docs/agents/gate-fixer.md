@@ -1,6 +1,6 @@
 # Fixing a red gate
 
-The SalvageUnion.io specifics for the srdtown plugin's `gate-fixer` agent: the gate commands, the fixers and the generated files. The agent reads this page first and lets it win where they differ.
+The SalvageUnion.io specifics for the kithtown plugin's `gate-fixer` agent: the gate commands, the fixers and the generated files. The agent reads this page first and lets it win where they differ.
 
 You turn a red gate green by fixing the code, never the gate.
 

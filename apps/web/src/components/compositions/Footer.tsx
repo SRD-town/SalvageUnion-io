@@ -188,8 +188,8 @@ function useStampElements(marks: { current: HTMLElement | null }) {
     let timer: ReturnType<typeof setTimeout> | undefined
     const define = () => {
       timer = setTimeout(() => {
-        void import('srdtown/ui/srdtown-stamp')
-        void import('srdtown/ui/jrvs-works-stamp')
+        void import('kithtown/ui/kithtown-stamp')
+        void import('kithtown/ui/jrvs-works-stamp')
         void import('@randsum/ui/rolls-by')
       }, STAMPS_SETTLE_MS)
     }
@@ -215,8 +215,8 @@ function useStampElements(marks: { current: HTMLElement | null }) {
 
 /**
  * Under the site links: Rolls by RANDSUM (`@randsum/ui`, the dice roll on it),
- * then the SRD.town stamp (the site is built on the kit) and the JRVS.works
- * stamp (`srdtown/ui`), then the "Powered by Salvage" mark. The stamps are shorter
+ * then the Kith.town stamp (the site is built on the kit) and the JRVS.works
+ * stamp (`kithtown/ui`), then the "Powered by Salvage" mark. The stamps are shorter
  * than the mark, so their line is the mark's height (`footer.css`). Each is a web
  * component in the band's text colour. A reference page's build fills their
  * shadow roots in (`astro/lib/stamps.ts`), so they show with no script; the
@@ -228,7 +228,7 @@ function Marks({ src }: { src: string }) {
   return (
     <div className="su-footer__marks" ref={marks}>
       {createElement('randsum-rolls-by', { className: 'su-footer__stamp' })}
-      {createElement('st-srdtown-stamp', { className: 'su-footer__stamp' })}
+      {createElement('st-kithtown-stamp', { className: 'su-footer__stamp' })}
       {createElement('st-jrvs-works-stamp', { className: 'su-footer__stamp' })}
       <Mark src={src} />
     </div>

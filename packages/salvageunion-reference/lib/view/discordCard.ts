@@ -23,7 +23,7 @@
  * - children → a counted stamp over linked names (E6: a link, never a card).
  */
 
-import { botFooter, sourceField } from 'srdtown/bot'
+import { botFooter, sourceField } from 'kithtown/bot'
 import { srdEntityUrl } from '../assets'
 import { replaceChassisPlaceholder } from '../contentBlockHelpers'
 import { SalvageUnionReference } from '../index'

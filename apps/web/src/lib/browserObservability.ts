@@ -22,8 +22,8 @@
  * handlers see it.
  */
 
-import type { ErrorReport } from 'srdtown/worker/errors/browser'
-import { ERROR_REPORT_PATH } from 'srdtown/worker/errors/browser'
+import type { ErrorReport } from 'kithtown/worker/errors/browser'
+import { ERROR_REPORT_PATH } from 'kithtown/worker/errors/browser'
 
 export type { ErrorReport }
 export { ERROR_REPORT_PATH }

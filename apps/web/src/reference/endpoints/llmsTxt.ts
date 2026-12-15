@@ -6,8 +6,8 @@
  */
 
 import { PRODUCT } from 'game-domain/product'
+import { llmsTxt } from 'kithtown/api'
 import { getEntitySlug } from 'salvageunion-reference'
-import { llmsTxt } from 'srdtown/api'
 import { apiSampleChassis } from '../../lib/apiSample'
 import { SITE_URL } from '../../lib/constants'
 import { schemaHref } from '../../lib/entityHref'

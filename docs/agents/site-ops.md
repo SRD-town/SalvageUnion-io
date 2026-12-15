@@ -1,6 +1,6 @@
 # Site operations
 
-The SalvageUnion.io specifics for the srdtown plugin's `site-ops` skill: setting up and checking the site Worker's sign-in, the Discord bot's wiring, rotations, and signing an agent in. The skill reads this page first and lets it win where they differ.
+The SalvageUnion.io specifics for the kithtown plugin's `site-ops` skill: setting up and checking the site Worker's sign-in, the Discord bot's wiring, rotations, and signing an agent in. The skill reads this page first and lets it win where they differ.
 
 Every failure on this path is **silent, and misattributes**. A missing service
 binding answers every Game command `unavailable`, which reads as an outage
@@ -98,7 +98,7 @@ The nightly `environments` job (`e2e-nightly.yml`) runs
 the srd-town-ci 1Password Environment (loaded with the repository secret
 `OP_SERVICE_ACCOUNT_TOKEN`); without it, the checks GITHUB_TOKEN cannot make
 (secret names, the ruleset's bypass actors) print `not run`. The owner creates
-it as a fine-grained token on SRD-town/SalvageUnion-io only, every permission
+it as a fine-grained token on kith-town/SalvageUnion-io only, every permission
 **read-only**: Metadata, Actions, Administration, Environments, Secrets. The
 header of `tools/environments.ts` says what each one reads. Add it to the
 srd-town-ci Environment in the 1Password desktop app and dispatch the workflow

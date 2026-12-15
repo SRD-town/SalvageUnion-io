@@ -26,7 +26,7 @@
 
 import type { SheetKind } from 'game-domain/entityKinds'
 import { isSheetKind } from 'game-domain/entityKinds'
-import { urlsetXml } from 'srdtown/astro/urlset'
+import { urlsetXml } from 'kithtown/astro/urlset'
 import { color } from '../design/tokens'
 import type { StarterPage } from '../lib/starterSet/starterTemplates'
 import {

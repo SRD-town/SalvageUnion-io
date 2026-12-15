@@ -12,7 +12,7 @@
  * anything the reader may not see. A built NPC is `/p/npc/:appId`: the sheets'
  * query, drawn as its own read-only page (`NpcSheet`).
  *
- * The address segment is a short address (`srdtown`'s `shareSegment`) or a full app id;
+ * The address segment is a short address (`kithtown`'s `shareSegment`) or a full app id;
  * every answer carries the full one, which is what the page reads by. Once it
  * resolves, `onAddress` is handed the current `<name>-<short id>` when the
  * address differs, so an old link or a renamed thing settles on its own.
@@ -24,8 +24,8 @@ import { pilotLabelOf } from 'game-domain/pilotLabel'
 import { PRODUCT } from 'game-domain/product'
 import { NpcSchema } from 'game-domain/schemas/npc'
 import { parseMechPattern } from 'game-domain/schemas/pattern'
+import { segmentNames, shareSegment } from 'kithtown'
 import { useEffect } from 'react'
-import { segmentNames, shareSegment } from 'srdtown'
 import { NotFoundPanel } from '../../components/shared/RouteFallbacks'
 import { useMe } from '../../lib/account/accountApi'
 import { areaTitle } from '../../lib/pageTitle'
