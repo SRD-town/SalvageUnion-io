@@ -63,6 +63,8 @@ function soloSeat(held: unknown, args: Args): SoloSeatRead | null {
 type DowntimeState = Omit<DowntimeRead, 'doneSteps' | 'runId'> & {
   runId?: string | null
   doneSteps: number[]
+  /** A Game's: every pilot's steps taken, by pilot id (the Mediator's Crew board). */
+  doneStepsBy: Record<string, number[]>
 }
 
 const NOT_RUNNING: DowntimeState = {
@@ -73,6 +75,7 @@ const NOT_RUNNING: DowntimeState = {
   completedBy: [],
   upkeepSpent: false,
   doneSteps: [],
+  doneStepsBy: {},
 }
 
 /**
@@ -83,11 +86,17 @@ function downtimeState(held: unknown, args: Args): DowntimeState | null {
   if (args.gameId != null) {
     const game = held as DowntimeRead | null
     if (game === null) return null
-    return { ...game, doneSteps: game.doneSteps[args.pilotId ?? ''] ?? [] }
+    return {
+      ...game,
+      doneSteps: game.doneSteps[args.pilotId ?? ''] ?? [],
+      doneStepsBy: game.doneSteps,
+    }
   }
   const seat = soloSeat(held, args)
   if (seat === null) return null
-  return seat.downtime === null ? NOT_RUNNING : { ...seat.downtime, running: true, completedBy: [] }
+  return seat.downtime === null
+    ? NOT_RUNNING
+    : { ...seat.downtime, running: true, completedBy: [], doneStepsBy: {} }
 }
 
 /**

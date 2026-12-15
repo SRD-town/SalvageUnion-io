@@ -62,6 +62,8 @@ const TABLE_HOMES: Record<string, string> = {
   'apps/web/src/reference/pages/api.page.tsx':
     "a document page's schema table: prose, no entity list",
   'apps/web/src/build/account/MetricsScreen.tsx': "the site's own metrics read-out: no entity list",
+  'apps/web/src/play/mediator/DowntimeBoard.tsx':
+    "the Mediator's Crew board: a grid of each Pilot's state in each Downtime step, no entity list",
 }
 
 export type MarkupFindings = {

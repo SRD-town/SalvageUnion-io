@@ -107,7 +107,7 @@
    seat itself stays in colour, and a seat that needs the Mediator, or whose
    turn it is, is never dimmed. Pointing at it, or moving focus into it, brings it back to full
    strength to act on. */
-:is(.su-play-seat, .su-play-dt-seat, .su-play-crewmate)[data-away]:not(
+:is(.su-play-seat, .su-play-dt-seat, .su-play-crewmate, .su-play-dt-board__row)[data-away]:not(
   [data-attention],
   [data-up-now]
 ) > * {
@@ -119,7 +119,11 @@
     filter var(--dur-fast) var(--ease);
 }
 
-:is(.su-play-seat, .su-play-dt-seat, .su-play-crewmate)[data-away]:is(:hover, :focus-within) > * {
+:is(.su-play-seat, .su-play-dt-seat, .su-play-crewmate, .su-play-dt-board__row)[data-away]:is(
+    :hover,
+    :focus-within
+  )
+  > * {
   filter: none;
   opacity: 1;
 }

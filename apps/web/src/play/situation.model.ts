@@ -80,6 +80,8 @@ export type DowntimeView = {
   members: readonly DowntimeMember[]
   /** The pilots whose carried Scrap is in the crawler this Downtime (r6 D1); a Game's only. */
   scrapMoved?: readonly string[]
+  /** Every pilot's steps taken this Downtime, by pilot id; a Game's only (the Crew board). */
+  doneStepsBy?: Readonly<Record<string, readonly number[]>>
 }
 
 /** The Game's or the solo seat's Downtime, and the writes Play may send for it. */
