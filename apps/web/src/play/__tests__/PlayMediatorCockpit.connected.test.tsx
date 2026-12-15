@@ -1248,11 +1248,19 @@ describe('the Opposition', () => {
 })
 
 describe('Downtime', () => {
-  test('the track, the step and who is done ("2 of 4 done")', async () => {
+  test('the Crew board, the step and who is done ("2 of 4 done")', async () => {
     await renderCockpit(downtimeAt(2))
-    const track = within(screen.getByRole('list', { name: 'Downtime steps' }))
-    expect(track.getByRole('button', { name: /^Step 3:/ }).getAttribute('aria-current')).toBe(
+    const board = within(screen.getByRole('table', { name: /^Crew board/ }))
+    expect(board.getByRole('button', { name: /^Step 3:/ }).getAttribute('aria-current')).toBe(
       'true'
+    )
+    // A row per pilot; the step the table is on says where each is, in words.
+    expect(board.getAllByRole('row')).toHaveLength(2 + 4)
+    expect(board.getAllByRole('cell', { name: /, Restore your Mech & Pilot: Done$/ })).toHaveLength(
+      2
+    )
+    expect(board.getAllByRole('cell', { name: /, Restore your Mech & Pilot: Away$/ })).toHaveLength(
+      1
     )
     expect(screen.getByText('2 of 4 done')).toBeTruthy()
     const who = within(screen.getByRole('list', { name: 'Who is done' }))
@@ -1655,10 +1663,10 @@ describe('below `lg`, on a phone (play.md §11)', () => {
     expect(document.activeElement?.textContent).toBe('Feed')
   })
 
-  test('in Downtime the second tab says so and holds the track', async () => {
+  test('in Downtime the second tab says so and holds the Crew board', async () => {
     await renderCockpit(downtimeAt(2))
     await click(phoneTab('Downtime'))
-    expect(openPanel().getByRole('list', { name: 'Downtime steps' })).toBeTruthy()
+    expect(openPanel().getByRole('table', { name: /^Crew board/ })).toBeTruthy()
   })
 })
 

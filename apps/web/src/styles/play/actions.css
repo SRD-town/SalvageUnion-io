@@ -166,6 +166,155 @@ button.su-play-dt-track__step:disabled {
   color: var(--color-paper);
 }
 
+/* The Mediator's Crew board: a row per pilot, a column per step, grouped as
+   the book groups them. Each cell carries its state in words or a tick as
+   well as its ground; the step the table is on is the inked column. */
+.su-play-dt-board {
+  /* Its own width decides how much a head says (the centre is narrow beside two columns). */
+  container: dt-board / inline-size;
+  /* The pane is a scrolling flex column: the board keeps its own height. */
+  flex: none;
+  overflow-x: auto;
+}
+
+.su-play-dt-board__names {
+  width: 9rem;
+}
+
+.su-play-dt-board table {
+  border-collapse: collapse;
+  font-family: var(--font-cond);
+  font-size: var(--text-chip);
+  table-layout: fixed;
+  width: 100%;
+}
+
+.su-play-dt-board th,
+.su-play-dt-board td {
+  border: var(--bw-hairline) solid var(--color-ink-20);
+  padding: var(--space-4);
+  text-align: center;
+}
+
+.su-play-dt-board__groups th {
+  border-block-start: 0;
+  color: var(--color-ink-75);
+  font-weight: var(--font-weight-bold);
+  text-align: start;
+}
+
+.su-play-dt-board thead td {
+  border: 0;
+}
+
+.su-play-dt-board tbody th {
+  text-align: start;
+}
+
+.su-play-dt-board__name {
+  display: block;
+  font-weight: var(--font-weight-bold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.su-play-dt-board__away {
+  color: var(--color-ink-75);
+}
+
+.su-play-dt-board__step {
+  align-items: center;
+  background: var(--color-paper);
+  border: var(--bw-chrome) solid var(--color-ink);
+  border-radius: var(--radius-card);
+  box-sizing: border-box;
+  color: var(--color-ink);
+  display: flex;
+  flex-direction: column;
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  justify-content: center;
+  min-height: var(--size-compact);
+  padding: var(--space-2);
+  width: 100%;
+}
+
+button.su-play-dt-board__step {
+  cursor: pointer;
+}
+
+button.su-play-dt-board__step:disabled {
+  cursor: default;
+}
+
+.su-play-dt-board__short {
+  font-weight: var(--font-weight-normal);
+  line-height: 1.1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.su-play-dt-board [data-state='past'] .su-play-dt-board__step {
+  background: var(--color-ink-15);
+  color: var(--color-ink-75);
+}
+
+.su-play-dt-board [data-state='now'] .su-play-dt-board__step {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.su-play-dt-board td[data-now] {
+  background: var(--color-ink-5);
+}
+
+.su-play-dt-board td:is([data-cell='done'], [data-cell='paid']) {
+  background: var(--color-ink-15);
+  font-weight: var(--font-weight-bold);
+}
+
+.su-play-dt-board td:is([data-cell='skipped'], [data-cell='unpaid'], [data-cell='away']) {
+  color: var(--color-ink-75);
+}
+
+.su-play-dt-board td[data-cell='unpaid'] {
+  color: var(--color-status-bad);
+  font-weight: var(--font-weight-bold);
+}
+
+.su-play-dt-board__glyph {
+  display: none;
+}
+
+/* A narrow centre keeps the step numbers and drops their short names, and a
+   cell shows its mark in place of its word (its name still says it). */
+@container dt-board not (width >= 40rem) {
+  .su-play-dt-board :is(.su-play-dt-board__short, .su-play-dt-board__mark) {
+    display: none;
+  }
+
+  .su-play-dt-board .su-play-dt-board__glyph {
+    display: inline;
+  }
+
+  .su-play-dt-board__names {
+    width: 4.5rem;
+  }
+
+  .su-play-dt-board :is(th, td) {
+    padding: var(--space-2) 0;
+  }
+
+  /* A step's head keeps a 24px target (WCAG 2.5.8) in the narrowest centre. */
+  .su-play-dt-board__step {
+    min-width: 24px;
+    padding-inline: 0;
+  }
+}
+
 /* The step's lines: plain content inside its box, a hairline between them. */
 .su-play-dt-lines {
   display: flex;

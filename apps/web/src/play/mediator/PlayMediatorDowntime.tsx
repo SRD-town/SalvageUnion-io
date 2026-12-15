@@ -1,7 +1,7 @@
 /**
  * PlayMediatorDowntime — the Mediator's centre column while Downtime runs
- * (play.md §10): the ten guide steps as the
- * player's track (`PlayDowntimeTrack`, a step a press away), then the current
+ * (play.md §10): the Crew board (`DowntimeBoard`, a row per pilot and a
+ * column per guide step, a step a press away), then the current
  * step as one box (level 1) with each seat as a full-width Mini saying
  * whether they are done (level 2), and its way through (`DowntimeStepNav`:
  * Back, End Downtime and Next); then **Upkeep** and **Gather Cantina
@@ -52,13 +52,13 @@ import { useUnits } from '../../replica/units'
 import { DowntimeStepNav } from '../DowntimeStepNav'
 import { DOWNTIME_AUTO_PASS } from '../downtimeRulings.model'
 import { PlayDowntimeActionRow } from '../PlayDowntimeActionRow'
-import { PlayDowntimeTrack } from '../PlayDowntimeTrack'
 import { carriedScrap, passesByItself } from '../playDowntime.model'
 import { playLineModel } from '../playLine.model'
 import { naniteStatus, processDowntimeNanites } from '../playNanites.model'
 import { reportingRoll } from '../playRolls.model'
 import { payDowntimeUpkeep, upkeepShort } from '../playUpkeep.model'
 import type { PlayActions } from '../usePlayActions'
+import { DowntimeBoard } from './DowntimeBoard'
 import { doneOf, seatDone } from './mediatorTable.model'
 import type { PlayMediator } from './usePlayMediator'
 
@@ -234,9 +234,14 @@ export function PlayMediatorDowntime({
   return (
     <>
       <Slab as="h2" label={mediatorCopy('downtimeStepOf', { value: idx + 1, count })} flush />
-      <PlayDowntimeTrack
+      <DowntimeBoard
         steps={steps}
         current={idx}
+        seats={seats}
+        doneStepsBy={downtime.downtime.doneStepsBy ?? {}}
+        doneNow={(seat) => seatDone(seat, completedBy)}
+        upkeepSpent={upkeepSpent}
+        upkeepDue={unit !== null}
         onStep={downtime.setStep === null ? null : onStep}
         canWrite={canWrite}
       />

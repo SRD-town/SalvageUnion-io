@@ -79,6 +79,7 @@ export function usePlayDowntime(target: PlayScreen): PlayDowntime {
             .filter((m) => !m.mediator)
             .map((m) => ({ userId: m.userId, displayName: m.displayName })),
           scrapMoved: state.scrapMoved ?? [],
+          doneStepsBy: state.doneStepsBy,
         }
   const solo = gameId === null
   const mayMove = solo || target.mediator
