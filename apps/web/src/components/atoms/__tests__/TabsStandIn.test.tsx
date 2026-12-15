@@ -31,10 +31,12 @@ const VALUES = ['act', 'crew', 'feed'] as const
 type Value = (typeof VALUES)[number]
 
 /** Renders a row whose kit is not defined yet (as on a first mount in a browser). */
-async function renderEarly(open: string, seen: Value[]) {
+async function renderEarly(open: string, seen: Value[], defined: readonly string[] = []) {
   // A document of its own, with no window, where no custom element upgrades.
   const page = document.implementation.createHTMLDocument()
-  const get = spyOn(customElements, 'get').mockReturnValue(undefined)
+  const get = spyOn(customElements, 'get').mockImplementation((name: string) =>
+    defined.includes(name) ? HTMLElement : undefined
+  )
   const reported = spyOn(globalThis, 'reportError').mockImplementation(() => undefined)
   const { container } = render(
     <Tabs value={open as Value} onValueChange={(next: Value) => seen.push(next)}>
@@ -74,6 +76,13 @@ describe('Tabs before the kit loads', () => {
     expect(tab('act').getAttribute('role')).toBe('tab')
     expect(VALUES.map((v) => tab(v).tabIndex)).toEqual([-1, 0, -1])
     expect(spies.reported).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves the row unnamed once the kit draws its own tablist, though the root never loads', async () => {
+    spies = await renderEarly('crew', [], ['st-tab-list'])
+    const row = tab('act').closest('st-tab-list')
+    expect([row?.getAttribute('role'), row?.getAttribute('aria-label')]).toEqual([null, null])
+    expect(VALUES.map((v) => tab(v).tabIndex)).toEqual([-1, 0, -1])
   })
 
   it('puts the first tab in the tab order when no tab is open', async () => {
