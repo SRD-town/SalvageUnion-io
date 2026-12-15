@@ -10,7 +10,6 @@ import type { SheetVitals } from 'game-domain/botWire'
 import { applyOp } from 'game-domain/ops/applyOp'
 import { isDowntimeStepOp } from 'game-domain/ops/downtimeStep'
 import type { SocketPresence } from 'kithtown/worker/rooms'
-import { isHere, presentMembers } from 'kithtown/worker/rooms'
 import { AccountRoomLogic } from '../rooms/account/accountRoomLogic'
 import { ACCOUNT_ACTS, ACCOUNT_READ_ACTS } from '../rooms/account/acts'
 import { shelfSnapshot } from '../rooms/account/feed'
@@ -55,7 +54,7 @@ import { reportError } from './errorReports'
 import { builtMech, countPatternBuild } from './patternBuilds'
 import type { RoomEnv, RoomState, RoomTransit } from './room'
 import { Room } from './room'
-import { closeGone, sendEach, sendQuietly, snapshotEach } from './roomSockets'
+import { closeGone, membersHere, sendEach, sendQuietly, snapshotEach } from './roomSockets'
 import { accountHome } from './roomStubs'
 import { membershipGameIds } from './shared/games'
 import { RoomPublisher, sharedDb } from './shared/roomRows'
@@ -287,6 +286,8 @@ export class GameRoom extends Room {
   constructor(ctx: RoomState, env: RoomEnv) {
     super(ctx, env, GAME_ROOM)
     this.logic = new GameRoomLogic(this.sql, { applyOp })
+    // Who sits at the table: a Mediator may stand in for a player who is away (ADR-069).
+    this.logic.units.seeWhoIsHere(() => new Set(membersHere(this.ctx)))
     this.transit = this.logic.transit
     this.publisher = new RoomPublisher(
       sharedDb(env),
@@ -585,15 +586,7 @@ export class GameRoom extends Room {
   /** Who is here, to every open socket but `gone` (the one closing). */
   private broadcastPresence(gone?: RoomSocket): void {
     const open = this.ctx.getWebSockets().filter((ws) => ws !== gone)
-    const message: PresenceMessage = {
-      type: 'presence',
-      here: presentMembers(
-        open.map((ws) => ({
-          member: this.ctx.getTags(ws)[0],
-          here: isHere((ws as RoomSocket).deserializeAttachment()),
-        }))
-      ),
-    }
+    const message: PresenceMessage = { type: 'presence', here: membersHere(this.ctx, gone) }
     const text = JSON.stringify(message)
     for (const ws of open) sendQuietly(ws, text)
   }

@@ -15,6 +15,7 @@ import { CHAPTER_BAND_COLOR, tokens } from '../components/index'
 import { foregroundOn } from '../design/contrast'
 import { sharedCopy } from '../messages/components-shared'
 import { playCopy } from '../messages/play'
+import { mediatorCopy } from '../messages/play-mediator'
 import type { SyncStatus } from '../replica/sync'
 import type { UnitsState } from '../replica/units'
 import type { Situation } from './situation.model'
@@ -112,7 +113,7 @@ export type PlayReadOnly = { stamp: string; says: string }
  * Who holds a pilot the viewer may not edit (ADR-030 §4): a crewmate, by name
  * once the members have answered, or nobody. Play opens on it read-only.
  */
-export type PilotHolder = { name: string | null; unassigned?: true }
+export type PilotHolder = { name: string | null; userId?: string; unassigned?: true }
 
 /**
  * The holder of `pilotId` when it is not the viewer: null for the viewer's
@@ -130,7 +131,34 @@ export function pilotHolder(args: {
   const row = args.pilots?.find((p) => (p.appId ?? p._id) === args.pilotId)
   if (row === undefined || row.ownerId === args.viewerId) return null
   if (row.ownerId === null) return { name: null, unassigned: true }
-  return { name: args.members?.find((m) => m.userId === row.ownerId)?.displayName ?? null }
+  return {
+    name: args.members?.find((m) => m.userId === row.ownerId)?.displayName ?? null,
+    userId: row.ownerId,
+  }
+}
+
+/**
+ * Whether the viewer stands in for the pilot's player (ADR-069): they mediate
+ * the Game, the pilot is a member's, and that member is not at the table. The
+ * room decides the same (`GameUnits.standsIn`) and refuses whatever this says.
+ */
+export function standsIn(args: {
+  mediator: boolean
+  holder: PilotHolder | null
+  /** Who is at the table (`useGamePresence`); null until the room says. */
+  here: ReadonlySet<string> | null
+}): boolean {
+  const userId = args.holder?.userId
+  return args.mediator && userId !== undefined && args.here !== null && !args.here.has(userId)
+}
+
+/** The bar's stamp while the Mediator stands in for an away player (ADR-069). */
+export function standInStamp(holder: PilotHolder): PlayReadOnly {
+  const name = holder.name ?? mediatorCopy('theirPlayer')
+  return {
+    stamp: mediatorCopy('standingInFor', { name }),
+    says: mediatorCopy('standingInForSays', { name }),
+  }
 }
 
 export function playReadOnly(

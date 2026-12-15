@@ -11,6 +11,7 @@ import { pilotLabelOf } from 'game-domain/pilotLabel'
 import type { ApplyOp, OpInput } from '../ops'
 import { RoomRefusal } from '../refusal'
 import { hiddenFrom, readerOf } from './readers'
+import { standsIn } from './standsIn'
 import type { GameStore, Member, StoredOp, UnitRow } from './store'
 
 /**
@@ -86,6 +87,12 @@ export class GameUnits {
     private readonly newId: () => string
   ) {}
 
+  /** Who sits at the table (the room's sockets); null until the room says (ADR-069). */
+  here: () => ReadonlySet<string> | null = () => null
+  seeWhoIsHere(here: () => ReadonlySet<string>): void {
+    this.here = here
+  }
+
   // --------------------------------------------------------------- creating
 
   /**
@@ -151,7 +158,7 @@ export class GameUnits {
     return this.applyBatch(actor, ops, (input) => {
       if (SERVER_SOURCES.has(input.source)) throw new RoomRefusal(SERVER_ONLY)
       const unit = this.store.requireUnit(input.unitId)
-      this.assertMayWrite(actor, unit)
+      this.assertMayPlay(actor, unit)
       if (replayed && unit.ownerId !== actor) throw new RoomRefusal(ONLINE_ONLY)
       return unit
     })
@@ -241,9 +248,20 @@ export class GameUnits {
   }
 
   /**
+   * Who may play a unit (its ops, its seat): whoever may write it, and a
+   * Mediator standing in for a player who is away (`standsIn`, ADR-069).
+   * Only play: sharing, deleting, wiring and moving a unit stay `assertMayWrite`'s.
+   */
+  assertMayPlay(actor: string, unit: UnitRow): Member {
+    if (unit.leaseId === null && standsIn(this.store, this.here, actor, unit))
+      return this.store.requireMember(actor)
+    return this.assertMayWrite(actor, unit)
+  }
+
+  /**
    * Who may write a unit: a crawler's table runner (ADR-038 §5), and
-   * otherwise only the member it is assigned to. There is deliberately no
-   * path for the Mediator to write a player's sheet; that is a proposal.
+   * otherwise only the member it is assigned to. A Mediator writes a present
+   * player's sheet only by a proposal (an away one's: `assertMayPlay`).
    */
   assertMayWrite(actor: string, unit: UnitRow): Member {
     if (unit.leaseId !== null) throw new RoomRefusal(LEAVING)

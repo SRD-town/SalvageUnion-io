@@ -1,7 +1,6 @@
 import type { ApplyOp } from '../ops'
 import type { RoomSql } from '../sql'
-import type { TableEvent } from './events'
-import { GameEvents } from './events'
+import type { GameEvents, TableEvent } from './events'
 import { GameLog } from './log'
 import { GameOpposition } from './opposition'
 import { GamePlanStore } from './plan'
@@ -11,6 +10,7 @@ import { GameRoster, randomInviteCode } from './roster'
 import { GameSafety } from './safety'
 import { GameScene } from './scene'
 import { GameSession, SESSION_ENDS_IDLE_MS } from './session'
+import { StandInEvents } from './standInEvents'
 import { GameStore } from './store'
 import { GameTransit } from './transit'
 import { GameUnits } from './units'
@@ -57,7 +57,7 @@ export class GameRoomLogic {
     this.safety = new GameSafety(store)
     this.session = new GameSession(store)
     this.log = new GameLog(store, newId)
-    this.events = new GameEvents(store, newId)
+    this.events = new StandInEvents(store, this.units, newId)
   }
 
   /**

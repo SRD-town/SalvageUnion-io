@@ -85,6 +85,53 @@ describe('writing by ops', () => {
     )
   })
 
+  // ADR-069: while a player is away, the Mediator stands in for them.
+  test('the Mediator plays an away player’s pilot and mech; never one who is here', () => {
+    const { room } = withCrew()
+    const here = new Set([MEDIATOR])
+    room.units.seeWhoIsHere(() => here)
+    expect(room.units.submit(MEDIATOR, [op('p1', { currentHP: 1 })])).toMatchObject({ ok: true })
+    expect(room.units.submit(MEDIATOR, [op('m1', { currentSP: 1 })])).toMatchObject({ ok: true })
+    expect(room.units.history(PLAYER, 'p1')[0]?.author).toBe(MEDIATOR)
+    // Back at the table, the pilot is theirs again: a present player is proposed to.
+    here.add(PLAYER)
+    expect(() => room.units.submit(MEDIATOR, [op('p1', { currentHP: 2 }, { baseSeq: 1 })])).toThrow(
+      'You cannot edit another player’s entity'
+    )
+  })
+
+  test('a stand-in boards an away pilot only into its own player’s Mech, and ends their turn', () => {
+    const { room } = withCrew()
+    room.units.create(ORGANIZER, { id: 'm9', kind: 'mech', body: bodies.mech('m9'), at: AT })
+    room.units.seeWhoIsHere(() => new Set([MEDIATOR]))
+    expect(() => room.play.board(MEDIATOR, 'p1', 'm9', AT)).toThrow('not this Pilot’s player’s')
+    room.play.board(MEDIATOR, 'p1', 'm1', AT)
+    expect(room.play.seat('p1')?.mount).toEqual({ kind: 'boarded', mechId: 'm1' })
+    room.scene.setUpNow(MEDIATOR, 'p1', AT + 1)
+    expect(room.scene.endTurn(MEDIATOR, AT + 2)).toBe('p1')
+  })
+
+  test('standing in is play only: a player, or a room that has not said who is here, stands in for nobody', () => {
+    const { room } = withCrew()
+    expect(() => room.units.submit(MEDIATOR, [op('p1', { currentHP: 1 })])).toThrow(
+      'You cannot edit another player’s entity'
+    )
+    room.units.seeWhoIsHere(() => new Set())
+    expect(() => room.units.submit('d-org', [op('p1', { currentHP: 1 })])).toThrow(
+      'You cannot edit another player’s entity'
+    )
+    // Sharing, deleting and replaying from offline stay the holder's.
+    expect(() => room.units.setPublic(MEDIATOR, 'pilot', 'p1', true)).toThrow(
+      'You cannot edit another player’s entity'
+    )
+    expect(() => room.units.remove(MEDIATOR, 'p1')).toThrow(
+      'You cannot edit another player’s entity'
+    )
+    expect(() =>
+      room.units.submit(MEDIATOR, [op('p1', { currentHP: 1 })], { replayed: true })
+    ).toThrow('needs a connection')
+  })
+
   test('a batch lands whole or not at all', () => {
     const { room } = withCrew()
     room.units.submit(PLAYER, [op('p1', { currentHP: 4 })])

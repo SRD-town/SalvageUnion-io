@@ -56,7 +56,7 @@ An Area's headline names the ADRs folded into it; its detail is the spec doc it 
 17. **Room conventions** <a id="room-conventions"></a>
     A room reads and writes through `RoomSql`; an act is named (`src/rooms/game/acts.ts`, `src/rooms/account/acts.ts`) and the Games calls go through `/__rooms/call`.
     A refusal the player reads is a `RoomRefusal` (`src/rooms/refusal.ts`), a `RoomDeclined` in the app; anything else a room throws is a defect, answered without its message.
-18. **Surfaces and enforcement** · ADR-007, ADR-009, ADR-021 · [spec](architecture/surfaces.md) <a id="surfaces"></a>
+18. **Surfaces and enforcement** · ADR-007, ADR-009, ADR-021, ADR-069 · [spec](architecture/surfaces.md) <a id="surfaces"></a>
     Enforcement follows the surface's mode: Guided Creation (Wizard), Free Edit (Live Sheet), Guided Play and Adjudicate (Play), Frozen (`/p/`). Lifecycle transactions are enforced in guided modes and bypassed in Free Edit; caps are overridable with a callout.
     The app automates bookkeeping (Heat, EP / AP, uses, SP damage) but never changes a condition or destroys without the player; conditions cycle intact → damaged → destroyed by `StatusBadge`.
 19. **Live-Sheet transactions** <a id="live-sheet"></a>
@@ -136,8 +136,8 @@ Retired (text in git): ADR-001, ADR-002, ADR-003, ADR-004, ADR-012, ADR-015, ADR
     Every write appends to a per-entity log; a cap override is an absolute pin, a zero-delta pin none.
     Amended by ADR-030 and ADR-034: the log is account data on Convex; by ADR-063: the log is the op log.
 30. **ADR-030 Accounts, Games, and a server of record** · [full text](adr/030-accounts-games-server-of-record.md)
-    Governing: Discord-only accounts; Convex of record; Games and Shelves; roles; cross-player writes by proposal. Amends ADR-022.
-    Amended by ADR-032, ADR-034, ADR-037, ADR-038, ADR-051, ADR-052, ADR-055, ADR-058, ADR-063 (§1, §4) and ADR-064; §4: crew-answered salvage.
+    Governing: Discord-only accounts; Games and Shelves; roles; cross-player writes by proposal. Amends ADR-022.
+    Amended by ADR-032, ADR-034, ADR-037, ADR-038, ADR-051, ADR-052, ADR-055, ADR-058, ADR-063 (§1, §4), ADR-064, ADR-069; §4: crew-answered salvage.
 32. **ADR-032 Public, read-only sheets** · [full text](adr/032-public-read-only-sheets.md)
     Opt-in `publicRead` per entity; the owner decides, the table runner for a Game's crawler.
     Amends ADR-030's visibility rule; amended by ADR-036, ADR-061.

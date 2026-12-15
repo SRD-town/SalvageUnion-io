@@ -4,6 +4,7 @@ import { SCENE_CONDITION_IDS } from 'game-domain/schemas/scene'
 import { PILOTS_SIDE } from '../../lib/rules/initiative'
 import { RoomRefusal } from '../refusal'
 import { salvageAreaOf, setSalvageArea, spendSalvageSupply } from '../salvageArea'
+import { standsIn } from './standsIn'
 import type { GameStore } from './store'
 import { fromJson } from './store'
 import type { GameUnits } from './units'
@@ -226,18 +227,22 @@ export class GameScene {
   /**
    * The player whose pilot is up ends their own turn (r4 B1): the marker
    * clears, as the Mediator unmarking it would. Answers the pilot whose turn
-   * it was. Nobody else's turn is theirs to end, and no turn follows it:
-   * there is no order.
+   * it was. Nobody else's turn is theirs to end (but an away player's, by a
+   * Mediator standing in, ADR-069), and no turn follows it: there is no order.
    */
   endTurn(actor: string, at: number): string {
     return this.store.sql.transaction(() => {
       this.store.requireMember(actor)
       const pilotId = this.upNow()?.pilotId ?? null
-      if (pilotId === null || this.store.unit(pilotId)?.ownerId !== actor) {
+      const pilot = pilotId === null ? null : this.store.unit(pilotId)
+      if (
+        pilot === null ||
+        (pilot.ownerId !== actor && !standsIn(this.store, this.units.here, actor, pilot))
+      ) {
         throw new RoomRefusal('It is not your turn to end')
       }
       this.clearUpNow(at)
-      return pilotId
+      return pilot.id
     })
   }
 
@@ -308,7 +313,7 @@ export class GameScene {
       if (pilot === null || pilot.kind !== 'pilot') {
         throw new RoomRefusal('That Pilot is not in this Game')
       }
-      this.units.assertMayWrite(actor, pilot)
+      this.units.assertMayPlay(actor, pilot)
       return spendSalvageSupply(this.store, at)
     })
   }

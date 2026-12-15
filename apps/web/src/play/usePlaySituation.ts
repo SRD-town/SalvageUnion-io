@@ -19,10 +19,11 @@ import { useUnits } from '../replica/units'
 import { useTableRead } from '../replica/useTable'
 import { boardMenu } from './boardMenu.model'
 import type { PlayTarget } from './play.model'
-import { pilotHolder, playReadOnly } from './play.model'
+import { pilotHolder, playReadOnly, standInStamp, standsIn } from './play.model'
 import type { Play } from './situation.model'
 import { situationOf, soloMechOptions } from './situation.model'
 import { useGameBoardSources } from './useBoardSources'
+import { useGamePresence } from './useGamePresence'
 import { usePlayDowntime } from './usePlayDowntime'
 import { useScene } from './useScene'
 import { useSeatAt } from './useSeat'
@@ -39,7 +40,10 @@ export function usePlaySituation(target: PlayTarget): Play {
     pilots: useGameListing(inGame)?.pilots,
     members: useTableRead('games.members', inGame === null ? 'skip' : { gameId: inGame }),
   })
-  const canWrite = connection.canWrite && holder === null
+  // A Mediator plays an away player's pilot for them (ADR-069), said on the bar.
+  const here = useGamePresence(inGame, 'watch')
+  const standingIn = standsIn({ mediator: target.mediator, holder, here })
+  const canWrite = connection.canWrite && (holder === null || standingIn)
   const pilot = store.get('pilot', target.pilotId)
   const seat = useSeatAt({ gameId: target.gameId, pilotId: target.pilotId })
   const downtime = usePlayDowntime(target)
@@ -53,10 +57,17 @@ export function usePlaySituation(target: PlayTarget): Play {
     store.softLinks.find((l) => l.type === 'mech-to-pilot' && l.to.id === target.pilotId)?.from
       .id ?? null
   const assigned = assignedId === null ? null : store.get('mech', assignedId)
+  // Standing in, the menu is the player's: their Mechs are theirs, and no spare is assigned for them.
   const mechs =
     target.gameId === null
       ? soloMechOptions(target.pilotId, store.list('mech'), store.softLinks)
-      : boardMenu({ pilotId: target.pilotId, assigned, sources })
+      : standingIn
+        ? boardMenu({
+            pilotId: target.pilotId,
+            assigned,
+            sources: { ...sources, viewerId: holder?.userId ?? null },
+          }).filter((option) => option.state !== 'spare')
+        : boardMenu({ pilotId: target.pilotId, assigned, sources })
 
   const canChangeDowntime = target.gameId === null || target.mediator
 
@@ -74,7 +85,7 @@ export function usePlaySituation(target: PlayTarget): Play {
       if (mechId !== boardedMechId) seat.board(mechId)
     },
     assignAndBoard: (option) => {
-      if (option.serverId !== null) {
+      if (option.serverId !== null && !standingIn) {
         seat.assignAndBoard({ mechId: option.mechId, serverId: option.serverId })
       }
     },
@@ -89,6 +100,9 @@ export function usePlaySituation(target: PlayTarget): Play {
     downtime,
     scene,
     canWrite,
-    readOnly: playReadOnly(connection, holder),
+    readOnly:
+      standingIn && connection.canWrite && holder !== null
+        ? standInStamp(holder)
+        : playReadOnly(connection, holder),
   }
 }
