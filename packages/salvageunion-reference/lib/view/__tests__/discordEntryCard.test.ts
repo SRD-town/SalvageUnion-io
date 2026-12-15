@@ -117,8 +117,8 @@ describe('discordHomebrewPatternCard', () => {
         madeBy: '[click](https://evil.example)',
       })
     )
-    const credit = JSON.parse(json).component.components.at(-1).content
-    expect(credit).toBe('-# Homebrew // Made by \\[click\\]\\(https://evil.example\\)')
+    const credit = JSON.parse(json).component.components.at(-3).content
+    expect(credit).toBe('**Source** Homebrew // Made by \\[click\\]\\(https://evil.example\\)')
   })
 
   test('on a Worker Preview its SRD links go there; its own page stays given', () => {

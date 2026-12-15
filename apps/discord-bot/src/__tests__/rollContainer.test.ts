@@ -165,16 +165,15 @@ describe('every roll renders the same furniture', () => {
     }
   })
 
-  test('three small lines: the context, where it landed, and the cite with the credit', () => {
-    const small = text(rollOf('Crawler Damage', 14))
-      .split('\n')
-      .filter((line) => line.startsWith('-# '))
+  test('three small lines: the context, where it landed, and the footer, with the source a field', () => {
+    const lines = text(rollOf('Crawler Damage', 14)).split('\n')
+    const small = lines.filter((line) => line.startsWith('-# '))
     expect(small).toHaveLength(3)
     expect(small[1]).toBe('-# Lands on 11–19')
-    expect(small.at(-1)).toStartWith('-# Workshop Manual · p.')
-    expect(small.at(-1)).toEndWith(
-      ' · Rolls by [RANDSUM](https://randsum.dev) · [JRVS.works](https://jrvs.works)'
+    expect(small.at(-1)).toBe(
+      '-# [salvageunion.io](https://salvageunion.io) \\|\\| Rolls by [Randsum](https://randsum.dev)'
     )
+    expect(lines).toContainEqual(expect.stringMatching(/^\*\*Source\*\* Workshop Manual · p\./))
   })
 
   test('links the traits an outcome names, and never prints their markup', () => {
