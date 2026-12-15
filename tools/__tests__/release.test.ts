@@ -254,9 +254,11 @@ describe("ci.yml's version-bump job", () => {
     jobs: Record<string, { if?: string; needs?: string[]; steps?: { run?: string }[] }>
   }
 
-  test('runs the gate on PRs into main and blocks CI Success', () => {
+  test("runs the gate on PRs into main, except Dependabot's, and blocks CI Success", () => {
     const job = ci.jobs['version-bump']
-    expect(job?.if).toBe("github.base_ref == 'main'")
+    expect(job?.if).toBe(
+      "github.base_ref == 'main' && github.event.pull_request.user.login != 'dependabot[bot]'"
+    )
     expect(
       job?.steps?.some((s) => s.run?.includes('bun tools/release.ts --check-bump --base'))
     ).toBe(true)
