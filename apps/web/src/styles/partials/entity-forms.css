@@ -260,13 +260,14 @@
   flex: 0 100 auto;
   margin-left: calc(-1 * var(--space-2));
   min-width: 0;
+  /* The hole's margin (last in the file) undoes this padding: change both. */
   padding: var(--space-4) var(--space-8) var(--space-2);
 }
 
-/* A contentless header's cut-out (a header-only Compact or Mini) is the
-   ground it sits on, not its own paper (R45): the page's workshop ground, or
-   the paper of the body
-   or box it stands in, which each set `--su-ground`. */
+/* A contentless header's cut-out that is not yet a hole (a header-only Mini)
+   is the ground it sits on, not its own paper (R45): the page's workshop
+   ground, or the paper of the body or box it stands in, which each set
+   `--su-ground`. A Compact's tab is a hole (last in the file). */
 :root {
   --su-ground: var(--color-wk-bg);
 }
@@ -280,10 +281,6 @@
   dialog
 ) {
   --su-ground: var(--color-paper);
-}
-
-.su-entity-compact__frame[data-bodyless] .su-entity-compact__notch {
-  background-color: var(--su-ground);
 }
 
 [data-peek-popup] .su-entity-compact__notch {
@@ -1845,4 +1842,95 @@ ul:has(> li > .su-entity-index:not(.su-entity-index--bare))
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
+}
+
+/* ── THE CUT-OUT IS A HOLE (`Head`'s tab; `partials/cutout.css` for bands)
+   The name's tab is a hole: the head paints nothing, the
+   tab paints the head's paint and grain round itself, so it opens into
+   whatever the head stands on: the Compact's paper body, or for a
+   header-only one the ground it sits on (its frame paints none). A row
+   (`RowDress`) has no tab and paints itself. */
+.su-entity-compact__head[data-notch]:not([data-row]) {
+  --su-solid: linear-gradient(var(--color-ink) 0 0); /* design-tokens-ignore(gradient): solid */
+  --su-clear: linear-gradient(transparent 0 0); /* design-tokens-ignore(gradient): clear */
+  --su-strip-grain: none;
+  background-image: var(--su-clear);
+  clip-path: inset(0 0 -100vmax);
+  isolation: isolate;
+  overflow-x: clip;
+}
+
+.su-entity-compact__head[data-notch]:not([data-row])[data-grain='ink'] {
+  --su-strip-grain: var(--su-grain-ink);
+}
+
+.su-entity-compact__head[data-notch]:not([data-row])[data-grain='paper'] {
+  --su-strip-grain: var(--su-grain-paper);
+}
+
+/* The tab is a one-cell grid: the hole and the name share the cell. The hole
+   holds its layout (`contain`), so the paint round it is ink, never scroll,
+   and the name's stretched link still spans the whole head. */
+.su-entity-compact__head[data-notch]:not([data-row]) .su-entity-compact__notch {
+  background-color: transparent;
+  display: grid;
+}
+
+.su-entity-compact__head[data-notch]:not([data-row]) .su-entity-compact__notch > * {
+  grid-area: 1 / 1;
+}
+
+/* Out over the tab's padding (`.su-entity-compact__notch`), so the hole is
+   the whole tab. */
+.su-entity-compact__head[data-notch]:not([data-row]) .su-entity-compact__hole {
+  align-self: stretch;
+  contain: layout;
+  justify-self: stretch;
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-8)) calc(-1 * var(--space-2));
+  pointer-events: none;
+  z-index: -1;
+}
+
+.su-entity-compact__frame[data-bodyless] {
+  background-color: transparent;
+}
+
+/* The head is its own stacking context now, so the controls the cover's
+   rule raises (above) rise only inside it: a covered Compact raises the head
+   over its cover and lets clicks through to the cover everywhere but those
+   controls. */
+.su-entity-compact[data-covered] .su-entity-compact__head[data-notch]:not([data-row]) {
+  pointer-events: none;
+  position: relative;
+  z-index: 1;
+}
+
+.su-entity-compact[data-covered]
+  .su-entity-compact__head[data-notch]:not([data-row])
+  :is(
+    .su-entity-compact__labels,
+    .su-chips :is(a, button),
+    .su-entity-compact__line > input,
+    .su-entity-compact__line > st-checkbox > input,
+    .su-entity-linked
+  ) {
+  pointer-events: auto;
+}
+
+.su-entity-compact__head[data-notch]:not([data-row]) .su-entity-compact__hole::before {
+  background-color: var(--su-strip);
+  background-image: var(--su-strip-grain);
+  background-origin: border-box;
+  background-size: calc(6 * var(--space-64)) calc(6 * var(--space-64));
+  border: 100vmax solid transparent;
+  border-bottom-width: 0;
+  content: '';
+  inset: -100vmax -100vmax 0;
+  mask:
+    var(--su-solid) border-box,
+    var(--su-solid) padding-box;
+  mask-composite: exclude;
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
 }

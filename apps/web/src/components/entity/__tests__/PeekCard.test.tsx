@@ -67,8 +67,11 @@ describe('Peek footer', () => {
   test("a damaged trigger's Peek no longer wears the plain tone", () => {
     const { container } = render(<PeekCard entity={scrap()} down />)
     // The frame's `--su-band` keeps the mix as written; only the paint is read here.
-    const painted = [...container.querySelectorAll<HTMLElement>('[style]')].filter((el) =>
-      /--color-pilot/.test(el.style.background + el.style.backgroundColor)
+    // A head's paint is its `--su-strip`, kept as written: the plain tone, never the mix.
+    const painted = [...container.querySelectorAll<HTMLElement>('[style]')].filter(
+      (el) =>
+        /--color-pilot/.test(el.style.background + el.style.backgroundColor) ||
+        el.style.getPropertyValue('--su-strip').trim() === 'var(--color-pilot)'
     )
     expect(painted).toEqual([])
   })

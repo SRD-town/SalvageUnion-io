@@ -1,4 +1,4 @@
-import type { ElementType, ReactNode } from 'react'
+import type { CSSProperties, ElementType, ReactNode } from 'react'
 import { cloneElement, isValidElement, useContext, useRef } from 'react'
 import { cn } from '../../../lib/cn'
 import { capsLabel } from '../../atoms/capsLabel'
@@ -159,7 +159,14 @@ export function Head({
       data-fill-name=""
       {...(whole ? { [WHOLE_ATTRIBUTE]: '' } : {})}
     >
-      <span className="su-entity-compact__notch">{titleNode}</span>
+      <span className="su-entity-compact__notch">
+        {titleNode}
+        {/* The tab's hole (`entity-forms.css`): its own box, so the paint it
+            draws round the tab neither scrolls the head nor holds the name's
+            stretched link. After the name, so the chip fill's first-child
+            walk still finds the name. */}
+        {!row && <span className="su-entity-compact__hole" />}
+      </span>
       {!labelsWithChips && labelsNode}
     </div>
   )
@@ -174,7 +181,15 @@ export function Head({
       data-grain={paint.grain}
       data-notch
       data-chip-overflow-owner={overflowRow ? '' : undefined}
-      style={{ backgroundColor: paint.background, color: paint.color }}
+      // The band's paint is its cut-out's to draw round itself
+      // (`partials/cutout.css`): the tab is a hole that shows what the head
+      // stands on, the Compact's paper body or the ground of a header-only one.
+      // A row has no tab: it paints itself.
+      style={
+        row
+          ? { backgroundColor: paint.background, color: paint.color }
+          : ({ '--su-strip': paint.background, color: paint.color } as CSSProperties)
+      }
     >
       {top && <div className="su-entity-compact__top">{top}</div>}
       <div className="su-entity-compact__line">
