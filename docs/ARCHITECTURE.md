@@ -93,7 +93,7 @@ An Area's headline names the ADRs folded into it; its detail is the spec doc it 
     Off by default: a PR labelled `preview` gets a su-srd Preview named for its branch (its own rooms), rebuilt on each green head.
     Previews share the D1 `su-shared-preview`.
 30. **Dependencies** <a id="dependencies"></a>
-    Dependabot updates Actions only; Bun deps by hand, pinned exactly, with a 3-day `bunfig.toml` cooldown.
+    Dependabot: Actions and own libraries (no bump); other Bun deps by hand, pinned exactly, with a 3-day `bunfig.toml` cooldown.
     Declare every import; a shared runtime package is a root `catalog:` entry, a shared dev tool a root devDependency.
 31. **Audit and overrides** <a id="audit"></a>
     `bun run audit` fails any advisory (PRs touching manifests, and nightly); it ignores nothing.

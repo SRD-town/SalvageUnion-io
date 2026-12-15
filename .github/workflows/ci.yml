@@ -348,10 +348,12 @@ jobs:
   # ---------------------------------------------------------------------------
   # Every PR into `main` releases (release.yml), so it must bump the root
   # package.json version over main's: major, minor or patch. Skipped (a pass)
-  # on PRs into any other branch.
+  # on PRs into any other branch and on Dependabot's.
   # ---------------------------------------------------------------------------
   version-bump:
-    if: github.base_ref == 'main'
+    # Dependabot's own-library bumps carry no version: merging one releases
+    # nothing (tools/release.ts finds the tag already there).
+    if: github.base_ref == 'main' && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
