@@ -8,6 +8,7 @@ import { describe, expect, test } from 'bun:test'
 import { render, screen } from '@testing-library/react'
 import { SalvageUnionReference } from 'salvageunion-reference'
 import { Entity } from '../Entity'
+import { RowDress } from '../rowDress'
 
 const need = <T,>(value: T | undefined, label: string): T => {
   if (value === undefined) throw new Error(`fixture missing: ${label}`)
@@ -30,6 +31,21 @@ const nameBox = (name: string) => {
 }
 
 describe('Compact labels', () => {
+  test("the name's tab leads with the name, then its hole; a row has no hole", () => {
+    const { unmount } = render(<Entity size="compact" entity={drill()} />)
+    const notch = nameBox('Salvaging Drill')
+    // The chip fill walks first children to the name (`atoms/chipFill.ts`).
+    expect(notch.firstElementChild?.classList.contains('su-entity-compact__title')).toBe(true)
+    expect(notch.lastElementChild?.className).toBe('su-entity-compact__hole')
+    unmount()
+    render(
+      <RowDress.Provider value>
+        <Entity size="compact" entity={drill()} />
+      </RowDress.Provider>
+    )
+    expect(headOf('Salvaging Drill').querySelector('.su-entity-compact__hole')).toBeNull()
+  })
+
   test('the kind is no stamp: the title ends with it, for screen readers only', () => {
     render(<Entity size="compact" entity={drill()} />)
     const head = headOf('Salvaging Drill')

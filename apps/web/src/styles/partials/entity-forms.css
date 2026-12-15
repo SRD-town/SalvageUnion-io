@@ -260,6 +260,7 @@
   flex: 0 100 auto;
   margin-left: calc(-1 * var(--space-2));
   min-width: 0;
+  /* The hole's margin (last in the file) undoes this padding: change both. */
   padding: var(--space-4) var(--space-8) var(--space-2);
 }
 
@@ -1879,8 +1880,9 @@ ul:has(> li > .su-entity-index:not(.su-entity-index--bare))
   grid-area: 1 / 1;
 }
 
-/* Out over the tab's padding, so the hole is the whole tab. */
-.su-entity-compact__hole {
+/* Out over the tab's padding (`.su-entity-compact__notch`), so the hole is
+   the whole tab. */
+.su-entity-compact__head[data-notch]:not([data-row]) .su-entity-compact__hole {
   align-self: stretch;
   contain: layout;
   justify-self: stretch;
@@ -1915,7 +1917,7 @@ ul:has(> li > .su-entity-index:not(.su-entity-index--bare))
   pointer-events: auto;
 }
 
-.su-entity-compact__hole::before {
+.su-entity-compact__head[data-notch]:not([data-row]) .su-entity-compact__hole::before {
   background-color: var(--su-strip);
   background-image: var(--su-strip-grain);
   background-origin: border-box;
