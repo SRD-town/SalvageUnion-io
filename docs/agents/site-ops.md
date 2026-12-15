@@ -44,7 +44,7 @@ put`): a Preview's own secrets (`wrangler preview secret put`) are replaced by
 its next ship.
 
 ```bash
-bunx wrangler secret put DISCORD_CLIENT_ID       # op://JrvsWorks/susrd-discord-bot,
+bunx wrangler secret put DISCORD_CLIENT_ID       # op://Kith/susrd-discord-bot,
 bunx wrangler secret put DISCORD_CLIENT_SECRET   # the OAuth client, on stdin
 ```
 

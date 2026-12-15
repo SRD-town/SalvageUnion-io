@@ -18,7 +18,7 @@ The record of the claude.ai/code environment (selector → Cloud); no CLI or API
 10. **Rules text.** Attach private `SRD-town/su-rules` as a second repo; `bun run rules:find` reads it.
     `bun run rules:fidelity` finds the sibling checkout itself.
 11. **Multi-repo.** The project dir is `/home/user`, so the script copies `.claude/settings.json` there.
-12. **1Password.** The token reads the whole `JrvsWorks` vault (`susrd-discord-bot` included: fields `token`, `client-id`, `client-secret`); the hook adds `op`.
+12. **1Password.** The token reads the whole `Kith` vault (`susrd-discord-bot` included: fields `token`, `client-id`, `client-secret`); the hook adds `op`.
 
 ```bash
 #!/bin/bash

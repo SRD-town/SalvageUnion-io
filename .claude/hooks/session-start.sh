@@ -133,7 +133,7 @@ if [ ! -d node_modules ] || [ -z "$(ls -A node_modules 2>/dev/null | head -1)" ]
 fi
 
 # The cloud environment's one secret is a 1Password service-account token
-# (docs/ops/cloud-environment.md item 12); `op` turns the repo's `op://JrvsWorks/susrd-…`
+# (docs/ops/cloud-environment.md item 12); `op` turns the repo's `op://Kith/susrd-…`
 # references into values. The setup script runs this hook as root, so the
 # binary lands in the snapshot and later sessions skip the download.
 OP_VERSION=2.30.3
