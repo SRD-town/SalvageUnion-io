@@ -21,6 +21,47 @@ function seated() {
   return { ...made, act, texts }
 }
 
+describe('standing in for an away player (ADR-069)', () => {
+  test('each line the Mediator’s act writes says for whom, through a merge, and names them for Undo', () => {
+    const { act, room } = seated()
+    room.units.seeWhoIsHere(() => new Set([MEDIATOR]))
+    const [hit] = act(MEDIATOR, 'submit', { ops: [op('p1', { currentHP: 5 })] }, AT + 1)
+    expect(hit?.text).toEndWith(' · Med for Player')
+    expect(hit?.standIn).toBe(PLAYER)
+    const [nudged] = act(
+      MEDIATOR,
+      'submit',
+      { ops: [op('p1', { currentHP: 4 }, { baseSeq: 1 })] },
+      AT + 2
+    )
+    expect(nudged?.text).toEndWith(' · Med for Player')
+    const [boarded] = act(MEDIATOR, 'seats.board', { pilotId: 'p1', mechId: 'm1' }, AT + 3)
+    expect(boarded).toMatchObject({ text: 'p1 boards Mech m1 · Med for Player', standIn: PLAYER })
+  })
+
+  test('a line is tagged by its own unit: a crawler’s in the same batch, or a present player’s, is not', () => {
+    const { act, room } = seated()
+    room.units.create(MEDIATOR, { id: 'c1', kind: 'crawler', body: bodies.crawler('c1'), at: AT })
+    room.units.seeWhoIsHere(() => new Set([MEDIATOR]))
+    const events = act(
+      MEDIATOR,
+      'submit',
+      { ops: [op('p1', { currentHP: 5 }), op('c1', { currentSP: 3 })] },
+      AT + 1
+    )
+    expect(events.map((e) => e.standIn ?? null)).toEqual([PLAYER, null])
+    room.units.seeWhoIsHere(() => new Set([MEDIATOR, PLAYER]))
+    expect(() => act(MEDIATOR, 'seats.dismount', { pilotId: 'p1' }, AT + 2)).toThrow()
+  })
+
+  test('the player’s own act says nothing of it', () => {
+    const { act } = seated()
+    const [own] = act(PLAYER, 'seats.board', { pilotId: 'p1', mechId: 'm1' }, AT + 1)
+    expect(own?.text).toBe('p1 boards Mech m1')
+    expect(own?.standIn).toBeUndefined()
+  })
+})
+
 describe('the table’s events', () => {
   test('a Mediator appointed is a line about them; standing one down says nothing (r2 B3)', () => {
     const { act } = seated()

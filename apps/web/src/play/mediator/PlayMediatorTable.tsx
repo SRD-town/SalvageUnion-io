@@ -5,12 +5,14 @@
  * runs it (ADR-038 §5).
  *
  * A tap on a seat aims Propose at that pilot and moves focus to its To field;
- * Sheet opens their sheet read-only (`PlayCrewSheet`), the crawler's opens
+ * Sheet opens their sheet read-only (`PlayCrewSheet`); an away seat's Stand
+ * in opens its pilot's own Play, where the Mediator plays it for them
+ * (ADR-069); the crawler's opens
  * its live sheet in Build (`useOpenSheet`). With no crawler it says where to raise
  * one.
  */
 
-import { gamePath } from 'game-domain/entityKinds'
+import { cockpitPath, gamePath } from 'game-domain/entityKinds'
 import type { ProposalTarget } from 'game-domain/games/proposals'
 import { proposalTargets } from 'game-domain/games/proposals'
 import { currentDowntimeStep } from 'game-domain/rules/downtime'
@@ -20,6 +22,7 @@ import { ADD_CREW_ANCHOR } from '../../lib/games/gameRoster'
 import { mediatorCopy } from '../../messages/play-mediator'
 import { PlayCrewSheet } from '../PlayCrewSheet'
 import { PlayCrawlerUnit } from '../PlayUnits'
+import { useGamePresence } from '../useGamePresence'
 import { useOpenSheet } from '../useOpenSheet'
 import { MediatorInitiative } from './MediatorInitiative'
 import type { MediatorSeat } from './mediatorTable.model'
@@ -41,6 +44,8 @@ export function PlayMediatorTable({ mediator, picked, onPick }: PlayMediatorTabl
   const [crewSheet, setCrewSheet] = useState<MediatorSeat | null>(null)
   const setSheet = useOpenSheet()
   const { seats, downtime, crawler, canWrite } = mediator
+  // Until the room says who is here, nobody is away to stand in for (ADR-069).
+  const presence = useGamePresence(mediator.gameId, 'watch')
   const running = downtime.downtime.running
   const stepIndex = currentDowntimeStep(downtime.downtime.stepIndex).index
   // Group Initiative (r6 B4): an action scene's, so not while Downtime runs.
@@ -72,6 +77,7 @@ export function PlayMediatorTable({ mediator, picked, onPick }: PlayMediatorTabl
               upNow={mediator.scene.upNow === seat.pilotId}
               asked={mediator.scene.asks?.find((ask) => ask.pilotId === seat.pilotId)?.table}
               hits={canWrite ? seatHits(seat, targets, mediator.propose) : undefined}
+              standInHref={canWrite && presence !== null ? cockpitPath(seat.pilotId) : undefined}
               acted={
                 kept === null
                   ? undefined

@@ -344,6 +344,12 @@ export const mediatorCopy = messages({
   autoPassed: '{side} to act.',
   undoStep: 'Undo',
   undoStepLabel: 'Undo: {what}',
+  standIn: 'Stand in',
+  standingInFor: 'Standing in for {name}',
+  standingInForSays:
+    '{name} is away, so you play this Pilot for them. Each change shows on the Feed as yours for them, and they can take it back from their Change Log.',
+  theirPlayer: 'their player',
+  standInFor: 'Stand in: play {name} for their away player',
   crewBoard: 'Crew board: each Pilot, each Downtime step',
   stepN: 'Step {n}',
   unpaid: 'Unpaid',

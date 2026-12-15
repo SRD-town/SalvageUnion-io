@@ -10,6 +10,8 @@ import {
   playReadOnly,
   playStamp,
   playTitle,
+  standInStamp,
+  standsIn,
 } from '../play.model'
 
 describe('playTitle', () => {
@@ -88,11 +90,24 @@ describe('a pilot you cannot edit', () => {
 
   test('a crewmate’s is read-only, with their name', () => {
     const holder = pilotHolder({ pilotId: 'p2', viewerId: 'u-me', pilots, members })
-    expect(holder).toEqual({ name: 'Nell' })
+    expect(holder).toEqual({ name: 'Nell', userId: 'u-nell' })
     expect(playReadOnly(live, holder)).toEqual({
       stamp: 'Read-only · Nell’s Pilot',
       says: 'Read-only: this Pilot is assigned to Nell. Only they can play it.',
     })
+  })
+
+  // ADR-069: while Nell is away, her Mediator plays her pilot for her.
+  test('the Mediator stands in for a crewmate who is away, and the bar says so', () => {
+    const holder = pilotHolder({ pilotId: 'p2', viewerId: 'u-me', pilots, members })
+    const away = new Set(['u-me'])
+    expect(standsIn({ mediator: true, holder, here: away })).toBe(true)
+    expect(standsIn({ mediator: false, holder, here: away })).toBe(false)
+    expect(standsIn({ mediator: true, holder, here: new Set(['u-me', 'u-nell']) })).toBe(false)
+    expect(standsIn({ mediator: true, holder, here: null })).toBe(false)
+    const unassigned = pilotHolder({ pilotId: 'p3', viewerId: 'u-me', pilots, members })
+    expect(standsIn({ mediator: true, holder: unassigned, here: away })).toBe(false)
+    expect(holder === null ? null : standInStamp(holder).stamp).toBe('Standing in for Nell')
   })
 
   test('a crewmate whose name has not loaded is still named as one', () => {

@@ -68,7 +68,7 @@ export class GamePlay extends SeatTable {
     if (unit === null || unit.kind !== kind) {
       throw new RoomRefusal(`That ${kind === 'pilot' ? 'Pilot' : 'Mech'} is not in this Game`)
     }
-    this.units.assertMayWrite(actor, unit)
+    this.units.assertMayPlay(actor, unit)
     return unit
   }
 
@@ -155,7 +155,7 @@ export class GamePlay extends SeatTable {
       if (pilot === null || pilot.kind !== 'pilot')
         throw new RoomRefusal('That Pilot is not in this Game')
       const byMediator = member.mediator && DOWNTIME_RULINGS.scrapMove === 'mediator-at-upkeep'
-      if (!byMediator) this.units.assertMayWrite(actor, pilot)
+      if (!byMediator) this.units.assertMayPlay(actor, pilot)
       const mech = a.mechId === null ? null : this.store.unit(a.mechId)
       if (mech !== null && (mech.kind !== 'mech' || mech.ownerId !== pilot.ownerId)) {
         throw new RoomRefusal('That Mech is not this Pilot’s')

@@ -1,5 +1,6 @@
 import type { DurableObject } from 'cloudflare:workers'
 import type { WebSocket as RoomSocket } from '@cloudflare/workers-types'
+import { isHere, presentMembers } from 'kithtown/worker/rooms'
 import type { ServerMessage } from '../rooms/protocol'
 import { ROOM_GONE } from '../rooms/protocol'
 
@@ -55,4 +56,17 @@ export function sendQuietly(ws: RoomSocket, text: string): void {
   } catch {
     // Closing as we sent; its own close handler answers the rest.
   }
+}
+
+/** The members sitting at the table: each socket that said so (`HERE_ACT`), but `gone` (closing). */
+export function membersHere(ctx: RoomState, gone?: RoomSocket): string[] {
+  return presentMembers(
+    ctx
+      .getWebSockets()
+      .filter((ws) => ws !== gone)
+      .map((ws) => ({
+        member: ctx.getTags(ws)[0],
+        here: isHere((ws as RoomSocket).deserializeAttachment()),
+      }))
+  )
 }

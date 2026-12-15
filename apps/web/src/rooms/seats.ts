@@ -70,6 +70,10 @@ export abstract class SeatTable {
   board(actor: string, pilotId: string, mechId: string, at: number): void {
     this.write(actor, pilotId, at, (seat) => {
       const mech = this.writable(actor, mechId, 'mech')
+      // A Mediator standing in may write both, but a pilot boards only its own player's mech.
+      if (mech.ownerId !== this.store.unit(pilotId)?.ownerId) {
+        throw new RoomRefusal('That Mech is not this Pilot’s player’s')
+      }
       if (isDestroyedMech(mech.body)) throw new RoomRefusal('That Mech is destroyed')
       for (const other of this.pilotSeats()) {
         if (other.pilotId === pilotId) continue

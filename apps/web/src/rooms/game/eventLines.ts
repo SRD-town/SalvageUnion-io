@@ -57,6 +57,11 @@ export type Stored = {
   answer?: 'accepted' | 'undone'
   about?: string
   /**
+   * A Mediator's act standing in for an away player (ADR-069): whom it was
+   * for, and what the line says of it (" · Sam for Alex"), kept through a merge.
+   */
+  standIn?: { userId: string; said: string }
+  /**
    * The names the line was written with (r6 A9): the actor's, by name and as
    * the table's runner, and the name of whom it is about. Read back, each is
    * the member's name now (`namedNow`).
@@ -169,7 +174,7 @@ export function crewedLabel(store: GameStore, unitId: string, label: string): st
 export function mergeLine(open: Stored, next: Stored): Stored {
   if (open.vital !== undefined && next.vital !== undefined) {
     const vital = { ...next.vital, from: open.vital.from }
-    return { ...open, vital, text: vitalLine(vital) }
+    return { ...open, vital, text: `${vitalLine(vital)}${open.standIn?.said ?? ''}` }
   }
   const n = (open.n ?? 1) + 1
   const base = open.base ?? open.text
@@ -192,6 +197,7 @@ export function eventOf(
     ...(stored.session === undefined ? {} : { session: stored.session }),
     ...(stored.answer === undefined ? {} : { answer: stored.answer }),
     ...(stored.about === undefined ? {} : { about: stored.about }),
+    ...(stored.standIn === undefined ? {} : { standIn: stored.standIn.userId }),
     // What a vital's line changed, for a session's recap (r6 C1).
     ...(stored.vital === undefined ? {} : { vital: stored.vital }),
   }

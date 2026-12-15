@@ -88,6 +88,8 @@ export type TableEvent = {
    * screen pins it.
    */
   about?: string
+  /** A Mediator's act standing in for this away member (ADR-069): theirs to Undo when back. */
+  standIn?: string
   vital?: VitalChange // A vitals line's change: what a session's recap adds up (r6 C1).
 }
 

@@ -75,6 +75,11 @@ type PlayMediatorSeatProps = {
   hits?: readonly SeatHit[] | undefined
   /** The table the Mediator asked this seat to roll, while it is not yet rolled (ADR-068 §4). */
   asked?: string | undefined
+  /**
+   * Where the Mediator plays this pilot for its away player (ADR-069): the
+   * pilot's own Play. Absent while Play is read-only; shown only while away.
+   */
+  standInHref?: string | undefined
 }
 
 /**
@@ -101,6 +106,7 @@ export function PlayMediatorSeat({
   acted,
   hits = [],
   asked,
+  standInHref,
 }: PlayMediatorSeatProps) {
   // The vital whose amount is being typed: one at a time.
   const [hitting, setHitting] = useState<SeatHit['label'] | null>(null)
@@ -170,6 +176,16 @@ export function PlayMediatorSeat({
           // The chip group's last slots, at the strip's Size (C1a, C8).
           <>
             {!onUpNow && upNow ? <Stat size="mini" label={mediatorCopy('upNow')} /> : null}
+            {away && standInHref !== undefined ? (
+              <Button
+                variant="ghost"
+                size="mini"
+                href={standInHref}
+                aria-label={mediatorCopy('standInFor', { name: seat.name })}
+              >
+                {mediatorCopy('standIn')}
+              </Button>
+            ) : null}
             <Button
               variant="ghost"
               size="mini"
