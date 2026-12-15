@@ -27,11 +27,11 @@
  * are built only once `useGameData()` is `ready` — never at module scope.
  */
 
-import { StSearch } from 'srdtown/ui/search'
 import type { CSSProperties, ReactNode } from 'react'
 import { useMemo, useState } from 'react'
 import type { RefEntity, RefEnumSchemaName } from 'salvageunion-reference'
 import { isSchemaName, SalvageUnionReference, toEntityModel } from 'salvageunion-reference'
+import { StSearch } from 'srdtown/ui/search'
 import {
   Button,
   ChipButton,
