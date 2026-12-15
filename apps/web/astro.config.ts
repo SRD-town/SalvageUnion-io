@@ -136,14 +136,16 @@ export default defineConfig({
     workerRoutes(),
     devWorker(),
     site({ pwa: pwaApi, appAnswers: APP_ANSWERS }),
-    // The sitemap, `/api/info.json` (from `astro/build/game.ts`) and the
-    // build's refusals (`kithtown/astro`), after `site` so they read the pages
+    // The sitemap, `/api/info.json` (from `astro/build/game.ts`), the baseline
+    // response headers and the build's refusals (`kithtown/astro`), after `site` so they read the pages
     // as they deploy. `llms.txt` is the site's own endpoint, on `kithtown/api`.
     kithtown({
       // The game config at this build's origin (a preview's, or salvageunion.io).
       game: { ...GAME, site: SITE_URL },
       info: { name: SITE_NAME, api: { version: API_VERSION, path: API_V1_PATH } },
       sitemap: SITEMAP,
+      // The Kith.town baseline headers, in front of public/_headers.
+      headers: true,
       refuse: {
         home: { script: true },
         // Every rendered page has a title (the kit's default, named here).
