@@ -37,7 +37,6 @@
 
   .su-home__band .su-chapter-band__aside {
     align-self: stretch;
-    background-color: var(--color-wk-bg);
     margin-inline: calc(-1 * var(--space-16));
     padding: var(--space-16) var(--space-16) 0;
   }

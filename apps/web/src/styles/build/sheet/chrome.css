@@ -219,9 +219,10 @@
   }
 }
 
-/* A sheet's band opens into its masthead's paper. */
+/* A sheet's band heads its masthead's paper: it stands on that paper, so its
+   cut-out (a hole, `cutout.css`) opens into the masthead. */
 .su-page-gutters:has(.su-mast) > .su-chapter-band {
-  --cutout-ground: var(--color-paper);
+  background-color: var(--color-paper);
 }
 
 /* On a phone the band's overflow chips (Starter Set) stand between the plate

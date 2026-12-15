@@ -55,11 +55,10 @@
 
   /* An index's controls are the exception: its
      search and filters follow the title, under the band on a strip of the
-     page ground the band's width, as a notch aside's cluster does (below). */
+     ground the band stands on, the band's width, as a notch aside's cluster does (below). */
   .su-chapter-band[data-aside='controls']
     .su-chapter-band__row[data-chip-fill]
     > .su-chapter-band__aside {
-    background-color: var(--color-wk-bg);
     display: block;
     /* The row's width and both its gutters: the strip spans the band. */
     flex: 0 0 calc(100% + 2 * var(--space-16));
@@ -142,7 +141,6 @@
   .su-chapter-band__row:not([data-chip-fill])
   > .su-chapter-band__aside {
   align-items: flex-start;
-  background-color: var(--color-wk-bg);
   flex-direction: column;
   margin-inline: calc(-1 * var(--space-16));
   padding: var(--space-12) var(--space-16) 0;
@@ -473,9 +471,9 @@
 }
 
 /* ── A cut-out shares its body (R45) ──────────────
-   A cut-out (a band's title plate, a strip's tab) takes the ground and the
-   border of the body it opens into: that body sets `--cutout-ground` and
-   `--cutout-border`, the cut-out reads them, and the side that opens into the
+   A cut-out (a band's title plate, a strip's tab) is a hole (`cutout.css`)
+   and takes the border of the body it opens into: that body sets
+   `--cutout-border`, the cut-out reads it, and the side that opens into the
    body never wears the border. No border on the body, none on the cut-out. */
 /* biome-ignore lint/style/noDescendingSpecificity: the plate and a heading's title, never a notch row's own */
 .su-chapter-band__plate,
