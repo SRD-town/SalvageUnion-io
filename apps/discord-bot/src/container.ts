@@ -89,9 +89,12 @@ export function containerTextLength(data: ContainerData): number {
  */
 export function containerComponentCount(data: ContainerData): number {
   const cost = (block: ContainerBlock): number => {
-    // the section, its text blocks, and its accessory
+    // the section, its text blocks, and its accessory; the kit's serialiser
+    // writes a section with nothing beside it as its text blocks alone, and
+    // one with no text not at all
     if (block.kind === 'section') {
-      return 1 + block.text.length + (block.thumbnail || block.button ? 1 : 0)
+      if (!(block.thumbnail || block.button)) return block.text.length
+      return block.text.length > 0 ? 2 + block.text.length : 0
     }
     if (block.kind === 'buttons') return 1 + block.buttons.length
     // the row and its one menu

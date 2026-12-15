@@ -1,12 +1,14 @@
 /**
- * Escape a JSON string for safe embedding inside a `<script>` element.
+ * Escape a JSON string for safe embedding inside a `<script>` element. The
+ * escaper is the kit's (`kithtown/bot/components`), re-exported here for this
+ * site's callers; change it there.
  *
  * A `</script>` sequence anywhere in the payload closes the HOST element, not
  * the string — the HTML tokenizer never sees JSON, only text. `<` is a
  * legal JSON escape for `<`, so this is lossless: the browser's JSON parser
  * reads it back as `<`.
  *
- * This lives in `src/lib` rather than beside its first caller in `astro/` because
+ * The re-export lives in `src/lib` rather than beside its first caller in `astro/` because
  * BOTH sides need it and the layering only goes one way: `astro/` may import
  * app code, but nothing under `src/` imports `astro/build/`
  * (astro/DESIGN.md, hard rule 2). Its callers:
@@ -23,6 +25,4 @@
  * precisely why it is worth escaping now: the failure is latent, silent, and
  * would arrive with a data import rather than a code change.
  */
-export function escapeJsonForScript(json: string): string {
-  return json.replace(/</g, '\\u003c')
-}
+export { escapeJsonForScript } from 'kithtown/bot/components'
