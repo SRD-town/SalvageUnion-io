@@ -38,7 +38,7 @@ describe('MobileNavIsland', () => {
     const menu = await openMenu()
     expect(chapterHeadings(menu)).toEqual([
       ...NAV_CATALOG.map((chapter) => chapter.title),
-      'Builder',
+      'Build',
       'Campaigns',
     ])
   })
@@ -50,7 +50,7 @@ describe('MobileNavIsland', () => {
     const menu = await openMenu()
     // Your own things lead, named as the bar's links are; then the book's chapters.
     expect(chapterHeadings(menu)).toEqual([
-      'Builder',
+      'Build',
       'Campaigns',
       ...NAV_CATALOG.map((chapter) => chapter.title),
     ])

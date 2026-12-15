@@ -30,7 +30,7 @@ describe('the shell’s Union bar', () => {
     const tabs = Array.from(doc.querySelectorAll('.su-union-bar__tab'))
     expect(tabs.map((tab) => [tab.textContent, tab.getAttribute('href')])).toEqual([
       ['Reference', '/reference/'],
-      ['Builder', '/build/'],
+      ['Build', '/build/'],
       ['Campaigns', '/campaigns/'],
     ])
     expect(tabs.map((tab) => tab.getAttribute('data-tool'))).toEqual(['reference', 'build', 'play'])
@@ -49,7 +49,7 @@ describe('the shell’s Union bar', () => {
         el.textContent,
         el.getAttribute('aria-current'),
       ])
-    ).toEqual([['Builder', 'true']])
+    ).toEqual([['Build', 'true']])
   })
 
   test('carries every slot, empty, and Buy the game right after the areas', () => {
@@ -98,15 +98,15 @@ describe('the shell’s Union bar, marked for its route', () => {
   test('on the Training Bay’s pages: its tab', () => {
     expect(hereIn(markUnionRoute(renderUnionBar(), '/patterns/'))).toEqual({
       mode: 'build',
-      current: ['Builder=true'],
+      current: ['Build=true'],
     })
     expect(hereIn(markUnionRoute(renderUnionBar(), '/starter/pilot/x'))).toEqual({
       mode: 'build',
-      current: ['Builder=true'],
+      current: ['Build=true'],
     })
     expect(hereIn(markUnionRoute(renderUnionBar(), '/settings'))).toEqual({
       mode: 'build',
-      current: ['Builder=true'],
+      current: ['Build=true'],
     })
   })
 
@@ -136,8 +136,8 @@ describe('the shell’s Union bar, marked for its route', () => {
   test('titles the shell for the Games on a Games route, and leaves the rest', () => {
     const titleOf = (html: string) => /<title>([^<]*)<\/title>/.exec(html)?.[1]
     const shell = renderShell()
-    expect(titleOf(markUnionRoute(shell, '/campaigns/'))).toBe('Games · SalvageUnion.io')
-    expect(titleOf(markUnionRoute(shell, '/campaigns/g1/prep'))).toBe('Games · SalvageUnion.io')
+    expect(titleOf(markUnionRoute(shell, '/campaigns/'))).toBe('Campaigns · SalvageUnion.io')
+    expect(titleOf(markUnionRoute(shell, '/campaigns/g1/prep'))).toBe('Campaigns · SalvageUnion.io')
     expect(titleOf(markUnionRoute(shell, '/'))).toBe(titleOf(shell))
     expect(titleOf(markUnionRoute(shell, '/pilots/p1'))).toBe('Training Bay · SalvageUnion.io')
     // A shell built with a page's own title keeps it.
