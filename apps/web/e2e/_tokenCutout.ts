@@ -5,15 +5,22 @@ import { fromFaults } from './_findings'
 /**
  * The cut-out head on every Mini (R45), as the rendered page draws it.
  * Every Mini, Compact and index Compact sets its name on a tab notched into
- * its band's foot, no edge under it. A header-only Mini's tab is its ground
- * (`--su-ground`), standing on the pill's foot; a contentful Mini's (N3) is
- * the paper and opens into its body's paper, as a Compact's opens into its
- * body, so no rule runs between head and body.
+ * its band's foot, no edge under it. The tab is a hole (`[data-notch]` on
+ * the pill, `entity-forms.css`): it paints nothing, and the pill paints
+ * nothing under it, so a header-only Mini's tab shows its ground, standing
+ * on the pill's foot; a contentful Mini's (N3) pill is the paper under its
+ * hole, so the tab opens into its body's paper, as a Compact's opens into
+ * its body, and no rule runs between head and body. A pill without
+ * `[data-notch]` (a row) paints its tab: a header-only one its ground
+ * (`--su-ground`), a contentful one the paper.
  * `findTokenCutouts` returns one finding per fault:
  *
  * - **tab** the name is not on the cut-out (`.su-entity-mini__notch`).
- * - **paper** a contentful Mini's tab is not the paper.
- * - **cut** a header-only Mini's tab is not its ground.
+ * - **hole** a hole's tab paints itself.
+ * - **under** under a hole, the pill is not the paper (contentful) or
+ *   paints at all (header-only).
+ * - **paper** a painted contentful tab is not the paper.
+ * - **cut** a painted header-only tab is not its ground.
  * - **strip** less than `MIN_STRIP` of the paint shows above the tab: the
  *   head reads as a flat bar with the name on it.
  * - **foot** a header-only Mini's tab stops above the pill's foot: its edge
@@ -95,7 +102,18 @@ export function scanMiniCutouts({
     // between. Paint on either half makes it the cut-out, held to all of it.
     const clear = (c: string) => c === 'rgba(0, 0, 0, 0)' || c === 'transparent'
     const ps0 = getComputedStyle(pill)
-    if (contentful && clear(ps0.backgroundColor) && clear(ns.backgroundColor)) {
+    const hole = pill.hasAttribute('data-notch')
+    if (hole) {
+      if (!clear(ns.backgroundColor)) {
+        faults.push(`hole: ${name}'s tab paints ${ns.backgroundColor}, not a hole`)
+      }
+      const under = ps0.backgroundColor
+      if (contentful ? under !== paper : !clear(under)) {
+        faults.push(
+          `under: ${name}'s hole shows ${under}, not ${contentful ? 'the paper' : 'its ground'}`
+        )
+      }
+    } else if (contentful && clear(ps0.backgroundColor) && clear(ns.backgroundColor)) {
       const ground = getComputedStyle(token).backgroundColor
       if (Number.parseFloat(ps0.borderBottomWidth) > 0 && !clear(ps0.borderBottomColor)) {
         faults.push(`plain: ${name}'s head draws a rule over its body`)
@@ -107,10 +125,10 @@ export function scanMiniCutouts({
       }
       continue
     }
-    if (contentful && ns.backgroundColor !== paper) {
+    if (!hole && contentful && ns.backgroundColor !== paper) {
       faults.push(`paper: ${name}'s tab is ${ns.backgroundColor}, not the paper`)
     }
-    if (!contentful) {
+    if (!hole && !contentful) {
       const ground = groundOf(token)
       if (ns.backgroundColor !== ground) {
         faults.push(`cut: ${name}'s tab is ${ns.backgroundColor}, not its ground ${ground}`)

@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react'
 import { cn } from '../../../lib/cn'
 import { entityCopy } from '../../../messages/components-entity'
 import { capsLabel } from '../../atoms/capsLabel'
@@ -6,23 +5,24 @@ import { FOCUS_RING } from '../../atoms/interaction'
 import { RollControl } from '../../compositions/RollTableInstrument'
 import { SELECT_DIM, SELECTED_RING } from '../modes/selectedRing'
 import { toggleAttrs } from '../modes/toggle'
+import { holeBand } from '../parts/paint'
 import { usePeekAttrs } from '../peekContext'
 
 const PILL = cn('su-entity-mini__pill', capsLabel())
 
-/** The roll table's pill: ink, a thing you do, as an action's Mini. */
-const TOKEN_PILL = {
-  backgroundColor: 'var(--color-ink)',
-  color: 'var(--color-paper)',
-} satisfies CSSProperties
+/** The roll table's pill: ink, a thing you do, as an action's Mini, its paint round its name's hole. */
+const TOKEN_PILL = { ...holeBand('var(--color-ink)'), color: 'var(--color-paper)' }
 
 /** The name on the cut-out, its kind for screen readers. */
 function Name({ name }: { name: string }) {
   return (
-    <span className="su-entity-mini__name">
-      {name}
-      <span className="su-sr-only"> {entityCopy('rollTable')}</span>
-    </span>
+    <>
+      <span className="su-entity-mini__name">
+        {name}
+        <span className="su-sr-only"> {entityCopy('rollTable')}</span>
+      </span>
+      <span className="su-entity-mini__hole" />
+    </>
   )
 }
 
@@ -75,7 +75,11 @@ export function RollMini({
         className={cn('su-entity-mini su-roll-token', FOCUS_RING, toggle.dim && SELECT_DIM)}
         {...toggleAttrs({ pressed: toggle.pressed, onToggle: toggle.onToggle, label: name })}
       >
-        <span className={PILL} style={{ ...TOKEN_PILL, ...(toggle.pressed ? SELECTED_RING : {}) }}>
+        <span
+          className={PILL}
+          data-notch=""
+          style={{ ...TOKEN_PILL, ...(toggle.pressed ? SELECTED_RING : {}) }}
+        >
           <span className="su-entity-mini__notch">
             <Name name={name} />
           </span>
@@ -88,7 +92,7 @@ export function RollMini({
       className="su-entity-mini su-roll-token"
       data-size={size === 'compact' ? 'compact' : undefined}
     >
-      <div className={PILL} style={TOKEN_PILL}>
+      <div className={PILL} data-notch="" style={TOKEN_PILL}>
         {/* The name tab is the Peek's trigger, focusable so a keyboard
             opens it too; the roll beside it is its own control. */}
         <span

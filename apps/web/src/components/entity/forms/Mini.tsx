@@ -21,7 +21,7 @@ import { Chips } from '../parts/Chips'
 import { watchTokenOverflow } from '../parts/chipFit'
 import { chipCount } from '../parts/chipSet'
 import { KindLabel } from '../parts/KindLabel'
-import { bandFrame, paintFor } from '../parts/paint'
+import { bandFrame, holeBand, paintFor } from '../parts/paint'
 import type { TagItem } from '../parts/tagItems'
 import { traitTags } from '../parts/tagItems'
 import { tokenChipSet } from '../parts/tokenChipSet'
@@ -270,8 +270,12 @@ export function Mini({
       className={PILL}
       // Print hands the pill its own type back and inks its frame (`print.css`).
       data-handback=""
+      // The name's cut-out is a hole (`entity-forms.css`): the pill paints
+      // nothing, the hole paints the pill's paint round itself. A row has no
+      // tab and paints itself.
+      data-notch={row ? undefined : ''}
       style={{
-        backgroundColor: paint.background,
+        ...(row ? { backgroundColor: paint.background } : holeBand(paint.background)),
         color: paint.color,
         // A chosen toggle or option wears select's ring on its pill, never a seal (R15).
         ...(toggle?.selected || chosen ? SELECTED_RING : {}),
@@ -283,7 +287,7 @@ export function Mini({
         </Badge>
       )}
       {model.tier && <span className="su-entity-mini__tier">{model.tier}</span>}
-      {/* The cut-out: the name on a tab of paper, in ink, notched into the pill
+      {/* The cut-out: the name on a hole, in ink, notched into the pill
           from a thin strip of paint to its foot (a Compact's head, at Mini size). */}
       <span className="su-entity-mini__notch">
         {acts ? (
@@ -303,6 +307,7 @@ export function Mini({
             <KindLabel kind={model.kind.type} />
           </span>
         )}
+        {!row && <span className="su-entity-mini__hole" />}
       </span>
       {hasChips && (
         <Chips

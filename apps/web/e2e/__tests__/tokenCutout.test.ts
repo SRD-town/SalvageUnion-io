@@ -75,7 +75,26 @@ const headerToken = ({ notchBg = GROUND, tab = [5, 24] }: Parts = {}) =>
 
 const scan = () => scanMiniCutouts({ a: TOKEN_CUTOUT_SELECTORS, minStrip: MIN_STRIP })
 
+/** A Mini whose tab is a hole: the pill paints only its `--su-strip` round it. */
+const holeToken = ({ pillBg, notchBg = 'transparent' }: { pillBg: string; notchBg?: string }) =>
+  token({ notchBg })
+    .replace('class="su-entity-mini__pill"', 'class="su-entity-mini__pill" data-notch=""')
+    .replace(`background-color: ${BAND}`, `background-color: ${pillBg}`)
+
 describe('token cut-out scan', () => {
+  test("a hole over the pill's paper, opening into a paper body, passes", () => {
+    document.body.innerHTML = withPaper(holeToken({ pillBg: PAPER }))
+    expect(scan()).toEqual([])
+  })
+
+  test('a hole that paints itself, or shows no paper, is found', () => {
+    document.body.innerHTML = withPaper(holeToken({ pillBg: 'transparent', notchBg: GROUND }))
+    expect(scan()).toEqual([
+      `hole: Mule's tab paints ${GROUND}, not a hole`,
+      "under: Mule's hole shows transparent, not the paper",
+    ])
+  })
+
   test('a paper tab under the paint, opening into a paper body in the band, passes', () => {
     document.body.innerHTML = withPaper(token())
     expect(scan()).toEqual([])
