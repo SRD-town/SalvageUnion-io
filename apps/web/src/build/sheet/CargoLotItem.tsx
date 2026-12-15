@@ -7,7 +7,7 @@
 import type { CargoLot } from 'game-domain/schemas/cargoLot'
 import { lazy, Suspense, useState } from 'react'
 import { Button } from '../../components/index'
-import { loadableQty } from '../../lib/cargo/cargoTransfer'
+import { loadableQty, scrapYield } from '../../lib/cargo/cargoTransfer'
 import { reportCargo as report } from '../../lib/cargo/reportCargo'
 import type { UseCargoResult } from '../../lib/cargo/useCargo'
 import { buildSheetCopy } from '../../messages/build-sheet'
@@ -73,6 +73,11 @@ type CargoLotItemProps = {
    * A mech's stack asks how many first (r4 E10), and hands the count on.
    */
   onRemove?: (qty?: number) => void
+  /**
+   * Break the lot down into Scrap (Core Book p.97): a Storage Bay part's
+   * 'Scrap'. Drawn only for a lot that yields Scrap (`scrapYield`).
+   */
+  onScrap?: () => void
 }
 
 /**
@@ -112,8 +117,10 @@ export function CargoLotControls({
   cargo,
   linked,
   onRemove,
+  onScrap,
 }: Omit<CargoLotItemProps, 'readOnly'>) {
   const { label, disabledReason } = moveAffordance(lot, side, cargo, linked)
+  const scrap = onScrap ? scrapYield(lot) : null
 
   function handleMove() {
     if (side === 'crawler') {
@@ -165,6 +172,21 @@ export function CargoLotControls({
           onClick={() => (stack ? setAsking(true) : onRemove())}
         >
           {side === 'mech' ? buildSheetCopy('unload') : buildSheetCopy('unstow')}
+        </Button>
+      )}
+      {onScrap && scrap !== null && (
+        <Button
+          variant="pencil"
+          size="mini"
+          disabled={cargo.crawlerLocked !== null}
+          aria-label={buildSheetCopy('breakDownName', { name: lot.name })}
+          title={
+            cargo.crawlerLocked ??
+            buildSheetCopy('breakDownFor', { name: lot.name, count: scrap.count, tl: scrap.tl })
+          }
+          onClick={onScrap}
+        >
+          {buildSheetCopy('breakDown')}
         </Button>
       )}
       {onRemove && stack && asking && (

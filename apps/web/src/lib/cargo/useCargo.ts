@@ -99,6 +99,10 @@ export type UseCargoResult = {
   addCrawlerLot: (lot: CargoLot) => Promise<CargoTransferResult>
   /** Discard a lot from the crawler Storage Bay. Needs a crawler, NOT a mech. */
   removeCrawlerLot: (lotId: string, qty?: number) => Promise<CargoTransferResult>
+  /** Break a stowed part down into Scrap in the pool (Core Book p.97). Needs a crawler. */
+  scrapCrawlerLot: (lotId: string) => Promise<CargoTransferResult>
+  /** Undo a break-down: the part back in the bay, its Scrap out of the pool. */
+  unscrapCrawlerLot: (lot: CargoLot) => Promise<CargoTransferResult>
 }
 
 /**
@@ -294,5 +298,7 @@ export function useCargo({
     addCrawlerLot: (lot) => dispatchCrawlerLocal({ type: 'add-depot-lot', lot }),
     removeCrawlerLot: (lotId, qty) =>
       dispatchCrawlerLocal({ type: 'remove-depot-lot', lotId, qty }),
+    scrapCrawlerLot: (lotId) => dispatchCrawlerLocal({ type: 'scrap-depot-lot', lotId }),
+    unscrapCrawlerLot: (lot) => dispatchCrawlerLocal({ type: 'unscrap-depot-lot', lot }),
   }
 }

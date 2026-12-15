@@ -5,6 +5,8 @@ import { messages } from './define'
 export const libCargoCopy = messages({
   lotNotInMechHold: 'Cargo lot "{id}" is not in the Mech hold.',
   lotNotInStorageBay: 'Cargo lot "{id}" is not in the crawler Storage Bay.',
+  cannotBreakDown: '{name} is not a part of a known Tech Level, so it cannot be broken down.',
+  scrapAlreadySpent: 'The Scrap from {name} has been spent, so it cannot be put back together.',
   lotNotInCrawlerHold: 'Cargo lot "{id}" is not in the crawler hold.',
   mechHoldHasNoFreeSlots: 'The Mech hold has no free cargo slots.',
   needsSlots: '"{name}" needs {units} slots but only {free} are free.',

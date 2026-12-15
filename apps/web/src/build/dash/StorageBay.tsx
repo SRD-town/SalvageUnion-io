@@ -27,6 +27,7 @@ import {
   loadableQty,
   perUnitCost,
   scrapPoolBucket,
+  scrapYield,
 } from '../../lib/cargo/cargoTransfer'
 import { reportCargo } from '../../lib/cargo/reportCargo'
 import type { UseCargoResult } from '../../lib/cargo/useCargo'
@@ -91,6 +92,30 @@ function unstow(
         ? buildSheetCopy('unstowedCount', { count: qty, name: lot.name })
         : buildSheetCopy('unstowedName', { name: lot.name }),
       () => reportCargo(cargo.addCrawlerLot(back)),
+      crawlerId,
+      { stack: true }
+    )
+  })
+}
+
+/**
+ * Break a stowed part down into its Salvage Value in Scrap of its Tech Level
+ * (Core Book p.97): the lot leaves the bay, the Scrap joins the pool, and the
+ * toast's Undo puts the part back while that Scrap is unspent.
+ */
+function breakDown(cargo: UseCargoResult, crawlerId: string, lot: CargoLot) {
+  const done = cargo.scrapCrawlerLot(lot.id)
+  reportCargo(done)
+  void done.then((result) => {
+    const scrap = result.ok ? scrapYield(lot) : null
+    if (!result.ok || scrap === null) return
+    undoToast(
+      buildSheetCopy('brokeDownName', {
+        name: lot.name,
+        count: result.moved ?? scrap.count,
+        tl: scrap.tl,
+      }),
+      () => reportCargo(cargo.unscrapCrawlerLot(lot)),
       crawlerId,
       { stack: true }
     )
@@ -231,6 +256,7 @@ export function StorageBay({
                     cargo={cargo}
                     linked={mech !== null}
                     onRemove={() => setUnstowing(lot)}
+                    onScrap={() => breakDown(cargo, crawler.id, lot)}
                   />
                 ) : undefined,
                 cells: [

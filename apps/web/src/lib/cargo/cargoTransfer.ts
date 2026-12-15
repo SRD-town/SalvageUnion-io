@@ -70,6 +70,10 @@ export type CargoTransferAction =
   | { type: 'add-depot-lot'; lot: CargoLot }
   // `qty`: part of a stack (r5 B4); absent, the whole lot.
   | { type: 'remove-depot-lot'; lotId: string; qty?: number | undefined }
+  // Break a stowed part down into its Salvage Value in Scrap of its Tech Level
+  // (Core Book p.97), into the pool; and its Undo, which takes that Scrap back.
+  | { type: 'scrap-depot-lot'; lotId: string }
+  | { type: 'unscrap-depot-lot'; lot: CargoLot }
 
 type CargoTransferOk = {
   ok: true
@@ -173,6 +177,10 @@ export function cargoTransfer(
       return addDepotLot(state, action.lot)
     case 'remove-depot-lot':
       return removeDepotLot(state, action.lotId, action.qty)
+    case 'scrap-depot-lot':
+      return scrapDepotLot(state, action.lotId)
+    case 'unscrap-depot-lot':
+      return unscrapDepotLot(state, action.lot)
   }
 }
 
@@ -304,6 +312,68 @@ function removeDepotLot(
   return {
     ok: true,
     state: { ...state, depotLots: state.depotLots.filter((l) => l.id !== lotId) },
+    changed: { carrier: false, depot: true },
+  }
+}
+
+/**
+ * What breaking a stowed lot down yields, or null when it cannot be: a part
+ * (`SYSTEM`: a Chassis, System or Module) of a known Tech Level. Breaking a
+ * part down yields its Salvage Value in Scrap (Core Book p.97) of its Tech
+ * Level (p.227); a part's lot is its Salvage Value in Slots (p.246), so its
+ * `units` is that value.
+ */
+export function scrapYield(lot: CargoLot): { tl: number; count: number } | null {
+  if (lot.cat !== 'SYSTEM' || lot.tl === undefined || !isNumericTechLevel(lot.tl)) return null
+  if (lot.units <= 0) return null
+  return { tl: lot.tl, count: lot.units }
+}
+
+/** Break a stowed part down: the lot leaves the bay, its Scrap joins the pool. */
+function scrapDepotLot(state: CargoBoundaryState, lotId: string): CargoTransferResult {
+  const lot = state.depotLots.find((l) => l.id === lotId)
+  if (!lot) {
+    return { ok: false, reason: libCargoCopy('lotNotInStorageBay', { id: lotId }) }
+  }
+  const scrap = scrapYield(lot)
+  if (scrap === null) {
+    return { ok: false, reason: libCargoCopy('cannotBreakDown', { name: lot.name }) }
+  }
+  return {
+    ok: true,
+    state: {
+      ...state,
+      depotLots: state.depotLots.filter((l) => l.id !== lotId),
+      scrapPool: addToScrapPool(state.scrapPool, scrap.tl, scrap.count),
+    },
+    changed: { carrier: false, depot: true },
+    moved: scrap.count,
+  }
+}
+
+/**
+ * Undo a break-down: the part back at the head of the bay (as any lot added
+ * there is) and its Scrap out of the pool, refused once that Scrap is spent.
+ */
+function unscrapDepotLot(state: CargoBoundaryState, lot: CargoLot): CargoTransferResult {
+  const scrap = scrapYield(lot)
+  if (scrap === null) {
+    return { ok: false, reason: libCargoCopy('cannotBreakDown', { name: lot.name }) }
+  }
+  // Already back (a second Undo): nothing more comes out of the pool.
+  if (state.depotLots.some((l) => l.id === lot.id)) {
+    return { ok: true, state, changed: { carrier: false, depot: false } }
+  }
+  if (scrapPoolBucket(state.scrapPool, scrap.tl) < scrap.count) {
+    return { ok: false, reason: libCargoCopy('scrapAlreadySpent', { name: lot.name }) }
+  }
+  return {
+    ok: true,
+    state: {
+      ...state,
+      depotLots: [lot, ...state.depotLots.filter((l) => l.id !== lot.id)],
+      scrapPool: addToScrapPool(state.scrapPool, scrap.tl, -scrap.count),
+    },
     changed: { carrier: false, depot: true },
   }
 }

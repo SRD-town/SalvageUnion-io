@@ -16,6 +16,7 @@ import {
   loadableQty,
   perUnitCost,
   scrapPoolBucket,
+  scrapYield,
 } from '../cargoTransfer'
 
 // ---------------------------------------------------------------------------
@@ -632,5 +633,84 @@ describe('perUnitCost / loadableQty (the Load button and the reducer share them)
       lotId: lot.id,
     })
     expect(result.ok && result.moved).toBe(loadableQty(lot, 7))
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Breaking a stowed part down (Core Book p.97)
+// ---------------------------------------------------------------------------
+
+describe('scrap-depot-lot', () => {
+  const part = unitLot({
+    id: 'lot-part',
+    name: 'Blue Mining Laser',
+    cat: 'SYSTEM',
+    tl: 2,
+    units: 5,
+  })
+
+  test('a part yields its Salvage Value in Scrap of its Tech Level', () => {
+    expect(scrapYield(part)).toEqual({ tl: 2, count: 5 })
+  })
+
+  test('a lot that is not a part of a known Tech Level yields nothing', () => {
+    expect(scrapYield(unitLot())).toBeNull()
+    expect(scrapYield(unitLot({ cat: 'SYSTEM' }))).toBeNull()
+    expect(scrapYield(unitLot({ cat: 'SYSTEM', tl: 2, units: 0 }))).toBeNull()
+  })
+
+  test('the part leaves the bay and its Scrap joins the pool', () => {
+    const other = bulkLot()
+    const result = cargoTransfer(state({ depotLots: [part, other], scrapPool: { tl2: 1 } }), {
+      type: 'scrap-depot-lot',
+      lotId: 'lot-part',
+    })
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.state.depotLots).toEqual([other])
+    expect(result.state.scrapPool).toEqual({ tl2: 6 })
+    expect(result.changed).toEqual({ carrier: false, depot: true })
+    expect(result.moved).toBe(5)
+  })
+
+  test('refuses a lot that is not a part, and a lot not in the bay', () => {
+    const sealed = unitLot()
+    expect(
+      cargoTransfer(state({ depotLots: [sealed] }), { type: 'scrap-depot-lot', lotId: sealed.id })
+        .ok
+    ).toBe(false)
+    expect(cargoTransfer(state(), { type: 'scrap-depot-lot', lotId: 'nope' }).ok).toBe(false)
+  })
+
+  test('its Undo puts the part back and takes the Scrap out', () => {
+    const scrapped = cargoTransfer(state({ depotLots: [part], scrapPool: { tl2: 1 } }), {
+      type: 'scrap-depot-lot',
+      lotId: 'lot-part',
+    })
+    if (!scrapped.ok) throw new Error('scrap refused')
+    const undone = cargoTransfer(scrapped.state, { type: 'unscrap-depot-lot', lot: part })
+    expect(undone.ok).toBe(true)
+    if (!undone.ok) return
+    expect(undone.state.depotLots).toEqual([part])
+    expect(undone.state.scrapPool).toEqual({ tl2: 1 })
+  })
+
+  test('a second Undo takes nothing more out of the pool', () => {
+    const again = cargoTransfer(state({ depotLots: [part], scrapPool: { tl2: 12 } }), {
+      type: 'unscrap-depot-lot',
+      lot: part,
+    })
+    expect(again.ok).toBe(true)
+    if (!again.ok) return
+    expect(again.state.scrapPool).toEqual({ tl2: 12 })
+    expect(again.changed).toEqual({ carrier: false, depot: false })
+  })
+
+  test('its Undo is refused once the Scrap is spent', () => {
+    const undone = cargoTransfer(state({ scrapPool: { tl2: 4 } }), {
+      type: 'unscrap-depot-lot',
+      lot: part,
+    })
+    expect(undone.ok).toBe(false)
   })
 })
