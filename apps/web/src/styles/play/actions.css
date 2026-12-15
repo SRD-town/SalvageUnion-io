@@ -170,6 +170,8 @@ button.su-play-dt-track__step:disabled {
    the book groups them. Each cell carries its state in words or a tick as
    well as its ground; the step the table is on is the inked column. */
 .su-play-dt-board {
+  /* Its own width decides how much a head says (the centre is narrow beside two columns). */
+  container: dt-board / inline-size;
   /* The pane is a scrolling flex column: the board keeps its own height. */
   flex: none;
   overflow-x: auto;
@@ -289,7 +291,7 @@ button.su-play-dt-board__step:disabled {
 
 /* A narrow centre keeps the step numbers and drops their short names, and a
    cell shows its mark in place of its word (its name still says it). */
-@container play not (width >= 48rem) {
+@container dt-board not (width >= 40rem) {
   .su-play-dt-board :is(.su-play-dt-board__short, .su-play-dt-board__mark) {
     display: none;
   }
@@ -303,7 +305,13 @@ button.su-play-dt-board__step:disabled {
   }
 
   .su-play-dt-board :is(th, td) {
-    padding: var(--space-2);
+    padding: var(--space-2) 0;
+  }
+
+  /* A step's head keeps a 24px target (WCAG 2.5.8) in the narrowest centre. */
+  .su-play-dt-board__step {
+    min-width: 24px;
+    padding-inline: 0;
   }
 }
 
