@@ -1,20 +1,21 @@
 /**
  * Feedback's words and its GitHub issue (ADR-057): what "Suggest or report"
- * and `/su feedback` hold a note to, and the issue a note becomes. Shared by
- * the server that files it and the tests; imports nothing.
+ * and `/su feedback` hold a note to, and the issue a note becomes. The desk
+ * itself is the kit's (`kithtown/worker/feedback`); these are SU's settings
+ * and words for it.
  */
 
+import type { FeedbackKind } from 'kithtown/worker/feedback'
+import { feedbackPage } from 'kithtown/worker/feedback'
+
 /** What a piece of feedback is: an idea, or something broken. */
-export type FeedbackKind = 'suggestion' | 'report'
+export type { FeedbackKind }
 
 /** Where a piece of feedback came from: the app's "Suggest or report", or `/su feedback`. */
 export type FeedbackSource = 'app' | 'bot'
 
 /** Where the issues go. Public: the form says so. */
 export const FEEDBACK_REPO = 'kith-town/SalvageUnion-io'
-
-/** Every issue wears this label, plus `bug` for a report or `enhancement` for a suggestion. */
-const FEEDBACK_LABEL = 'feedback'
 
 /** The note's length bounds, in characters. */
 export const FEEDBACK_MIN = 10
@@ -33,42 +34,11 @@ export const FEEDBACK_REFUSAL = {
   limit: `That is ${FEEDBACK_DAILY_LIMIT} notes today. Thank you! Send more tomorrow.`,
 } as const
 
-/**
- * The page a note was sent from, as the issue names it: a site path (`/build/`)
- * and nothing else. Anything that is not one (spaces, a line break, a mention)
- * is dropped, since the caller sends it and the issue is public.
- */
-export function pagePath(raw: string | undefined): string | null {
-  if (raw === undefined) return null
-  return /^\/[\w\-./~%?=&+]{0,199}$/.test(raw) ? raw : null
-}
+/** The page a note was sent from, as the issue names it: a site path and nothing else (the kit's). */
+export const pagePath: (raw: string | undefined) => string | null = feedbackPage
 
-/** Neutralise what GitHub would act on in a stranger's words: mentions and issue links. */
-function quoteNote(text: string): string {
-  return text
-    .replace(/@/g, '@​')
-    .replace(/#(\d)/g, '#​$1')
-    .split('\n')
-    .map((line) => `> ${line}`)
-    .join('\n')
-}
-
-/** The issue a note becomes: title, body, labels. Exported for the tests. */
-export function issueFor(note: {
-  kind: FeedbackKind
-  source: FeedbackSource
-  text: string
-  page: string | null
-}): { title: string; body: string; labels: string[] } {
-  const firstLine = note.text.split('\n')[0]?.trim() ?? ''
-  const lead = note.kind === 'report' ? 'Report' : 'Suggestion'
-  const title = `${lead}: ${firstLine.length > 70 ? `${firstLine.slice(0, 69)}…` : firstLine}`
-  const from =
-    note.source === 'app' ? 'the app’s Suggest or report' : 'the Discord bot (/su feedback)'
-  const where = note.page === null ? '' : `\n\nPage: \`${note.page.replace(/`/g, '')}\``
-  return {
-    title,
-    body: `${quoteNote(note.text)}\n\nSent from ${from}.${where}`,
-    labels: [FEEDBACK_LABEL, note.kind === 'report' ? 'bug' : 'enhancement'],
-  }
+/** Each source's "Sent from …" words on the issue. */
+export const FEEDBACK_SOURCES: Readonly<Record<FeedbackSource, string>> = {
+  app: 'the app’s Suggest or report',
+  bot: 'the Discord bot (/su feedback)',
 }

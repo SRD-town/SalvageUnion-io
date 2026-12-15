@@ -6,7 +6,8 @@
  *     old rows deleted (`sweepFeedback`).
  *   - `BACKUP_CRON`, daily: every room's storage into R2 (`backUpRooms`).
  *
- * A failure throws, so it reaches Workers Issues as the run's exception.
+ * A failure throws, so it reaches Workers Issues as the run's exception: for
+ * feedback, notes GitHub refused, or one it filed that could not be marked filed.
  */
 
 import { backupRooms } from './roomStubs'

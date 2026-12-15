@@ -10,7 +10,7 @@ export const ISSUES_URL = 'https://github.com/kith-town/SalvageUnion-io/issues'
 
 /**
  * A new issue's page with `title` and `body` filled in, wearing a report's
- * labels (`issueFor`'s), which GitHub keeps only for those who may triage.
+ * labels (the feedback desk's, `kithtown/worker/feedback`), which GitHub keeps only for those who may triage.
  */
 export function newIssueUrl({ title, body }: { title: string; body: string }): string {
   const query = new URLSearchParams({ title, body, labels: 'feedback,bug' })
