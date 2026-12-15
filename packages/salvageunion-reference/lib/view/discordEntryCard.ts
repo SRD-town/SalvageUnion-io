@@ -14,7 +14,7 @@
  * a chassis's card only links by name.
  */
 
-import { sourceField } from 'kithtown/bot'
+import { sourceField } from 'kithtown/bot/credit'
 import { SRD_SITE_URL } from '../origin'
 import type { RefMetaEntity, RefObjectAnyPattern } from '../schemas/index'
 import { toComponentsV2 } from './componentsV2'
