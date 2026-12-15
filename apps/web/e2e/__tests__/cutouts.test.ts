@@ -48,45 +48,44 @@ describe('the cut-out reader', () => {
     ])
   })
 
-  test("a band's paper label is read, a plain ruled label and a hidden band are not", async () => {
+  test("a band's hole is read, a plain ruled label and a hidden band are not", async () => {
     document.body.innerHTML = `
-      <div class="su-rule-head" data-box="0,0,600,34">
-        <h2 class="su-rule-head__label" style="background-color: white" data-box="0,4,80,24">Training</h2>
+      <div class="su-rule-head" style="--su-strip: rgb(184, 74, 132)" data-box="0,0,600,34">
+        <h2 class="su-rule-head__label" data-box="0,4,80,24">Training</h2>
       </div>
       <div style="background-color: white" data-box="0,34,600,40">its panel</div>
       <div class="su-rule-head" data-box="0,100,600,34">
         <h2 class="su-rule-head__label" data-box="0,104,80,24">Pre-Session</h2>
       </div>
-      <div class="su-rule-head" style="display: none" data-box="0,200,600,34">
-        <h2 class="su-rule-head__label" style="background-color: white" data-box="0,204,80,24">Hidden</h2>
+      <div class="su-rule-head" style="display: none; --su-strip: rgb(184, 74, 132)" data-box="0,200,600,34">
+        <h2 class="su-rule-head__label" data-box="0,204,80,24">Hidden</h2>
       </div>`
     expect(await details()).toEqual([`foot: band "Training" 6.0px off its strip's foot`])
   })
 
-  test("a band's cut-out wears its body's ground: paper over paper passes, paper over the page fails", async () => {
+  test("a band's hole shows its body's ground: inside a paper panel passes, paper under a band on the page fails", async () => {
     document.body.innerHTML = `
-      <section style="background-color: rgb(239, 236, 230)">
-        <div class="su-rule-head" data-box="0,0,600,34">
-          <h2 class="su-rule-head__label" style="background-color: rgb(251, 250, 247)" data-box="0,10,80,24">Crew</h2>
+      <section style="background-color: rgb(251, 250, 247)">
+        <div class="su-rule-head" style="--su-strip: rgb(184, 74, 132)" data-box="0,0,600,34">
+          <h2 class="su-rule-head__label" data-box="0,10,80,24">Crew</h2>
         </div>
         <div style="background-color: rgb(251, 250, 247)" data-box="0,34,600,100">rows</div>
       </section>
       <section style="background-color: rgb(239, 236, 230)">
-        <div class="su-rule-head" data-box="0,200,600,34">
-          <h2 class="su-rule-head__label" style="background-color: rgb(251, 250, 247)" data-box="0,210,80,24">Starter Set</h2>
+        <div class="su-rule-head" style="--su-strip: rgb(184, 74, 132)" data-box="0,200,600,34">
+          <h2 class="su-rule-head__label" data-box="0,210,80,24">Starter Set</h2>
         </div>
-        <p data-box="0,246,600,20">On the page's ground.</p>
+        <div style="background-color: rgb(251, 250, 247)" data-box="0,234,600,100">rows</div>
       </section>`
     expect(await details()).toEqual([
-      'alone: band "Starter Set" heads no body of its own',
-      'ground: band "Starter Set" rgb(251, 250, 247) over a rgb(239, 236, 230) body',
+      'ground: band "Starter Set" rgb(239, 236, 230) over a rgb(251, 250, 247) body',
     ])
   })
 
   test('a band stands over a body of its own: rows flush on its foot pass, cards a gap under it and no body at all fail', async () => {
     const band = (top: number, name: string) => `
-        <div class="su-rule-head" style="background-color: rgb(184, 74, 132)" data-box="0,${top},600,34">
-          <h2 class="su-rule-head__label" style="background-color: rgb(239, 236, 230)" data-box="0,${top + 10},80,24">${name}</h2>
+        <div class="su-rule-head" style="--su-strip: rgb(184, 74, 132)" data-box="0,${top},600,34">
+          <h2 class="su-rule-head__label" data-box="0,${top + 10},80,24">${name}</h2>
         </div>`
     document.body.innerHTML = `
       <section style="background-color: rgb(239, 236, 230)">${band(0, 'Your Games')}

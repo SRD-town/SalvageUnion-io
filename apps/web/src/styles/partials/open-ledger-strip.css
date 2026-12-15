@@ -1,7 +1,7 @@
 /*
  * The package stylesheet: the open Ledger's strip and rows (`LedgerOpen`,
  * over `open-ledger.css`). The head is the Ledger's (ledger.md L2, L5): a
- * strip of the kind's paint, the title on a paper cut-out at its left,
+ * strip of the kind's paint, the title on a cut-out at its left (a hole),
  * tallies and column labels reversed on it. Rows band paper and cream (L3)
  * on hairlines, at a comfortable height; a row with rules opens in place
  * under itself. `../index.css` imports the parts in cascade order.
@@ -20,7 +20,6 @@
 }
 
 .su-open:not(.su-open--sub) .su-open__title > .su-rule-head__label {
-  background-color: var(--su-head-cut);
   color: var(--color-ink);
   flex: 0 1 auto;
   font-size: var(--text-readout);
@@ -68,11 +67,10 @@
   vertical-align: bottom;
 }
 
-/* A column's label: a paper cut-out on the strip's foot, notched into the
-   first row as the title's tab is (L2), on one line. Bottom-aligned on its
+/* A column's label: a cut-out on the strip's foot (a hole, cutout.css),
+   notched into the first row as the title's tab is (L2), on one line. Bottom-aligned on its
    line, so no descender's room stands under it. */
 .su-open:not(.su-open--sub) thead .su-open__col-tab {
-  background-color: var(--color-paper);
   color: var(--color-ink);
   display: inline-block;
   vertical-align: bottom;

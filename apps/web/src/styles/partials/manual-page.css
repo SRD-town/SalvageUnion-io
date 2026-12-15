@@ -206,11 +206,6 @@
   }
 }
 
-/* Its tab is cut from its panel's paper, so tab and text read as one. */
-.su-manual__ability > .su-rule-head {
-  --su-head-cut: var(--color-paper);
-}
-
 /* A pattern's own words lead its rules on a phone, after the art. */
 .su-manual > .su-entity-page__opening {
   order: 1;

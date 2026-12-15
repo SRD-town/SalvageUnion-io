@@ -12,11 +12,6 @@
  */
 
 .su-rule-head {
-  /* The ground of the body the tab opens into (R45): the page's ground for a
-     body that stands on it (cards, doors, a lede), the paper of the panel,
-     card or dialog it stands in (`--su-ground`, entity-forms.css), or what
-     the body sets (`--cutout-ground`). */
-  --su-head-cut: var(--cutout-ground, var(--su-ground));
   align-items: flex-end;
   border-bottom: var(--bw-pill) solid var(--color-ink);
   column-gap: var(--space-12);
@@ -128,8 +123,8 @@
    it (wrap-reverse, so the cross start is the foot). */
 .su-rule-head:not(.su-rule-head--sub) {
   --su-rule-strip: calc(var(--space-24) + var(--space-6));
+  --su-strip: var(--su-kind, var(--color-ink));
   align-items: flex-start;
-  background-color: var(--su-kind, var(--color-ink));
   border-bottom: 0;
   box-shadow: none;
   column-gap: var(--space-12);
@@ -139,15 +134,16 @@
   row-gap: 0;
 }
 
-/* The cut-out: the title on the ground under the strip, its foot on the
-   strip's foot, opening into what it heads (its ground and border are the
-   body's, R45: the side that opens into the body wears none). It is its
+/* The cut-out: the title in a hole through the strip (`.su-cutout-strip`,
+   cutout.css), its foot on the strip's foot, opening into what it heads. The
+   hole shows whatever the strip stands on; a band that heads a paper panel
+   stands inside that panel, so the hole is the panel's paper. Its border is
+   the body's (`--cutout-border`): the side that opens into the body wears none. It is its
    strip's buttons' 24px (§4.7: a head's name and its actions share one
    height). */
 .su-rule-head:not(.su-rule-head--sub) > .su-rule-head__label {
   align-items: center;
   align-self: flex-start;
-  background-color: var(--su-head-cut);
   border: var(--cutout-border, 0 none);
   border-bottom: 0;
   box-sizing: border-box;
@@ -236,6 +232,7 @@
 /* A section's head in a Peek is a plain ruled label: the Peek's own title
    cut-out stands right above it. */
 [role='dialog'] .su-rule-head.su-slab-section__head {
+  --su-strip: transparent;
   background: none;
   border-bottom: var(--bw-pill) solid var(--color-ink);
   min-height: 0;

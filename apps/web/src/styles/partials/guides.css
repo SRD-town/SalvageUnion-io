@@ -564,6 +564,7 @@
    cut-out: the phase is a plain ruled label, never a second cut-out over
    them (L-6). */
 .su-guide--page .su-guide__section > .su-slab-section__head {
+  --su-strip: transparent;
   background: none;
   border-bottom: var(--bw-pill) solid var(--color-ink);
   min-height: 0;
