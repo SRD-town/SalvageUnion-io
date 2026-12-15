@@ -1,4 +1,4 @@
-import type { ElementType, ReactNode } from 'react'
+import type { CSSProperties, ElementType, ReactNode } from 'react'
 import { cloneElement, isValidElement, useContext, useRef } from 'react'
 import { cn } from '../../../lib/cn'
 import { capsLabel } from '../../atoms/capsLabel'
@@ -174,7 +174,15 @@ export function Head({
       data-grain={paint.grain}
       data-notch
       data-chip-overflow-owner={overflowRow ? '' : undefined}
-      style={{ backgroundColor: paint.background, color: paint.color }}
+      // The band's paint is its cut-out's to draw round itself
+      // (`partials/cutout.css`): the tab is a hole that shows what the head
+      // stands on, the Compact's paper body or the ground of a header-only one.
+      // A row has no tab: it paints itself.
+      style={
+        row
+          ? { backgroundColor: paint.background, color: paint.color }
+          : ({ '--su-strip': paint.background, color: paint.color } as CSSProperties)
+      }
     >
       {top && <div className="su-entity-compact__top">{top}</div>}
       <div className="su-entity-compact__line">

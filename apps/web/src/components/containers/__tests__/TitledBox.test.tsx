@@ -29,7 +29,7 @@ describe('TitledBox', () => {
       </TitledBox>
     )
     const head = container.querySelector<HTMLElement>('.su-entity-compact__head')
-    expect(head?.style.backgroundColor).toBe('var(--color-mech)')
+    expect(head?.style.getPropertyValue('--su-strip')).toBe('var(--color-mech)')
     expect(head?.textContent).toContain('SLOTS | 3')
     // The controls are the chip group's last slot (C8), after its chips.
     const close = head?.querySelector('[data-chip-group] [data-chip-class="menu"] button')

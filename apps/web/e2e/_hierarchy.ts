@@ -148,10 +148,34 @@ function scan({ ladder, context, phone }: Context & { ladder: number[] }): strin
   // A Use is an act. A Mark used toggle (`aria-pressed`) that reads "Use" while
   // unset is a state, never rust (§3.1, `Toggle`).
   const isUse = (c: Element) => !c.hasAttribute('aria-pressed') && /^Use\b/.test(label(c))
+  // A band whose cut-out is a hole paints nothing itself: its cut-out draws
+  // its paint (`--su-strip`) round the hole (`partials/cutout.css`).
+  const HOLE_HOST =
+    '.su-chapter-band[data-band-grain], .su-entity-compact__head[data-notch]:not([data-row])'
+  const CUT =
+    '.su-entity-compact__notch, .su-chapter-band__plate, .su-chapter-band__title:not(.su-chapter-band__plate > *)'
+  const paintOf = (el: Element, c: Element) => {
+    const bg = getComputedStyle(el).backgroundColor
+    if (bg !== 'rgba(0, 0, 0, 0)' || !el.matches(HOLE_HOST)) return bg
+    // What stands in the hole, or under its foot (a phone's strip under a
+    // plate), stands on whatever the band stands on: keep walking.
+    const cut = el.querySelector(CUT)
+    if (
+      cut &&
+      (cut.contains(c) || c.getBoundingClientRect().top >= cut.getBoundingClientRect().bottom - 1)
+    )
+      return bg
+    const probe = document.createElement('span')
+    probe.style.backgroundColor = getComputedStyle(el).getPropertyValue('--su-strip').trim()
+    document.body.append(probe)
+    const strip = getComputedStyle(probe).backgroundColor
+    probe.remove()
+    return strip
+  }
   /** The ground a control stands on: its nearest painted ancestor's colour. */
   const ground = (c: Element) => {
     for (let el = c.parentElement; el; el = el.parentElement) {
-      const bg = getComputedStyle(el).backgroundColor
+      const bg = paintOf(el, c)
       const alpha = Number((bg.match(/[\d.]+/g) ?? [])[3] ?? 1)
       if (bg !== 'rgba(0, 0, 0, 0)' && alpha >= 0.5) return bg
     }

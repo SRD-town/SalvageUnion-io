@@ -56,16 +56,30 @@ export async function findGrain(page: Page): Promise<Finding[]> {
         return `${where} "${text}"`
       }
       const out: { rule: string; detail: string }[] = []
+      // A head whose tab is a hole paints nothing itself: the tab draws its
+      // paint (`--su-strip`) round the hole (`partials/cutout.css`).
+      const paintOf = (el: Element) => {
+        const own = getComputedStyle(el).backgroundColor
+        // Its own strip, never one it inherits.
+        const strip = (el as HTMLElement).style.getPropertyValue('--su-strip').trim()
+        if (!transparent(own) || !el.matches('[data-notch]:not([data-row])') || strip === '')
+          return own
+        probe.style.backgroundColor = strip
+        document.body.append(probe)
+        const resolved = getComputedStyle(probe).backgroundColor
+        probe.remove()
+        return resolved
+      }
       for (const el of document.querySelectorAll(band)) {
         if (!inScope(el)) continue
-        const bg = getComputedStyle(el).backgroundColor
+        const bg = paintOf(el)
         if (transparent(bg) || clean.has(bg)) continue
         if (!el.hasAttribute('data-grain'))
           out.push({ rule: 'speckled', detail: `${name(el)}: a ${bg} band with no speckle` })
       }
       for (const el of document.querySelectorAll('[data-grain]')) {
         if (!inScope(el)) continue
-        const bg = getComputedStyle(el).backgroundColor
+        const bg = el.matches(band) ? paintOf(el) : getComputedStyle(el).backgroundColor
         if (clean.has(bg))
           out.push({ rule: 'clean', detail: `${name(el)}: speckle on a ${bg} ground` })
         if (

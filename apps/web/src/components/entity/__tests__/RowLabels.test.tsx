@@ -75,7 +75,7 @@ describe('Compact labels', () => {
     const head = headOf('Jury Rig')
     // A Core ability's Compact wears the Core tier: pilot orange.
     expect(head.dataset.fill).toBe('tone')
-    expect(head.style.backgroundColor).toBe('var(--color-pilot)')
+    expect(head.style.getPropertyValue('--su-strip')).toBe('var(--color-pilot)')
     expect(head.querySelector('.su-sr-only')?.textContent).toContain('Ability')
   })
 

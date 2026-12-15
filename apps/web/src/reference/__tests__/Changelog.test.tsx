@@ -25,7 +25,7 @@ describe('Changelog', () => {
     const entries: ChangelogEntry[] = [{ date: '2026-07-20', items: ['Added a chassis'] }]
     const { container } = render(<Changelog entries={entries} />)
     const head = container.querySelector('article.su-box .su-entity-compact__head')
-    expect(head?.getAttribute('style')).toContain('background-color')
+    expect(head?.getAttribute('style')).toContain('--su-strip')
     expect(head?.hasAttribute('data-notch')).toBe(true)
     expect(head?.querySelector('.su-entity-compact__notch h2 time')).not.toBeNull()
   })
