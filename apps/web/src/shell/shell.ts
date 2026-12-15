@@ -38,7 +38,7 @@ import { renderUnionBar } from './unionBar'
 /** Build's name (`PRODUCT.build`; `lib/__tests__/productName.test.ts` holds them equal). */
 const BUILD_NAME = shellCopy('trainingBay')
 /** The Games' name (`PRODUCT.play`; held equal by the same test). */
-const PLAY_NAME = 'Games'
+const PLAY_NAME = 'Campaigns'
 
 /** Build's title, which every route starts from: the shell opens on Build's front door. */
 const SHELL_TITLE = areaTitle(BUILD_NAME)

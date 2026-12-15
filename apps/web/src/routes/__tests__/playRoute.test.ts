@@ -21,13 +21,13 @@ import { land } from './landOn'
 describe('the Games and Play routes', () => {
   test('each has a page title', async () => {
     expect((await PlayLanding.options.head?.({} as never))?.meta).toEqual([
-      { title: 'Games · SalvageUnion.io' },
+      { title: 'Campaigns · SalvageUnion.io' },
     ])
     expect((await PlayPilot.options.head?.({} as never))?.meta).toEqual([
       { title: 'Play · Training Bay · SalvageUnion.io' },
     ])
     expect((await PlayGame.options.head?.({} as never))?.meta).toEqual([
-      { title: 'Mediate · Games · SalvageUnion.io' },
+      { title: 'Mediate · Campaigns · SalvageUnion.io' },
     ])
   })
 

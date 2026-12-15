@@ -44,7 +44,7 @@ describe('AppBar', () => {
     )
     const tools = within(screen.getByRole('navigation', { name: 'Salvage Union tools' }))
     expect(tools.getByRole('link', { name: 'Reference' }).getAttribute('aria-current')).toBe('true')
-    const build = tools.getByRole('link', { name: 'Builder' })
+    const build = tools.getByRole('link', { name: 'Build' })
     expect(build.getAttribute('aria-current')).toBeNull()
     expect(build.getAttribute('href')).toBe('https://app.example/')
     expect(build.getAttribute('target')).toBeNull()
@@ -66,23 +66,23 @@ describe('AppBar', () => {
     const tools = within(screen.getByRole('navigation', { name: 'Salvage Union tools' }))
     const reference = tools.getByRole('link', { name: 'Reference' })
     expect(reference.getAttribute('data-short')).toBe('Ref')
-    expect(tools.getByRole('link', { name: 'Builder' }).getAttribute('data-short')).toBeNull()
+    expect(tools.getByRole('link', { name: 'Build' }).getAttribute('data-short')).toBeNull()
   })
 
-  test('the area links read Reference | Builder | Campaigns', () => {
+  test('the area links read Reference | Build | Campaigns', () => {
     render(<AppBar product="play" referenceHref="/" buildHref="/build/" playHref="/campaigns/" />)
     const tools = () => within(screen.getByRole('navigation', { name: 'Salvage Union tools' }))
     expect(
       tools()
         .getAllByRole('link')
         .map((tab) => tab.textContent)
-    ).toEqual(['Reference', 'Builder', 'Campaigns'])
+    ).toEqual(['Reference', 'Build', 'Campaigns'])
     expect(tools().getByRole('link', { name: 'Campaigns' }).getAttribute('aria-current')).toBe(
       'true'
     )
-    expect(tools().getByRole('link', { name: 'Builder' }).getAttribute('aria-current')).toBeNull()
+    expect(tools().getByRole('link', { name: 'Build' }).getAttribute('aria-current')).toBeNull()
     // Every tab is a site path, whichever is current.
-    expect(tools().getByRole('link', { name: 'Builder' }).getAttribute('href')).toBe('/build/')
+    expect(tools().getByRole('link', { name: 'Build' }).getAttribute('href')).toBe('/build/')
     expect(tools().getByRole('link', { name: 'Campaigns' }).getAttribute('href')).toBe(
       '/campaigns/'
     )

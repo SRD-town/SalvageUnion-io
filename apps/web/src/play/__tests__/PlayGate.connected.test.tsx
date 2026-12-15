@@ -164,7 +164,7 @@ describe('refusals', () => {
     })
     expect(heading('You were removed from Tenacity')).toBeTruthy()
     expect(screen.queryByText('Pilot not found')).toBeNull()
-    expect(screen.getByRole('link', { name: /Games/ }).getAttribute('href')).toBe('/campaigns/')
+    expect(screen.getByRole('link', { name: /Campaigns/ }).getAttribute('href')).toBe('/campaigns/')
     expect(pageShowsBar.get()).toBe(true)
   })
 
