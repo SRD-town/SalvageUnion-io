@@ -134,8 +134,7 @@
   row-gap: 0;
 }
 
-/* The cut-out: the title in a hole through the strip (`.su-cutout-strip`,
-   cutout.css), its foot on the strip's foot, opening into what it heads. The
+/* The cut-out: the title in a hole through the strip (cutout.css), its foot on the strip's foot, opening into what it heads. The
    hole shows whatever the strip stands on; a band that heads a paper panel
    stands inside that panel, so the hole is the panel's paper. Its border is
    the body's (`--cutout-border`): the side that opens into the body wears none. It is its
@@ -314,6 +313,7 @@
   /* Its note and tallies read in ink on the ground, with no paint of their own. */
   --su-head-on: var(--color-ink-75);
   --su-head-paint: transparent;
+  --su-strip: transparent;
   align-items: center;
   background-color: transparent;
   border-bottom: var(--bw-pill) solid var(--su-kind, var(--color-ink));
