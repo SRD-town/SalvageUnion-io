@@ -24,7 +24,8 @@
  *     page while it is up).
  *  2. A small sidebar: The Game (`TheGame`), the table's people as small
  *     cards, with the Organiser's Hand over, which the server refuses anyone
- *     else (`requireOrganizer`). On a phone it drops below the main column.
+ *     else (`requireOrganizer`); then Kith (`GameKith`, ADR-070), the table
+ *     on Kith that keeps its schedule. On a phone it drops below the main column.
  *
  * Moving between Games is Play's, and joining one is an invite link
  * (`InviteScreen`), so nothing here is about choosing a table. Nothing here
@@ -55,6 +56,7 @@ import { InviteLink } from './CopyInviteLink'
 import { DeleteGameDialog } from './DeleteGameDialog'
 import { FormerNotes } from './FormerNotes'
 import { GameBand } from './GameBand'
+import { GameKith } from './GameKith'
 import { GameRoster } from './GameRoster'
 import { GameSafety } from './GameSafety'
 import { HUB_BODY, HUB_COLUMNS, HUB_MAIN, HUB_SIDEBAR } from './hubStyles.model'
@@ -168,6 +170,8 @@ function GameSections({ game }: { game: Game }) {
           />
           {/* A former Mediator's own notes, read-only; nothing for anyone who wrote none. */}
           {!game.tableRunner && <FormerNotes gameId={gameId} />}
+          {/* The table on Kith, which keeps its schedule (ADR-070). */}
+          <GameKith gameId={gameId} mediator={game.mediator} />
           {/* Safety runs last, so the two columns end together. */}
           <GameSafety sign={sign} />
         </aside>

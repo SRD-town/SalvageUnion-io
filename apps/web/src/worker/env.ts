@@ -1,6 +1,7 @@
 /** The site Worker's bindings, vars and secrets (`wrangler.jsonc`), as its routes read them. */
 
 import type { BotRelay } from 'game-domain/botWire'
+import type { KithBinding } from 'kithtown/client'
 import type { AppEnv } from './app'
 import type { CronEnv } from './crons'
 import type { RateLimiter } from './errorReports'
@@ -30,4 +31,6 @@ export type Env = AppEnv &
     ADMIN_DISCORD_IDS?: string
     /** The bot's relay (`wrangler.jsonc`, not on a Preview): Stop Signs and rolls post through it. */
     BOT?: BotRelay
+    /** Kith's gateway (`wrangler.jsonc`, not on a Preview): a Game run on Kith (ADR-070). */
+    KITH?: KithBinding
   }

@@ -18,7 +18,11 @@ export default defineConfig(async () => ({
         bindings: {
           TEST_MIGRATIONS: await readD1Migrations(join(import.meta.dirname, 'migrations')),
         },
-        serviceBindings: { BOT: () => new Response(null, { status: 503 }) },
+        // Two other Workers: the bot's relay and Kith's gateway, each away.
+        serviceBindings: {
+          BOT: () => new Response(null, { status: 503 }),
+          KITH: () => new Response(null, { status: 503 }),
+        },
       },
     }),
   ],

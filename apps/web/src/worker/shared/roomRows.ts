@@ -225,7 +225,12 @@ function rosterStatements(db: SharedDb, roster: PublishedRoster, now: number): S
     db.prepare('delete from memberships where game_id = ?1').bind(gameId),
   ]
   if (game === null) {
-    return [...clear, db.prepare('delete from games where game_id = ?1').bind(gameId)]
+    return [
+      ...clear,
+      // A Game that ended is linked to no Kith table (ADR-070).
+      db.prepare('delete from kith_links where game_id = ?1').bind(gameId),
+      db.prepare('delete from games where game_id = ?1').bind(gameId),
+    ]
   }
   const member = db.prepare(
     'insert into memberships (game_id, discord_id, mediator, organizer) values (?1, ?2, ?3, ?4)'

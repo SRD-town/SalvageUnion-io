@@ -4,6 +4,7 @@
  */
 
 import type { BotRelay } from 'game-domain/botWire'
+import type { KithBinding } from 'kithtown/client'
 import type { Identity } from './auth/index'
 import { identityOf } from './auth/index'
 import type { GameRoomStub } from './roomStubs'
@@ -18,7 +19,13 @@ type AccountStub = ReturnType<CallDeps['account']>
 /** `POST /__rooms/call`: one call, as the session cookie's player. */
 export async function serveGameCall(
   request: Request,
-  env: { BOT?: BotRelay; SHARED: SharedDb; ADMIN_DISCORD_IDS?: string; DISCORD_CLIENT_ID?: string },
+  env: {
+    BOT?: BotRelay
+    KITH?: KithBinding
+    SHARED: SharedDb
+    ADMIN_DISCORD_IDS?: string
+    DISCORD_CLIENT_ID?: string
+  },
   identify: (request: Request, env: { SHARED: SharedDb }) => Promise<Identity | null> = identityOf
 ): Promise<Response> {
   const headers = { 'content-type': 'application/json', 'cache-control': 'no-store' }
@@ -33,6 +40,7 @@ export async function serveGameCall(
     game: (gameId) => rooms().GameRoom.getByName(gameId) as unknown as GameRoomStub,
     account: (discordId) => rooms().AccountRoom.getByName(discordId) as unknown as AccountStub,
     bot: env.BOT,
+    kith: env.KITH,
     newId: () => crypto.randomUUID(),
   }
   try {

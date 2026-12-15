@@ -42,9 +42,16 @@ const navigations: unknown[] = []
 
 // Module scope, before the imports below: `mock.module` only affects imports
 // that resolve after it runs. See `serverMock.ts` for the capture/restore rules.
+/** The Game's Kith side (ADR-070), a read its section makes once, outside the room changes. */
+let kithSide: unknown = { campaignId: null, table: null }
+
 const serverMocks = await installServerMocks({
   call: (name, args) => {
+    if (name === 'kith.table') return kithSide
     mutations.push({ name, args })
+    // A Kith write answers with the Game's Kith side as it now stands.
+    if (name === 'kith.link' || name === 'kith.answer') return kithSide
+    return undefined
   },
   // A router that records where Play goes. `useRouter` answers, so
   // `AppLink` renders this `Link`: a plain anchor carrying its props.
@@ -162,8 +169,10 @@ async function openGameMenu(): Promise<void> {
 }
 
 // Async act: the roster inside flips its hydrated flag from a promise after mount.
-async function renderHub(over: QueryAnswers = {}): Promise<void> {
-  answer(answers(over))
+async function renderHub(over: QueryAnswers & { 'kith.table'?: unknown } = {}): Promise<void> {
+  const { 'kith.table': kith = { campaignId: null, table: null }, ...reads } = over
+  kithSide = kith
+  answer(answers(reads))
   await act(async () => {
     render(<GameHub gameId="g1" />)
   })
@@ -1232,5 +1241,107 @@ describe('Safety (Core Book pp.12-13)', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Show the Stop Sign' }))
     })
     expect(mutations).toEqual([{ name: 'safety.showStop', args: {} }])
+  })
+})
+
+describe('Kith (ADR-070)', () => {
+  test('an unlinked Game says it is powered by kith.town, and asks nothing of a player', async () => {
+    await renderHub()
+    expect(heading('Kith')).toBeTruthy()
+    const powered = screen.getByRole('link', { name: 'Powered by kith.town' })
+    expect(powered.getAttribute('href')).toBe('https://kith.town/')
+    expect(screen.queryByLabelText('Kith table address')).toBeNull()
+  })
+
+  test('a linked Game shows the Kith table, its next session and the answers to it', async () => {
+    await renderHub({
+      'kith.table': {
+        campaignId: 'hollow',
+        table: {
+          campaignId: 'hollow',
+          name: 'The Hollow Crown',
+          url: 'https://kith.town/table/campaign/hollow',
+          member: true,
+          runs: false,
+          channel: null,
+          recent: [],
+          next: {
+            sessionId: 's-1',
+            title: 'Session 4',
+            startsAt: 1_800_000_000,
+            tally: { in: 2, maybe: 1, out: 0 },
+            canAnswer: true,
+            myIntent: 'in',
+          },
+        },
+      },
+    })
+    expect(screen.getByRole('link', { name: 'The Hollow Crown' }).getAttribute('href')).toBe(
+      'https://kith.town/table/campaign/hollow'
+    )
+    expect(screen.getByText(/2 in, 1 maybe, 0 out\./)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'In' }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  test('the Mediator is offered the address box', async () => {
+    await renderHub({ 'games.get': { ...GAME, mediator: true, tableRunner: true } })
+    expect(screen.getByLabelText('Kith table address')).toBeTruthy()
+  })
+
+  test('a linked Game shows the recaps written on Kith, and none for an unwritten session', async () => {
+    await renderHub({
+      'kith.table': {
+        campaignId: 'hollow',
+        table: {
+          campaignId: 'hollow',
+          name: 'The Hollow Crown',
+          url: 'https://kith.town/table/campaign/hollow',
+          member: true,
+          runs: false,
+          channel: null,
+          next: null,
+          recent: [
+            { sessionId: 's-2', number: 2, startsAt: 1_700_100_000, title: null, recaps: [] },
+            {
+              sessionId: 's-1',
+              number: 1,
+              startsAt: 1_700_000_000,
+              title: 'Into the Hollow',
+              recaps: [
+                {
+                  author: { id: '1', name: 'Sam', avatarUrl: null },
+                  body: 'We salvaged the crawler.',
+                  writtenAt: 1_700_010_000,
+                },
+              ],
+            },
+          ],
+        },
+      },
+    })
+    expect(screen.getByText('Into the Hollow')).toBeTruthy()
+    expect(screen.getByText('We salvaged the crawler.')).toBeTruthy()
+    expect(document.querySelectorAll('blockquote')).toHaveLength(1)
+  })
+
+  test('the Mediator links the Game by its Kith address, then can unlink it', async () => {
+    await renderHub({ 'games.get': { ...GAME, mediator: true, tableRunner: true } })
+    fireEvent.change(screen.getByLabelText('Kith table address'), {
+      target: { value: ' https://kith.town/table/campaign/hollow ' },
+    })
+    kithSide = { campaignId: 'hollow', table: null }
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Link' }))
+    })
+    expect(mutations).toContainEqual({
+      name: 'kith.link',
+      args: { gameId: 'g1', link: 'https://kith.town/table/campaign/hollow' },
+    })
+    kithSide = { campaignId: null, table: null }
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Unlink' }))
+    })
+    expect(mutations).toContainEqual({ name: 'kith.link', args: { gameId: 'g1', link: null } })
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Unlink' })).toBeNull())
   })
 })

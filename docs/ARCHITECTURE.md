@@ -124,6 +124,8 @@ An Area's headline names the ADRs folded into it; its detail is the spec doc it 
 40. **Addresses** · ADR-048, ADR-062 · [spec](architecture/addresses.md) <a id="addresses"></a>
     Reference `/`, Training Bay `/build/`, Play `/play/`, one app mapped by `appPath` / `routeInApp`; sheets `/build/<kind>s/:id`.
     Every retired address 301s once (`retiredTarget`).
+41. **Kith** · ADR-070 · [spec](architecture/kith.md) <a id="kith"></a>
+    A Game links to a table on kith.town (`KITH` binding), which keeps its schedule, answers, recaps and Discord channel; the Game keeps its crew and play.
 
 ## Decisions
 

@@ -13,7 +13,7 @@ export const OVER_BUDGET: Record<string, number> = {}
 /** Context docs collapsed to terse lists, held near that size: raise one only on purpose, in the PR. */
 export const COLLAPSED_DOCS: Record<string, number> = {
   'apps/web/astro/DESIGN.md': 5_400,
-  'docs/ARCHITECTURE.md': 21_200,
+  'docs/ARCHITECTURE.md': 21_450,
   'docs/README.md': 2_600,
   'docs/architecture/addresses.md': 2_000,
   'docs/architecture/contributions.md': 3_700,
