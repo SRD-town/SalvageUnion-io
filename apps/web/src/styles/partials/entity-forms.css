@@ -927,6 +927,7 @@ ul:has(> li > .su-entity-index:not(.su-entity-index--bare))
   align-self: flex-start;
   background-color: var(--color-paper);
   min-width: 0;
+  /* The hole's margin (last in the file) undoes this padding: change both. */
   padding: var(--space-4) var(--space-8) var(--space-2);
 }
 
@@ -937,9 +938,10 @@ ul:has(> li > .su-entity-index:not(.su-entity-index--bare))
 }
 
 /* A header-only tile (a band and nothing under it, /crawler-tech-levels/):
-   its cut-out is its ground's, as a header-only Compact's (R45). */
-.su-entity-index__band:only-child > .su-entity-index__notch {
-  background-color: var(--su-ground);
+   its frame paints nothing, so the name's hole (last in the file) shows the
+   ground the tile stands on. */
+.su-entity-index__frame:has(> .su-entity-index__band:only-child) {
+  background-color: transparent;
 }
 
 .su-entity-index__cells {
@@ -1933,4 +1935,77 @@ ul:has(> li > .su-entity-index:not(.su-entity-index--bare))
   pointer-events: none;
   position: absolute;
   z-index: -1;
+}
+
+/* ── AN INDEX TILE'S NAME IS A HOLE (`CompactIndex`, `StartHere`) ─────────
+   As a Compact's tab (above): the band paints nothing, the name's hole
+   paints the band's colour and grain round itself, so the name stands on
+   the tile's paper, or on the ground of a header-only tile. The band clips
+   the paint at its top and sides only, so a focus ring still shows below
+   it, and draws its top rule over the paint, where its border was. */
+.su-entity-index__band[data-notch] {
+  --su-solid: linear-gradient(var(--color-ink) 0 0); /* design-tokens-ignore(gradient): solid */
+  --su-clear: linear-gradient(transparent 0 0); /* design-tokens-ignore(gradient): clear */
+  --su-strip-grain: none;
+  background-image: var(--su-clear);
+  border-top-color: transparent;
+  clip-path: inset(0 0 -100vmax);
+  isolation: isolate;
+  overflow-x: clip;
+  position: relative;
+}
+
+/* `::before`: a chip band's `::after` is its fill's line break. */
+.su-entity-index:not(.su-entity-index--bare) .su-entity-index__band[data-notch]::before {
+  background-color: var(--color-ink-40);
+  content: '';
+  height: var(--bw-chrome);
+  inset: calc(-1 * var(--bw-chrome)) 0 auto;
+  pointer-events: none;
+  position: absolute;
+}
+
+.su-entity-index__band[data-notch][data-grain='ink'] {
+  --su-strip-grain: var(--su-grain-ink);
+}
+
+.su-entity-index__band[data-notch][data-grain='paper'] {
+  --su-strip-grain: var(--su-grain-paper);
+}
+
+.su-entity-index__band[data-notch] > .su-entity-index__notch {
+  background-color: transparent;
+  display: grid;
+}
+
+.su-entity-index__band[data-notch] > .su-entity-index__notch > * {
+  grid-area: 1 / 1;
+}
+
+/* Out over the notch's padding (`.su-entity-index__notch`), so the hole is
+   the whole cut-out; it holds its layout, so its paint never scrolls the tile. */
+.su-entity-index__band[data-notch] .su-entity-index__hole {
+  align-self: stretch;
+  contain: layout;
+  justify-self: stretch;
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-8)) calc(-1 * var(--space-2));
+  pointer-events: none;
+  z-index: -1;
+}
+
+.su-entity-index__band[data-notch] .su-entity-index__hole::before {
+  background-color: var(--su-strip);
+  background-image: var(--su-strip-grain);
+  background-origin: border-box;
+  background-size: calc(6 * var(--space-64)) calc(6 * var(--space-64));
+  border: 100vmax solid transparent;
+  border-bottom-width: 0;
+  content: '';
+  inset: -100vmax -100vmax 0;
+  mask:
+    var(--su-solid) border-box,
+    var(--su-solid) padding-box;
+  mask-composite: exclude;
+  pointer-events: none;
+  position: absolute;
 }

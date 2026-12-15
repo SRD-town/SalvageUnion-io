@@ -11,7 +11,8 @@ describe('StartHere', () => {
       const band = frame.querySelector<HTMLElement>('.su-entity-index__band')
       // Through `--su-compact-frame`, the hook R38's frame scan honours.
       expect(frame.style.getPropertyValue('--su-compact-frame')).toBe(
-        band?.style.backgroundColor ?? ''
+        // The band's paint, which its name's hole draws round itself.
+        band?.style.getPropertyValue('--su-strip') ?? ''
       )
       expect(frame.style.borderColor).toBe('var(--su-compact-frame)')
     }

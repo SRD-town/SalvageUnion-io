@@ -6,7 +6,7 @@ import { compositionsCopy } from '../../messages/components-compositions'
 import { Badge } from '../atoms/Badge'
 import { FOCUS_RING } from '../atoms/interaction'
 import { SlabSection } from '../containers/SlabSection'
-import { INDEX_NAME, INDEX_NAME_CAPS, Lead, paintFor } from '../entity'
+import { holeBand, INDEX_NAME, INDEX_NAME_CAPS, Lead, paintFor } from '../entity'
 import { grainClass } from '../referenceEntity/card/cardGrain'
 import { tileImageSizes } from './cardImageSizes'
 
@@ -118,7 +118,8 @@ function StepFace({
       <div
         className={cn('su-entity-index__band su-start-here__band', grainClass(paint.grain))}
         data-grain={paint.grain}
-        style={{ backgroundColor: paint.background, color: paint.color, columnGap: space[6] }}
+        data-notch=""
+        style={{ ...holeBand(paint.background), color: paint.color, columnGap: space[6] }}
       >
         {numbered && (
           <span className="su-start-here__number">
@@ -133,6 +134,7 @@ function StepFace({
           >
             {step.title}
           </h3>
+          <span className="su-entity-index__hole" />
         </span>
         {step.stamp && (
           <span className="su-start-here__stamp">

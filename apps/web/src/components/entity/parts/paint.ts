@@ -35,6 +35,9 @@ const FOREGROUND = { ink: 'var(--color-ink)', paper: 'var(--color-paper)' } as c
 export const bandFrame = (band: string | undefined): CSSProperties =>
   ({ '--su-band': band ?? 'initial' }) as CSSProperties
 
+/** A band whose name's cut-out is a hole: its paint, for the hole to draw round itself. */
+export const holeBand = (band: string): CSSProperties => ({ '--su-strip': band }) as CSSProperties
+
 export function paintFor(
   tone: string,
   { down, texture }: { down?: Down; texture: boolean }

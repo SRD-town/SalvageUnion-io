@@ -18,7 +18,7 @@ import { factCells } from '../parts/factCells'
 import { INDEX_NAME, INDEX_NAME_CAPS } from '../parts/indexName'
 import { Lead } from '../parts/Lead'
 import { NoArtPlate } from '../parts/NoArtPlate'
-import { bandFrame, paintFor } from '../parts/paint'
+import { bandFrame, holeBand, paintFor } from '../parts/paint'
 import type { EntityFormModel, EntityMode, EntityOmit } from '../types'
 
 export type CompactIndexProps = {
@@ -191,13 +191,12 @@ export function CompactIndex({
           ref={bandRef}
           className={cn('su-entity-index__band', grainClass(paint.grain))}
           data-grain={paint.grain}
+          // The name's cut-out is a hole: the band paints nothing, the hole
+          // paints the band round itself (`entity-forms.css`).
+          data-notch=""
           data-chip-fill={hasChips ? '' : undefined}
           data-chip-overflow-owner={hasChips && leadText ? '' : undefined}
-          style={{
-            backgroundColor: paint.background,
-            color: paint.color,
-            columnGap: space[6],
-          }}
+          style={{ ...holeBand(paint.background), color: paint.color, columnGap: space[6] }}
         >
           <span className="su-entity-index__notch" data-fill-name="">
             <span
@@ -207,6 +206,7 @@ export function CompactIndex({
             >
               {model.title}
             </span>
+            <span className="su-entity-index__hole" />
           </span>
           {hasChips && (
             // Its chips fill from the band's bottom right (ruleset §4.7): the

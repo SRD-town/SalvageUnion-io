@@ -151,9 +151,9 @@ function scan({ ladder, context, phone }: Context & { ladder: number[] }): strin
   // A band whose cut-out is a hole paints nothing itself: its cut-out draws
   // its paint (`--su-strip`) round the hole (`partials/cutout.css`).
   const HOLE_HOST =
-    '.su-chapter-band[data-band-grain], .su-entity-compact__head[data-notch]:not([data-row])'
+    '.su-chapter-band[data-band-grain], .su-entity-compact__head[data-notch]:not([data-row]), .su-play-bar, .su-entity-index__band[data-notch]'
   const CUT =
-    '.su-entity-compact__notch, .su-chapter-band__plate, .su-chapter-band__title:not(.su-chapter-band__plate > *)'
+    '.su-entity-compact__notch, .su-chapter-band__plate, .su-chapter-band__title:not(.su-chapter-band__plate > *), .su-play-bar__notch, .su-entity-index__notch'
   const paintOf = (el: Element, c: Element) => {
     const bg = getComputedStyle(el).backgroundColor
     if (bg !== 'rgba(0, 0, 0, 0)' || !el.matches(HOLE_HOST)) return bg
