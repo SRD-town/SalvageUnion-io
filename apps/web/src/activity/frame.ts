@@ -3,27 +3,31 @@
  * there. Discord serves the frame from `<client id>.discordsays.com`, whose
  * proxy reaches this site by the portal's URL Mappings and blocks every host
  * it does not map. The app runs there as the Activity (`../main.tsx`,
- * `./ActivityBoot.tsx`).
+ * `./ActivityBoot.tsx`). The kit (`kithtown/worker/activity/browser`) does
+ * the work; this site names its routes and mappings.
  */
 
 import { routeInApp } from 'game-domain/appAddress'
+import type { ActivityLinkTarget } from 'kithtown/worker/activity/browser'
+import {
+  activityLinkTarget as kitLinkTarget,
+  mapActivityUrls as kitMapUrls,
+} from 'kithtown/worker/activity/browser'
+import { browserMappings } from 'kithtown/worker/activity/mappings'
+import { ACTIVITY_MAPPINGS } from './mappings'
 
-/** The art host the frame reaches through the `/art` URL Mapping. */
-const ART_MAPPING = { prefix: '/art', target: 'assets.salvageunion.io' } as const
-
-/** Whether a page at this host is in the Activity's frame. */
-export function inActivityFrame(hostname: string): boolean {
-  return hostname.endsWith('.discordsays.com')
-}
+export { inActivityFrame } from 'kithtown/worker/activity/browser'
 
 /**
  * In the frame, sends the art host's requests and `src` attributes through
- * the `/art` URL Mapping. The SDK loads only there.
+ * the `/art` URL Mapping (`./mappings.ts`, what the portal holds). The SDK
+ * loads only there.
  */
 export async function mapActivityUrls(hostname: string): Promise<void> {
-  if (!inActivityFrame(hostname)) return
-  const { patchUrlMappings } = await import('@discord/embedded-app-sdk')
-  patchUrlMappings([ART_MAPPING], { patchSrcAttributes: true })
+  await kitMapUrls(hostname, browserMappings(ACTIVITY_MAPPINGS), async () => {
+    const { patchUrlMappings } = await import('@discord/embedded-app-sdk')
+    return patchUrlMappings
+  })
 }
 
 /**
@@ -35,16 +39,6 @@ export function activityLinkTarget(
   href: string,
   frameOrigin: string,
   siteOrigin: string
-): { kind: 'route'; path: string } | { kind: 'outside'; url: string } | null {
-  let url: URL
-  try {
-    url = new URL(href, frameOrigin)
-  } catch {
-    return null
-  }
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
-  if (url.origin !== frameOrigin) return { kind: 'outside', url: url.href }
-  const path = `${url.pathname}${url.search}${url.hash}`
-  if (routeInApp(url.pathname) !== null) return { kind: 'route', path }
-  return { kind: 'outside', url: `${siteOrigin}${path}` }
+): ActivityLinkTarget | null {
+  return kitLinkTarget(href, frameOrigin, siteOrigin, (path) => routeInApp(path) !== null)
 }
