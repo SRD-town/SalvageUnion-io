@@ -240,15 +240,16 @@ const NOT_FOUND = () =>
 
 /**
  * One screenshot of a render surface, through Browser Rendering's REST API.
- * `ready` is the selector the surface sets once its card, data and fonts are
- * in. Also renders the reference cards (`./referenceOgImage.ts`).
+ * It waits for `[data-og-ready]`, which the surface sets once its card, data
+ * and fonts are in. The reference cards are not drawn here: the build draws
+ * them (`astro/build/ogCards.ts`).
  */
-export async function screenshot(
+async function screenshot(
   env: Pick<PreviewEnv, 'CF_ACCOUNT_ID' | 'BROWSER_RENDERING_TOKEN'>,
   url: string,
-  fetchImpl: Fetch,
-  ready = '[data-og-ready]'
+  fetchImpl: Fetch
 ): Promise<ArrayBuffer | null> {
+  const ready = '[data-og-ready]'
   const res = await fetchImpl(
     `https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/browser-rendering/screenshot`,
     {

@@ -1,7 +1,7 @@
 ---
 paths:
   - 'apps/web/src/lib/ogCard.ts'
-  - 'apps/web/src/worker/referenceOgImage.ts'
+  - 'apps/web/astro/build/ogCards.ts'
   - 'apps/web/src/components/islands/OgCardIsland.tsx'
   - 'apps/web/src/components/compositions/OgCard*'
   - 'apps/web/src/components/compositions/ogCardText.ts'
@@ -12,13 +12,13 @@ paths:
 
 - An entity page's `og:image` is `OgCard`, built from its own parts
   by `ogCardForEntity`; `apps/web/src/lib/ogCard.ts` (`ogCardFor`, `ogMetaFor`,
-  `ogImagePath`) is where the island, the Worker and pages agree. A page
+  `ogImagePath`) is where the island, the build and pages agree. A page
   names `/{schemaId}/{itemId}.og.png` (a pattern's is
-  `…/pattern/{patternId}.og.png`); no file is built there.
-- The Worker draws it on that miss (`apps/web/src/worker/referenceOgImage.ts`):
-  Browser Rendering screenshots `/og-card/` at 1200×630, cached per deploy,
-  capped by `OG_RENDER_LIMIT`. Past the cap, without the secrets, or on a
-  failed render it answers the default `public/og-image.png` (`BrandCard` at
-  `/og-card?brand`), uncached. The build runs no browser.
+  `…/pattern/{patternId}.og.png`), a file the build writes.
+- The build draws every one (Jrvs, 2026-12-16): `astro/build/ogCards.ts`
+  hands the kit's `pageShots` the list; Chromium photographs `/og-card/`
+  from the build's output, swapping cards in place (`__ogSetEntity`). A card
+  that never draws fails the build. The Worker draws only players' previews
+  (`src/worker/linkPreview.ts`).
 - `og:title` names it and its kind, `og:description` its stats and summary,
   `theme-color` the band's tone. Art sits inside the card (`OG_ART_WIDTH`).
