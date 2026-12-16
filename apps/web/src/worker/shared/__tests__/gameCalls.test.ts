@@ -113,8 +113,9 @@ describe('the Games calls', () => {
     const live = (await call('games.create', { name: 'Rust Choir' })) as string
     expect(await call('games.liveSessions', {})).toEqual([])
     await game(live).act(ORG.discordId, 'session.start', {} as never)
+    // Its creator is its Mediator: their door is Mediate.
     expect(await call('games.liveSessions', {})).toEqual([
-      { gameId: live, name: 'Rust Choir', startedAt: expect.any(Number) },
+      { gameId: live, name: 'Rust Choir', startedAt: expect.any(Number), mediator: true },
     ])
     // Somebody who is in neither Game hears of none.
     expect(await call('games.liveSessions', {}, PLAYER)).toEqual([])
@@ -129,10 +130,6 @@ describe('the Games calls', () => {
     expect(await call('games.liveSessions', {}, PLAYER)).toEqual([
       { gameId: live, name: 'Rust Choir', startedAt: expect.any(Number), pilotId: 'p1' },
     ])
-    await call('games.setMediator', { gameId: live, userId: ORG.discordId, mediator: true })
-    expect(await call('games.liveSessions', {})).toEqual([
-      { gameId: live, name: 'Rust Choir', startedAt: expect.any(Number), mediator: true },
-    ])
     expect(quiet).not.toBe(live)
   })
 
@@ -140,16 +137,16 @@ describe('the Games calls', () => {
     const { call, deps, game } = world()
     const gameId = (await call('games.create', { name: ' Tenacity ' })) as string
     expect(await call('games.listMine', {})).toEqual([
-      expect.objectContaining({ _id: gameId, name: 'Tenacity', organizer: true, memberCount: 1 }),
+      expect.objectContaining({ _id: gameId, name: 'Tenacity', memberCount: 1 }),
     ])
     const code = (await call('invites.link', { gameId })) as string
     expect(await invitePreview(deps.db, code.toLowerCase())).toEqual({
       gameName: 'Tenacity',
-      mediatedBy: null,
+      mediatedBy: 'Org',
     })
     expect(await call('invites.redeem', { code }, PLAYER)).toEqual({ kind: 'joined', gameId })
     expect(await call('games.listMine', {}, PLAYER)).toEqual([
-      expect.objectContaining({ _id: gameId, organizer: false }),
+      expect.objectContaining({ _id: gameId }),
     ])
     const members = await game(gameId).act('d-org', 'members', undefined as never)
     if (!members.ok) throw new Error(members.refusal)
@@ -157,13 +154,14 @@ describe('the Games calls', () => {
       ['d-org', 'Org'],
       ['d-player', 'Rosa'],
     ])
+    // Handed over: the player keeps the Game now, and its creator plays on.
     await call('games.setMediator', { gameId, userId: 'd-player', mediator: true })
     expect(await call('games.get', { gameId }, PLAYER)).toMatchObject({ mediator: true })
-    const reset = await gameCall('invites.reset', { gameId }, PLAYER, deps)
-    expect(reset).toEqual({ ok: false, refusal: 'Only the Organiser can do that' })
+    const reset = await gameCall('invites.reset', { gameId }, ORG, deps)
+    expect(reset).toEqual({ ok: false, refusal: 'Only the Mediator can do that' })
   })
 
-  test('the Organiser renames and describes a Game; its invite then says so (MD-12)', async () => {
+  test('the Mediator renames and describes a Game; its invite then says so (MD-12)', async () => {
     const { call, deps } = world()
     const gameId = (await call('games.create', { name: 'Tenacity' })) as string
     const code = (await call('invites.link', { gameId })) as string
@@ -175,12 +173,12 @@ describe('the Games calls', () => {
     })
     expect(await invitePreview(deps.db, code)).toEqual({
       gameName: 'Rust Coast',
-      mediatedBy: null,
+      mediatedBy: 'Org',
       description: 'A long haul north.',
     })
     expect(await gameCall('games.update', { gameId, name: 'Mine' }, PLAYER, deps)).toEqual({
       ok: false,
-      refusal: 'Only the Organiser can do that',
+      refusal: 'Only the Mediator can do that',
     })
   })
 
@@ -210,17 +208,12 @@ describe('the Games calls', () => {
     })
   })
 
-  test('a creator who said they will be the Mediator is, as the Game starts', async () => {
+  test('a Game’s creator is its Mediator, its GM, as the Game starts', async () => {
     const { call } = world()
-    const mine = (await call('games.create', { name: 'Tenacity', mediator: true })) as string
+    const mine = (await call('games.create', { name: 'Tenacity' })) as string
     expect(await call('games.get', { gameId: mine })).toMatchObject({
-      organizer: true,
       mediator: true,
-    })
-    const theirs = (await call('games.create', { name: 'Eldridge', mediator: false })) as string
-    expect(await call('games.get', { gameId: theirs })).toMatchObject({
-      organizer: true,
-      mediator: false,
+      tableRunner: true,
     })
   })
 
@@ -466,8 +459,8 @@ describe("Discord's channels", () => {
         {
           gameId,
           gameName: expect.any(String),
-          // Its creator organises and does not mediate, so cannot bind (ADR-068 §6).
-          mayBind: false,
+          // Its creator is its Mediator, who binds its channel (ADR-068 §6).
+          mayBind: true,
           binding: { channelId: 'c-game', channelName: '#c-game', boundAt: 5 },
         },
       ],
@@ -824,10 +817,10 @@ describe('a Kith table made here too (ADR-070 §6)', () => {
       .first<{ name: string }>()
     expect(account?.name).toBe('Morgan')
     const member = await db
-      .prepare('select mediator, organizer from memberships where game_id = ?1 and discord_id = ?2')
+      .prepare('select mediator from memberships where game_id = ?1 and discord_id = ?2')
       .bind(made.gameId, INPUT.discordId)
-      .first<{ mediator: number; organizer: number }>()
-    expect(member).toEqual({ mediator: 1, organizer: 1 })
+      .first<{ mediator: number }>()
+    expect(member).toEqual({ mediator: 1 })
     const game = await db
       .prepare('select name from games where game_id = ?1')
       .bind(made.gameId)
@@ -1114,9 +1107,14 @@ describe('a Game made here alone, linked to the Kith table back-ported for it (A
     expect(claimed?.n).toBe(0)
   })
 
-  test('refuses an Organiser while the Game has a Mediator: only a Mediator binds its channel', async () => {
+  test('refuses a member who no longer mediates: only the Mediator runs it', async () => {
     const { db, deps, call } = kithWorld()
     const gameId = (await call('games.create', { name: 'Alone' }, ME)) as string
+    // Handed over: ME plays on, somebody else mediates.
+    await db
+      .prepare('update memberships set mediator = 0 where game_id = ?1 and discord_id = ?2')
+      .bind(gameId, ME.discordId)
+      .run()
     await db
       .prepare('insert into memberships (game_id, discord_id, mediator) values (?1, ?2, 1)')
       .bind(gameId, '222222222222222222')
@@ -1141,7 +1139,7 @@ describe('a Game made here alone, linked to the Kith table back-ported for it (A
     )
   })
 
-  test('an Organiser with no Mediator links it, and a Game that ends lets go of it', async () => {
+  test('its Mediator links it, and a Game that ends lets go of it', async () => {
     const { db, deps, call } = kithWorld()
     const gameId = (await call('games.create', { name: 'Alone' }, ME)) as string
     await adopt({ discordId: ME.discordId, gameId, kithCampaignId: 'alone' }, deps)

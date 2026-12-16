@@ -56,7 +56,7 @@ export const buildAccountCopy = messages({
   deleteAccount: 'Delete account',
   // One list, said by the section and its dialog alike (r5 C13).
   deletesYourPilotsAndMechs:
-    'Deletes your Pilots, Mechs, Crawlers and NPCs, your patterns and Homebrew, and the sheets you shared. Games you are in survive: their crawler stays, and one you organise passes to its longest-standing member. This cannot be undone.',
+    'Deletes your Pilots, Mechs, Crawlers and NPCs, your patterns and Homebrew, and the sheets you shared. Games you are in survive: their crawler stays, and one you are the Mediator of passes to its longest-standing member. This cannot be undone.',
   deleteMyAccount: 'Delete my account',
   deleteYourAccount: 'Delete your account?',
   everythingYouOwnIsDeleted:

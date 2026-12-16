@@ -11,15 +11,15 @@ async function table() {
     name: 'Reclamation',
     mediatedBy: 'Jrvs',
     members: [
-      { discordId: 'u-1', mediator: true, organizer: true },
-      { discordId: 'u-2', mediator: false, organizer: false },
+      { discordId: 'u-1', mediator: true },
+      { discordId: 'u-2', mediator: false },
     ],
     invite: 'K7QR2XA',
   })
   await publishGame(db, 'g-2', {
     name: 'Ashfall',
     mediatedBy: null,
-    members: [{ discordId: 'u-1', mediator: false, organizer: false }],
+    members: [{ discordId: 'u-1', mediator: false }],
   })
   return db
 }
@@ -28,8 +28,8 @@ describe('memberships', () => {
   it("lists an account's Games by name, with its roles in each", async () => {
     const db = await table()
     expect(await gamesOf(db, 'u-1')).toEqual([
-      { gameId: 'g-2', name: 'Ashfall', mediator: false, organizer: false },
-      { gameId: 'g-1', name: 'Reclamation', mediator: true, organizer: true },
+      { gameId: 'g-2', name: 'Ashfall', mediator: false },
+      { gameId: 'g-1', name: 'Reclamation', mediator: true },
     ])
     expect(await gamesOf(db, 'nobody')).toEqual([])
     expect((await membershipOf(db, 'g-1', 'u-2'))?.mediator).toBe(false)
@@ -53,9 +53,9 @@ describe('a player’s Games, for export and deletion', () => {
     const db = await table()
     // g-3 is noted by the player's room, its publish not landed yet.
     expect((await exportedRows(db, 'u-1', ['g-3', 'g-1'])).games).toEqual([
-      { gameId: 'g-3', mediator: false, organizer: false },
-      { gameId: 'g-1', mediator: true, organizer: true },
-      { gameId: 'g-2', mediator: false, organizer: false },
+      { gameId: 'g-3', mediator: false },
+      { gameId: 'g-1', mediator: true },
+      { gameId: 'g-2', mediator: false },
     ])
   })
 })

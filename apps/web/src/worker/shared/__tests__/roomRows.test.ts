@@ -89,20 +89,14 @@ describe('a room’s rows in the shared database', () => {
       game: {
         name: 'Tenacity',
         mediatedBy: 'Med',
-        members: members.map((discordId, i) => ({
-          discordId,
-          mediator: false,
-          organizer: i === 0,
-        })),
+        members: members.map((discordId) => ({ discordId, mediator: false })),
         invite,
         units: { pilots: 2, mechs: 1, crawlers: 1, npcs: 0 },
       },
     })
     game.set({ roster: roster(['d-1', 'd-2'], 'CODE1') })
     await game.it.changed()
-    expect(await gamesOf(db, 'd-2')).toEqual([
-      { gameId: 'g1', name: 'Tenacity', mediator: false, organizer: false },
-    ])
+    expect(await gamesOf(db, 'd-2')).toEqual([{ gameId: 'g1', name: 'Tenacity', mediator: false }])
     expect(await invitePreview(db, 'CODE1')).toEqual({ gameName: 'Tenacity', mediatedBy: 'Med' })
 
     game.set({ roster: roster(['d-1'], 'CODE2') })

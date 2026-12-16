@@ -8,13 +8,13 @@
  * Provisioning makes, for them:
  *
  *   - their account, found by Discord id, or made as their first sign-in makes it;
- *   - a Game named for the Kith table, theirs as Organiser and Mediator, made
+ *   - a Game named for the Kith table, theirs as its Mediator, made
  *     as "New Game" makes one (`games.create`);
  *   - its link to the Kith table (`kith_links`), so the Game's Kith section
  *     shows the table at once.
  *
  * Asking twice for one Kith table answers the same Game, and two calls at once
- * make one. A Game they linked to it themselves, as its Mediator or Organiser,
+ * make one. A Game they linked to it themselves, as its Mediator,
  * is answered as it is. A Mediator can still make a Game here alone: nothing here runs
  * unless Kith asks.
  */
@@ -117,7 +117,7 @@ async function accountOf(sql: Sql, input: ProvisionInput, now: number): Promise<
   }
 }
 
-/** A Game they mediate or organise that they linked to the Kith table themselves, first linked. */
+/** A Game they mediate that they linked to the Kith table themselves, first linked. */
 async function handLinked(
   db: SharedDb,
   discordId: string,
@@ -126,7 +126,7 @@ async function handLinked(
   const row = await db
     .prepare(
       `select k.game_id from kith_links k join memberships m on m.game_id = k.game_id
-       where k.kith_campaign_id = ?1 and m.discord_id = ?2 and (m.mediator = 1 or m.organizer = 1)
+       where k.kith_campaign_id = ?1 and m.discord_id = ?2 and m.mediator = 1
        order by k.linked_at, k.game_id limit 1`
     )
     .bind(kithCampaignId, discordId)
@@ -203,7 +203,7 @@ export async function provision(
     // Not made or not linked yet (a call that failed partway, or one at work now): finished below.
     // Made and theirs already: never made again, since its Mediator appointment would undo
     // a handover since. (Should a first call have stopped between making the Game and
-    // appointing them, they appoint themself, as Organiser, by hand.)
+    // appointing them, they are its Mediator anyway: its creator is.)
     theirs = Boolean(state?.made && state.member)
   }
   if (!theirs) {
@@ -232,7 +232,7 @@ export async function provision(
   const who = { discordId: input.discordId, accountId }
   const name = input.campaignName.trim().slice(0, MAX_NAME)
   if (!theirs) {
-    const made = await gameCall('games.create', { name, mediator: true }, who, {
+    const made = await gameCall('games.create', { name }, who, {
       ...deps,
       newId: () => gameId,
     })
@@ -264,21 +264,20 @@ export async function provision(
 
 /** A Game made here alone, and the Kith table Kith has made for it since. */
 export type AdoptInput = {
-  /** Its Mediator's (or, with none, its Organiser's) Discord id: whoever Kith made the table for. */
+  /** Its Mediator's Discord id: whoever Kith made the table for. */
   discordId: string
   gameId: string
   kithCampaignId: string
 }
 
 /**
- * Whether `?2` runs Game `?1` for Kith: its Mediator, or its Organiser when it
- * has none. That Organiser is who Kith made the table for, so the Game is
- * theirs to link here, but not its channel to bind: only a Mediator binds one,
- * as a link by hand needs (`mayBindChannel`).
+ * Whether `?2` runs Game `?1` for Kith: its Mediator, the Game's GM, who is
+ * who Kith made the table for. (A Game whose Organiser stood in for a missing
+ * Mediator made that Organiser its Mediator when the role was retired:
+ * migrations/0016_one_gm.sql.)
  */
 const RUNS = `exists (select 1 from memberships m where m.game_id = ?1 and m.discord_id = ?2
-  and (m.mediator = 1 or (m.organizer = 1
-    and not exists (select 1 from memberships x where x.game_id = ?1 and x.mediator = 1))))`
+  and m.mediator = 1)`
 
 type Adoption = { game_id: string; kith_campaign_id: string; bound: number }
 

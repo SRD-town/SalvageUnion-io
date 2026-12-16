@@ -5,8 +5,8 @@ import { AccountRoomLogic } from '../account/accountRoomLogic'
 import {
   AT,
   bodies,
+  CREATOR,
   MEDIATOR,
-  ORGANIZER,
   PLAYER,
   STRANGER,
   stubApplyOp,
@@ -116,15 +116,15 @@ describe('what a Game room publishes', () => {
         description: null,
         mediatedBy: 'Med',
         members: [
-          { discordId: ORGANIZER, mediator: false, organizer: true },
-          { discordId: PLAYER, mediator: false, organizer: false },
-          { discordId: MEDIATOR, mediator: true, organizer: false },
+          { discordId: CREATOR, mediator: false },
+          { discordId: PLAYER, mediator: false },
+          { discordId: MEDIATOR, mediator: true },
         ],
         invite: code,
         units: { pilots: 1, mechs: 0, crawlers: 1, npcs: 0 },
       },
     })
-    const { code: next } = room.roster.resetInvite(ORGANIZER, AT + 5)
+    const { code: next } = room.roster.resetInvite(MEDIATOR, AT + 5)
     expect(gamePublished(room.store, 'g1').roster?.game?.invite).toBe(next)
   })
 

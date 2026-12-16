@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { UnitHome, UnitParcel } from '../../handoff'
 import { handOff, settleLease } from '../../handoff'
 import type { GameRoomLogic } from '../gameRoomLogic'
-import { AT, bodies, MEDIATOR, ORGANIZER, op, PLAYER, STRANGER, table } from './harness'
+import { AT, bodies, CREATOR, MEDIATOR, op, PLAYER, STRANGER, table } from './harness'
 
 /** A Game room as the other side of a handoff sees it. */
 function home(room: GameRoomLogic): UnitHome {
@@ -95,9 +95,7 @@ describe('moving a unit between Games', () => {
   test('only its holder moves it, and only to their own Training Bay', () => {
     const { a } = twoGames()
     const args = { leaseId: 'L1', unitId: 'p1', at: AT }
-    expect(() => a.transit.offer({ ...args, actor: ORGANIZER, to: toG2 })).toThrow(
-      'another player’s'
-    )
+    expect(() => a.transit.offer({ ...args, actor: CREATOR, to: toG2 })).toThrow('another player’s')
     expect(() =>
       a.transit.offer({ ...args, actor: PLAYER, to: { kind: 'account', userId: STRANGER } })
     ).toThrow('your own Training Bay')

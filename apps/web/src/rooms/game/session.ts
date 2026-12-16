@@ -1,8 +1,8 @@
 import type { GameStore } from './store'
 
 /**
- * The Game's group session (play.md §10): the table runner, the Mediator or
- * the Organiser while nobody mediates, starts it when the table sits down and
+ * The Game's group session (play.md §10): the table runner, the Mediator,
+ * starts it when the table sits down and
  * ends it when they get up. Every member reads whether one is running, so the
  * Play hub and the Game's page can say "Session live" and offer Join.
  *

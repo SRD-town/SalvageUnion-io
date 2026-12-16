@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { runAct } from '../acts'
-import { AT, bodies, MEDIATOR, ORGANIZER, op, PLAYER, STRANGER, table } from './harness'
+import { AT, bodies, CREATOR, MEDIATOR, op, PLAYER, STRANGER, table } from './harness'
 
 /** A table with a primary crawler and the player's pilot. */
 function crewed() {
@@ -109,11 +109,11 @@ describe('asking a seat for a roll', () => {
     const ask = [{ pilotId: 'p1', table: 'Core Mechanic' }]
     expect(room.scene.scene(MEDIATOR).asks).toEqual(ask)
     expect(room.scene.scene(PLAYER).asks).toEqual(ask)
-    expect(room.scene.scene(ORGANIZER).asks).toBeUndefined()
+    expect(room.scene.scene(CREATOR).asks).toBeUndefined()
     expect(room.scene.updatedAt('scene')).toBe(AT + 1)
     expect(() => room.scene.askRoll(PLAYER, 'p1', 'Core Mechanic', AT)).toThrow('Only the Mediator')
     expect(() => room.scene.askRoll(MEDIATOR, 'c1', 'Core Mechanic', AT)).toThrow('not a Pilot')
-    expect(() => room.scene.answerAsk(ORGANIZER, 'p1', AT)).toThrow()
+    expect(() => room.scene.answerAsk(CREATOR, 'p1', AT)).toThrow()
     room.scene.answerAsk(PLAYER, 'p1', AT + 2)
     expect(room.scene.scene(MEDIATOR).asks).toBeUndefined()
     room.scene.askRoll(MEDIATOR, 'p1', 'Group Initiative', AT + 3)
@@ -149,7 +149,7 @@ describe("the Mediator's rolls", () => {
   test("a player's roll is never private, whatever the client sent", () => {
     const { room } = table()
     room.log.append(PLAYER, [roll('Rook · Core Mechanic · 14', true, AT)])
-    expect(room.log.rolls(ORGANIZER)).toMatchObject([{ description: 'Rook · Core Mechanic · 14' }])
+    expect(room.log.rolls(CREATOR)).toMatchObject([{ description: 'Rook · Core Mechanic · 14' }])
     expect(room.log.rolls(PLAYER)[0]).not.toHaveProperty('private')
   })
 })
@@ -192,17 +192,17 @@ describe('Safety Protocols', () => {
     const { room } = table()
     expect(room.safety.stopSign(STRANGER)).toBeNull()
     expect(room.safety.showStop(PLAYER, AT)).toBe(true)
-    expect(room.safety.showStop(ORGANIZER, AT + 5)).toBe(false)
+    expect(room.safety.showStop(CREATOR, AT + 5)).toBe(false)
     expect(room.safety.stopSign(PLAYER)).toEqual({
       stop: { shownAt: AT, mine: true },
       mayLift: true,
     })
-    expect(room.safety.stopSign(ORGANIZER)).toMatchObject({
+    expect(room.safety.stopSign(CREATOR)).toMatchObject({
       stop: { shownAt: AT, mine: false },
       mayLift: false,
     })
-    expect(JSON.stringify(room.safety.stopSign(ORGANIZER))).not.toContain(PLAYER)
-    expect(() => room.safety.liftStop(ORGANIZER, AT)).toThrow('Only whoever showed')
+    expect(JSON.stringify(room.safety.stopSign(CREATOR))).not.toContain(PLAYER)
+    expect(() => room.safety.liftStop(CREATOR, AT)).toThrow('Only whoever showed')
     room.safety.liftStop(MEDIATOR, AT)
     expect(room.safety.stopSign(PLAYER)?.stop).toBeNull()
     room.safety.liftStop(PLAYER, AT)

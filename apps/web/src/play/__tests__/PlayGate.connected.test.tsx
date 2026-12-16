@@ -44,7 +44,7 @@ const { useUnits } = await import('../../replica/units')
 const { resetSync } = await import('../../replica/sync')
 
 const GAME_ID = 'g-play'
-const GAME = { _id: GAME_ID, name: 'Tenacity', mediator: false, organizer: false }
+const GAME = { _id: GAME_ID, name: 'Tenacity', mediator: false }
 
 beforeAll(async () => {
   await hydrateStores()
@@ -207,7 +207,6 @@ describe('Play opens', () => {
       gameId: GAME_ID,
       gameName: 'Tenacity',
       mediator: false,
-      organizer: false,
     })
     // No roster is asked for: Play does not wait on a Mediator.
     expect(queryCalls().map((c) => c.name)).toEqual(['games.get'])

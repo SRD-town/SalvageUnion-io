@@ -38,7 +38,7 @@
  * mutation refuses it; the server simply never writes one. Every shelf insert
  * in the account room (`rooms/account/shelf.ts`) sets
  * `ownerId` to the caller, `games.destroy` gives
- * an unassigned row the Organizer as it shelves it, an unassigned row cannot be
+ * an unassigned row the Mediator as it shelves it, an unassigned row cannot be
  * written (so cannot be moved out of its Game), and `ownership.release`
  * refuses a shelved build (*"A build in your Shelves is already yours"*).
  * Unassigned is a thing a character can be **inside a Game**, waiting for

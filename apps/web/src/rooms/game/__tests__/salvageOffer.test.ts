@@ -8,7 +8,7 @@ import type { SalvageOffer } from 'game-domain/games/proposals'
 import { CARGO_PROPOSAL_FIELD } from 'game-domain/games/proposals'
 import type { GameActArgs, GameActName } from '../acts'
 import { runAct } from '../acts'
-import { AT, bodies, MEDIATOR, ORGANIZER, PLAYER, STRANGER, table } from './harness'
+import { AT, bodies, CREATOR, MEDIATOR, PLAYER, STRANGER, table } from './harness'
 
 const OFFER: SalvageOffer = {
   band: 'bits',
@@ -62,7 +62,7 @@ describe('a wreck’s salvage offered to the crew (r7 D8)', () => {
     const [mine] = room.proposals.pending(PLAYER)
     expect(mine).toMatchObject({ _id: 's1', entityId: 'c1', entityType: 'crawler' })
     expect(mine?.offer).toEqual(OFFER)
-    expect(room.proposals.pending(ORGANIZER).map((p) => p._id)).toEqual(['s1'])
+    expect(room.proposals.pending(CREATOR).map((p) => p._id)).toEqual(['s1'])
     expect(room.proposals.pending(MEDIATOR)).toEqual([])
     expect(room.proposals.pending(STRANGER)).toEqual([])
   })
@@ -86,7 +86,7 @@ describe('a wreck’s salvage offered to the crew (r7 D8)', () => {
   test('any crewmate accepts it, and the part goes into the crawler’s hold', () => {
     const { room, offer, hold } = crew()
     offer()
-    expect(room.proposals.applyProposal(ORGANIZER, 's1', AT + 1).ok).toBe(true)
+    expect(room.proposals.applyProposal(CREATOR, 's1', AT + 1).ok).toBe(true)
     expect(hold()).toEqual(['Mining Rig (Damaged)'])
     expect(room.proposals.pending(PLAYER)).toEqual([])
     expect(() => room.proposals.applyProposal(PLAYER, 's1', AT + 2)).toThrow(
@@ -119,8 +119,8 @@ describe('a wreck’s salvage offered to the crew (r7 D8)', () => {
   test('offered to one crew Mech, it is still its holder’s alone to answer', () => {
     const { room, offer, hold } = crew()
     offer({}, 'm1', 's2')
-    expect(room.proposals.pending(ORGANIZER)).toEqual([])
-    expect(() => room.proposals.applyProposal(ORGANIZER, 's2', AT + 1)).toThrow('Only the owner')
+    expect(room.proposals.pending(CREATOR)).toEqual([])
+    expect(() => room.proposals.applyProposal(CREATOR, 's2', AT + 1)).toThrow('Only the owner')
     expect(room.proposals.applyProposal(PLAYER, 's2', AT + 1, ['module:0']).ok).toBe(true)
     expect(hold('m1')).toEqual(['Ammo Feed (Damaged)'])
   })

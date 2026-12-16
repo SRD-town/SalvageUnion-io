@@ -48,11 +48,11 @@ export function mediatorCrewAt(): CrewVitals {
 
 /** The Game's members, in the order they joined. */
 export const MEDIATOR_MEMBERS = [
-  { userId: 'u-gm', displayName: 'GM', mediator: true, organizer: true, joinedAt: 1 },
-  { userId: 'u-bonesaw', displayName: 'Rosa', mediator: false, organizer: false, joinedAt: 2 },
-  { userId: 'u-mags', displayName: 'Mags', mediator: false, organizer: false, joinedAt: 3 },
-  { userId: 'u-rook', displayName: 'Teo', mediator: false, organizer: false, joinedAt: 4 },
-  { userId: 'u-wren', displayName: 'Ivo', mediator: false, organizer: false, joinedAt: 5 },
+  { userId: 'u-gm', displayName: 'GM', mediator: true, joinedAt: 1 },
+  { userId: 'u-bonesaw', displayName: 'Rosa', mediator: false, joinedAt: 2 },
+  { userId: 'u-mags', displayName: 'Mags', mediator: false, joinedAt: 3 },
+  { userId: 'u-rook', displayName: 'Teo', mediator: false, joinedAt: 4 },
+  { userId: 'u-wren', displayName: 'Ivo', mediator: false, joinedAt: 5 },
 ]
 
 /** The seats: Bonesaw is part-way through his cannon. */

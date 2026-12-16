@@ -47,7 +47,7 @@ afterAll(() => {
   mock.restore()
 })
 
-const GAME = { _id: 'g1', name: 'Tenacity', mediator: false, organizer: false, tableRunner: false }
+const GAME = { _id: 'g1', name: 'Tenacity', mediator: false, tableRunner: false }
 
 function answers(over: QueryAnswers = {}): QueryAnswers {
   return {

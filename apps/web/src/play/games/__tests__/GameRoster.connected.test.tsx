@@ -71,8 +71,8 @@ beforeEach(() => {
 const ME = { _id: 'u-me', displayName: 'Me', avatarUrl: null, email: null }
 
 const MEMBERS = [
-  { userId: 'u-med', displayName: 'Mediator', mediator: true, organizer: true },
-  { userId: 'u-me', displayName: 'Me', mediator: false, organizer: false },
+  { userId: 'u-med', displayName: 'Mediator', mediator: true },
+  { userId: 'u-me', displayName: 'Me', mediator: false },
 ]
 
 const MY_PILOT = {

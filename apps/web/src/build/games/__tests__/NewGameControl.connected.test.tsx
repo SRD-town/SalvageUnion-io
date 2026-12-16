@@ -149,9 +149,7 @@ describe('starting a game', () => {
     expect(field.value).toBe('Union Crawler #430')
     expect(field.getAttribute('placeholder')).toBeNull()
     await press('Create')
-    expect(mutations).toEqual([
-      { name: 'games.create', args: { name: 'Union Crawler #430', mediator: true } },
-    ])
+    expect(mutations).toEqual([{ name: 'games.create', args: { name: 'Union Crawler #430' } }])
   })
 
   test('Create waits for a name, then makes the game and shows it', async () => {
@@ -165,13 +163,12 @@ describe('starting a game', () => {
     fireEvent.change(screen.getByLabelText('New Game name'), {
       target: { value: 'Union Crawler #430' },
     })
-    // Asked "Will you be the Mediator?", and Yes is the answer given.
-    expect(screen.getByRole('button', { name: 'Yes' }).getAttribute('aria-pressed')).toBe('true')
+    // Its maker is its Mediator, and is told so; nothing is asked.
+    expect(screen.getByText(/You will be this Game’s Mediator/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Yes' })).toBeNull()
     await press('Create')
 
-    expect(mutations).toEqual([
-      { name: 'games.create', args: { name: 'Union Crawler #430', mediator: true } },
-    ])
+    expect(mutations).toEqual([{ name: 'games.create', args: { name: 'Union Crawler #430' } }])
     expect(assigned).toEqual(['/campaigns/g-new'])
     expect(screen.queryByRole('dialog')).toBeNull()
   })
@@ -190,23 +187,18 @@ describe('starting a game', () => {
     await act(async () => {
       fireEvent.keyDown(name, { key: 'Enter' })
     })
-    expect(mutations).toEqual([
-      { name: 'games.create', args: { name: 'Rust Coast', mediator: true } },
-    ])
+    expect(mutations).toEqual([{ name: 'games.create', args: { name: 'Rust Coast' } }])
     expect(assigned).toEqual(['/campaigns/g-new'])
   })
 
   test('from a template, the new game is shown too', async () => {
     await renderOpen()
-    // Somebody who only organises says so, and is told what an Organiser is.
-    expect(screen.getByText(/You are this Game’s Organiser either way/)).toBeTruthy()
-    await press('No')
     await press('Start this Game')
 
     expect(mutations).toEqual([
       {
         name: 'templates.createGame',
-        args: { templateId: 'starter-set', name: 'Reclamation of the Wastes', mediator: false },
+        args: { templateId: 'starter-set', name: 'Reclamation of the Wastes' },
       },
     ])
     expect(assigned).toEqual(['/campaigns/g-template'])
@@ -227,7 +219,7 @@ describe('starting a game', () => {
     expect(mutations).toEqual([
       {
         name: 'templates.createGame',
-        args: { templateId: 'starter-set', name: 'Rust Coast', mediator: true },
+        args: { templateId: 'starter-set', name: 'Rust Coast' },
       },
     ])
   })

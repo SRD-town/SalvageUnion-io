@@ -18,17 +18,17 @@ const { SHARED, TEST_MIGRATIONS } = env as unknown as {
 // Every room publishes after a change: give it the shared database's tables.
 beforeAll(() => applyD1Migrations(SHARED, TEST_MIGRATIONS))
 
-const ORGANIZER = 'd-org'
+const CREATOR = 'd-org'
 const PLAYER = 'd-player'
 const profile = (displayName: string) => ({ displayName, avatarUrl: null })
 
 /** A Game in room `gameId`, joined by `PLAYER`, who holds pilot `p1`. */
 async function game(gameId: string) {
   const room = exports.GameRoom.getByName(gameId)
-  expect(
-    await room.act(ORGANIZER, 'create', { name: 'Tenacity', profile: profile('Org') })
-  ).toEqual({ ok: true })
-  const code = await room.act(ORGANIZER, 'inviteCode', undefined as never)
+  expect(await room.act(CREATOR, 'create', { name: 'Tenacity', profile: profile('Org') })).toEqual({
+    ok: true,
+  })
+  const code = await room.act(CREATOR, 'inviteCode', undefined as never)
   if (!code.ok) throw new Error(code.refusal)
   await room.act(PLAYER, 'redeem', { code: code.value, profile: profile('Player') })
   const pilot = pilotFixture({ id: 'p1', name: 'Pilot p1', callsign: 'p1', classRef: 'salvager' })
@@ -72,23 +72,24 @@ describe('the Game room over RPC', () => {
   it('starts a Game from a template in one transaction, and files its roster in the shared database', async () => {
     const room = exports.GameRoom.getByName('g-template')
     expect(
-      await room.act(ORGANIZER, 'createFromTemplate', {
+      await room.act(CREATOR, 'createFromTemplate', {
         templateId: 'starter-set',
         profile: profile('Org'),
       })
     ).toEqual({ ok: true })
-    const read = await room.act(ORGANIZER, 'read', undefined as never)
+    const read = await room.act(CREATOR, 'read', undefined as never)
     expect(read).toMatchObject({
       ok: true,
       value: { pilotCount: 6, templateOrigin: 'starter-set' },
     })
     await room.republish()
     const row = await SHARED.prepare(
-      'select organizer from memberships where game_id = ?1 and discord_id = ?2'
+      'select mediator from memberships where game_id = ?1 and discord_id = ?2'
     )
-      .bind('g-template', ORGANIZER)
-      .first<{ organizer: number }>()
-    expect(row).toEqual({ organizer: 1 })
+      .bind('g-template', CREATOR)
+      .first<{ mediator: number }>()
+    // Its creator is its Mediator (the Organiser role is retired).
+    expect(row).toEqual({ mediator: 1 })
   })
 
   it('runs acts with the real applyOp, and answers a refusal', async () => {
@@ -149,13 +150,13 @@ describe('the Game room over RPC', () => {
 describe('the table’s state', () => {
   it('keeps its Scene, area and Safety Protocols in the room’s own SQLite', async () => {
     const room = await game('g-table')
-    await room.act(ORGANIZER, 'setMediator', { userId: ORGANIZER, mediator: true })
-    await room.act(ORGANIZER, 'scenes.setConditions', { conditions: ['freezing'] })
-    expect(await room.act(ORGANIZER, 'scenes.passHour', undefined as never)).toEqual({
+    await room.act(CREATOR, 'setMediator', { userId: CREATOR, mediator: true })
+    await room.act(CREATOR, 'scenes.setConditions', { conditions: ['freezing'] })
+    expect(await room.act(CREATOR, 'scenes.passHour', undefined as never)).toEqual({
       ok: true,
       value: 1,
     })
-    await room.act(ORGANIZER, 'salvageAreas.set', {
+    await room.act(CREATOR, 'salvageAreas.set', {
       area: { name: 'Camp', techLevel: 2, supply: 3 },
     })
     expect(await room.act(PLAYER, 'salvageAreas.spend', { pilotId: 'p1' })).toEqual({
@@ -163,7 +164,7 @@ describe('the table’s state', () => {
       value: { techLevel: 2, supply: 2 },
     })
     await room.act(PLAYER, 'safety.showStop', undefined as never)
-    expect(await room.act(ORGANIZER, 'safety.stopSign', undefined as never)).toMatchObject({
+    expect(await room.act(CREATOR, 'safety.stopSign', undefined as never)).toMatchObject({
       value: { stop: { mine: false }, mayLift: true },
     })
   })
@@ -172,7 +173,7 @@ describe('the table’s state', () => {
 describe('ending a Game', () => {
   it('lands each unit on its holder’s shelf, and leaves the room empty', async () => {
     const room = await game('g-end')
-    expect(await room.disband(ORGANIZER)).toEqual({ ok: true, value: null })
+    expect(await room.disband(CREATOR)).toEqual({ ok: true, value: null })
     const shelf = (
       workerExports as unknown as {
         AccountRoom: {
@@ -181,7 +182,7 @@ describe('ending a Game', () => {
       }
     ).AccountRoom.getByName(PLAYER)
     expect((await shelf.unitsFor(PLAYER)).map((u) => u.id)).toEqual(['p1'])
-    expect(await room.act(ORGANIZER, 'read', undefined as never)).toEqual({ ok: true, value: null })
+    expect(await room.act(CREATOR, 'read', undefined as never)).toEqual({ ok: true, value: null })
   })
 })
 

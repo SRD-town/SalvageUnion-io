@@ -15,7 +15,7 @@ import { expect, test } from './fixtures'
  * The Mediator runs the table from Play, and the player answers from theirs
  * (play.md §8, §10).
  *
- * The Organizer makes a Game and appoints themselves Mediator; a player joins
+ * The Mediator makes a Game (its creator is its Mediator); a player joins
  * by a link and builds a pilot in it. Each opens Play from the Play landing:
  * the Mediator's "Start session of <Game>", the player's "Open table as Sparks in <Game>", the door naming its pilot by callsign.
  *
@@ -59,7 +59,7 @@ test(
     test.setTimeout(10 * 60_000)
     const a11y: string[] = []
     await createGame(page, GAME)
-    // The creator said Yes to "Will you be the Mediator?", the dialog's given answer.
+    // The creator is the Game's Mediator.
     await expect(page.getByRole('link', { name: 'Mediate' })).toBeVisible({ timeout: 15_000 })
     const token = await makeInviteLink(page)
 

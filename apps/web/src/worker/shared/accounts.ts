@@ -64,9 +64,9 @@ export async function exportedRows(db: SharedDb, discordId: string, noted: reado
       .bind(discordId)
       .all<{ reason: string; at: number }>(),
     db
-      .prepare('select game_id, mediator, organizer from memberships where discord_id = ?1')
+      .prepare('select game_id, mediator from memberships where discord_id = ?1')
       .bind(discordId)
-      .all<{ game_id: string; mediator: number; organizer: number }>(),
+      .all<{ game_id: string; mediator: number }>(),
     playerGameIds(db, discordId, noted),
   ])
   const roleOf = new Map(roles.results.map((g) => [g.game_id, g]))
@@ -75,7 +75,6 @@ export async function exportedRows(db: SharedDb, discordId: string, noted: reado
     games: gameIds.map((gameId) => ({
       gameId,
       mediator: roleOf.get(gameId)?.mediator === 1,
-      organizer: roleOf.get(gameId)?.organizer === 1,
     })),
   }
 }

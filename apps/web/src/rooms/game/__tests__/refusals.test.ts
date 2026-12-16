@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { accountSocketPath } from '../../routes'
 import { unitName } from '../units'
-import { AT, bodies, MEDIATOR, ORGANIZER, PLAYER, table } from './harness'
+import { AT, bodies, CREATOR, MEDIATOR, PLAYER, table } from './harness'
 
 /** The room's refusals a player can reach, each in the words they read. */
 
@@ -23,7 +23,7 @@ describe('what the room refuses', () => {
 
   test('holding, unassigning and the primary crawler answer to their roles', () => {
     const { room } = crewed()
-    expect(() => room.units.unassign(ORGANIZER, 'p1', AT)).toThrow('Only its holder')
+    expect(() => room.units.unassign(CREATOR, 'p1', AT)).toThrow('Only its holder')
     expect(() => room.units.setPrimaryCrawler(MEDIATOR, 'p1')).toThrow('not in this Game')
     expect(() =>
       room.proposals.propose(MEDIATOR, {

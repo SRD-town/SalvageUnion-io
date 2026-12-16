@@ -237,9 +237,9 @@ describe('/su bind', () => {
       kind: 'ok',
       value: {
         games: [
-          { gameId: 'g-med', name: 'Tenacity', mediator: true, organizer: false },
-          { gameId: 'g-org', name: 'Tin Can', mediator: false, organizer: true },
-          { gameId: 'g-play', name: 'Tempest', mediator: false, organizer: false },
+          { gameId: 'g-med', name: 'Tenacity', mediator: true },
+          { gameId: 'g-org', name: 'Tin Can', mediator: false },
+          { gameId: 'g-play', name: 'Tempest', mediator: false },
         ],
       },
     }

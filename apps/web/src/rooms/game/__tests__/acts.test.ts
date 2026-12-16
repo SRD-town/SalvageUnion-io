@@ -3,9 +3,9 @@ import { runAct } from '../acts'
 import {
   AT,
   bodies,
+  CREATOR,
   emptyRoom,
   MEDIATOR,
-  ORGANIZER,
   op,
   PLAYER,
   profile,
@@ -88,13 +88,13 @@ describe('every act reaches its part of the room', () => {
       if (!answer.ok) throw new Error(answer.refusal)
       return answer.value
     }
-    const org = as(ORGANIZER)
+    const org = as(CREATOR)
     const med = as(MEDIATOR)
     const me = as(PLAYER)
 
     expect(ok(runAct(org, 'members', undefined as never))).toHaveLength(3)
     ok(runAct(me, 'updateProfile', { profile: profile('Renamed') }))
-    expect(ok(runAct(org, 'resetInvite', undefined as never)).code).toEqual(expect.any(String))
+    expect(ok(runAct(med, 'resetInvite', undefined as never)).code).toEqual(expect.any(String))
 
     ok(runAct(me, 'createUnit', { id: 'p1', kind: 'pilot', body: bodies.pilot('p1') }))
     ok(runAct(me, 'createUnit', { id: 'm1', kind: 'mech', body: bodies.mech('m1') }))
@@ -162,7 +162,8 @@ describe('every act reaches its part of the room', () => {
     ok(runAct(med, 'assign', { unitId: 'm1', userId: MEDIATOR }))
     ok(runAct(med, 'removeUnit', { unitId: 'm1' }))
     ok(runAct(med, 'unassign', { unitId: 'p1' }))
-    ok(runAct(org, 'setMediator', { userId: MEDIATOR, mediator: false }))
+    ok(runAct(med, 'setMediator', { userId: PLAYER, mediator: true }))
+    expect(room.store.member(MEDIATOR)?.mediator).toBe(false)
   })
 })
 
@@ -180,8 +181,7 @@ describe('after a hand over', () => {
       runAct(as(MEDIATOR), 'ops.propose', { entityId: 'p1', field: 'motto', after: 'Onward' })
     )
     expect(ok(runAct(as(MEDIATOR), 'ops.sent', undefined as never))).toHaveLength(1)
-    ok(runAct(as(ORGANIZER), 'setMediator', { userId: PLAYER, mediator: true }))
-    ok(runAct(as(ORGANIZER), 'setMediator', { userId: MEDIATOR, mediator: false }))
+    ok(runAct(as(MEDIATOR), 'setMediator', { userId: PLAYER, mediator: true }))
     expect(ok(runAct(as(PLAYER), 'ops.sent', undefined as never))).toEqual([])
     const [awaiting] = ok(runAct(as(PLAYER), 'ops.pending', undefined as never))
     expect(awaiting).toMatchObject({ _id: sent, byName: 'Med' })

@@ -118,7 +118,7 @@ describe('the Shelf acts', () => {
     await publishGame(db, 'g1', {
       name: 'The Long Haul',
       mediatedBy: 'Rosa',
-      members: [{ discordId: PLAYER, mediator: false, organizer: false }],
+      members: [{ discordId: PLAYER, mediator: false }],
     })
     await run(logic, 'shelf.upsertMechPattern', { body: pattern })
 

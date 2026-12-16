@@ -20,7 +20,7 @@ import type { Container } from 'game-domain/container'
 import { sameContainer } from 'game-domain/container'
 import type { EntityKind, SheetKind } from 'game-domain/entityKinds'
 import { sheetPath } from 'game-domain/entityKinds'
-import { hasMediator, runsTable } from 'game-domain/games/roles'
+import { runsTable } from 'game-domain/games/roles'
 import { pilotLabel } from 'game-domain/pilotLabel'
 import { PRODUCT } from 'game-domain/product'
 import { libGamesCopy } from '../../messages/lib-games'
@@ -49,7 +49,6 @@ export type GameMember = {
   userId: string
   displayName: string
   mediator: boolean
-  organizer: boolean
 }
 
 /** What the viewer may do with one row. */
@@ -114,7 +113,7 @@ export type RosterRow = {
 
 /** What the viewer may do to the Game as a whole. */
 export type TableCapabilities = {
-  /** The Mediator, or the Organizer while the Game has no Mediator. */
+  /** The Mediator, the Game's GM. */
   tableRunner: boolean
   hasCrawler: boolean
   /** Raising and scrapping a crawler is the table runner's act. */
@@ -129,16 +128,13 @@ export type TableCapabilities = {
 
 /**
  * The viewer's standing in this Game: `runsTable` from `game-domain/games/roles`,
- * the predicate the server's `isTableRunner` uses, read off this roster. The
- * Organizer fallback is computed from the roster rather than assumed, so
- * appointing a Mediator withdraws it here at the same moment it does on the
- * server.
+ * the predicate the server's `isTableRunner` uses, read off this roster.
  */
 export function isTableRunner(viewerId: string | null, members: readonly GameMember[]): boolean {
   if (viewerId === null) return false
   const me = members.find((m) => m.userId === viewerId)
   if (me === undefined) return false
-  return runsTable(me, hasMediator(members))
+  return runsTable(me)
 }
 
 /**

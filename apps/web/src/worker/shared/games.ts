@@ -13,19 +13,18 @@ export type MembershipRow = {
   gameId: string
   discordId: string
   mediator: boolean
-  organizer: boolean
 }
 
 /** A Game the account belongs to, as its lists draw it. */
-export type MemberGame = { gameId: string; name: string; mediator: boolean; organizer: boolean }
+export type MemberGame = { gameId: string; name: string; mediator: boolean }
 
-type MemberGameColumns = { game_id: string; name: string; mediator: number; organizer: number }
+type MemberGameColumns = { game_id: string; name: string; mediator: number }
 
 /** Every Game an account belongs to, by name. */
 export async function gamesOf(db: SharedDb, discordId: string): Promise<MemberGame[]> {
   const { results } = await db
     .prepare(
-      `select g.game_id, g.name, m.mediator, m.organizer from memberships m
+      `select g.game_id, g.name, m.mediator from memberships m
        join games g on g.game_id = m.game_id
        where m.discord_id = ?1 order by g.name`
     )
@@ -35,7 +34,6 @@ export async function gamesOf(db: SharedDb, discordId: string): Promise<MemberGa
     gameId: row.game_id,
     name: row.name,
     mediator: row.mediator === 1,
-    organizer: row.organizer === 1,
   }))
 }
 
@@ -68,12 +66,10 @@ export async function membershipOf(
   discordId: string
 ): Promise<MembershipRow | null> {
   const row = await db
-    .prepare('select mediator, organizer from memberships where game_id = ?1 and discord_id = ?2')
+    .prepare('select mediator from memberships where game_id = ?1 and discord_id = ?2')
     .bind(gameId, discordId)
-    .first<{ mediator: number; organizer: number }>()
-  return row === null
-    ? null
-    : { gameId, discordId, mediator: row.mediator === 1, organizer: row.organizer === 1 }
+    .first<{ mediator: number }>()
+  return row === null ? null : { gameId, discordId, mediator: row.mediator === 1 }
 }
 
 /**

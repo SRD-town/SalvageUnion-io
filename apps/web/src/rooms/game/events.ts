@@ -362,7 +362,7 @@ export class GameEvents {
   }
 
   /**
-   * The Organiser removed a member (ADR-067 §3): a line for the table, as
+   * The Mediator removed a member (ADR-067 §3): a line for the table, as
    * their joining was (r3 A4). Written while the roster still names them.
    */
   removed(actor: string, userId: string, at: number): TableEvent {

@@ -33,7 +33,7 @@ export const stubApplyOp: ApplyOp = (unit, op) => {
   return { ok: true, unit: { ...unit, body, headSeq: seq, fieldSeqs }, seq, before }
 }
 
-export const ORGANIZER = 'd-org'
+export const CREATOR = 'd-org'
 export const PLAYER = 'd-player'
 export const MEDIATOR = 'd-med'
 export const STRANGER = 'd-stranger'
@@ -55,16 +55,21 @@ export function emptyRoom(gameId = 'g1') {
   return { room, sql, gameId }
 }
 
-/** A Game made by `ORGANIZER`, joined by `PLAYER` and `MEDIATOR`, who mediates. */
+/**
+ * A Game made by `CREATOR`, its first Mediator, joined by `PLAYER` and
+ * `MEDIATOR`; with `mediator` (the default) the creator hands the table to
+ * `MEDIATOR` and plays on, else the creator mediates.
+ */
 export function table(gameId = 'g1', { mediator = true } = {}) {
   const made = emptyRoom(gameId)
   const { room } = made
-  room.roster.create(ORGANIZER, { gameId, name: 'Tenacity', profile: profile('Org'), at: AT })
-  const code = room.roster.inviteCode(ORGANIZER, AT)
+  room.roster.create(CREATOR, { gameId, name: 'Tenacity', profile: profile('Org'), at: AT })
+  const code = room.roster.inviteCode(CREATOR, AT)
   room.roster.redeem(PLAYER, code, profile('Player'), AT + 1)
   if (mediator) {
     room.roster.redeem(MEDIATOR, code, profile('Med'), AT + 2)
-    room.roster.setMediator(ORGANIZER, MEDIATOR, true)
+    room.roster.setMediator(CREATOR, MEDIATOR, true)
+    room.roster.setMediator(MEDIATOR, CREATOR, false)
   }
   return { ...made, code }
 }

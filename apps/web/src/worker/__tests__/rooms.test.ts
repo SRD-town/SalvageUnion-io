@@ -342,6 +342,25 @@ describe('a Game room’s socket', () => {
     expect(org.closed).toBeNull()
   })
 
+  test('a Mediator who deletes their account hands the table on without their private notes', async () => {
+    const { room } = seated()
+    const encounter = {
+      id: 'e1',
+      schemaVersion: 1,
+      name: 'Ambush',
+      opposition: [],
+      tables: [],
+      createdAt: '2026-12-01T00:00:00Z',
+      updatedAt: '2026-12-01T00:00:00Z',
+      notes: 'Vex lies.',
+    }
+    const ran = room.act('d-org', 'mediator.runEncounter', { encounter, clear: false })
+    if (!ran.ok) throw new Error(ran.refusal)
+    await room.forget('d-org')
+    const running = room.act('d-player', 'mediator.running', undefined as never)
+    expect(running).toMatchObject({ ok: true, value: { name: 'Ambush', notes: '' } })
+  })
+
   test('an act is answered to its sender, and every socket hears the Game change', () => {
     const { room, org, player } = seated()
     room.webSocketMessage(player as never, act('a-1', 'safety.showStop'))

@@ -487,7 +487,7 @@ export function leavingOnPurpose(gameId: string): () => void {
 
 /**
  * The Games the viewer was in at the last reading and is in no longer, not by
- * their own doing (r2 B4): its Organiser removed them, or deleted it. Without
+ * their own doing (r2 B4): its Mediator removed them, or deleted it. Without
  * this their Play screen just turns into a solo one.
  */
 export function gamesGone(before: readonly KnownGame[], now: readonly KnownGame[]): KnownGame[] {
@@ -508,7 +508,7 @@ export function standingDownOnPurpose(gameId: string): () => void {
 
 /**
  * Whether the viewer just stopped mediating `gameId`, not by their own doing
- * (r3 A4): the Organiser took the role back or handed it on. Without this
+ * (r3 A4): the Mediator handed the role on. Without this
  * their Mediate screen just turns into "Only this Game's Mediator".
  */
 export function lostRole(before: boolean | null, now: boolean, gameId: string): boolean {

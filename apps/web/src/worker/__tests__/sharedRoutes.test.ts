@@ -40,7 +40,7 @@ const listing = {
 const LONG_HAUL = {
   name: 'The Long Haul',
   mediatedBy: null,
-  members: ['d-1', 'd-2'].map((discordId) => ({ discordId, mediator: false, organizer: false })),
+  members: ['d-1', 'd-2'].map((discordId) => ({ discordId, mediator: false })),
 }
 
 async function world() {

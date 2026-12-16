@@ -17,7 +17,7 @@ async function filled() {
   await publishGame(db, 'g-1', {
     name: 'Reclamation',
     mediatedBy: 'Rosa',
-    members: [{ discordId: 'd-rosa', mediator: true, organizer: true }],
+    members: [{ discordId: 'd-rosa', mediator: true }],
   })
   return db
 }
@@ -25,7 +25,7 @@ async function filled() {
 /** The gateway's answer, untyped: these tests read the wire body itself. */
 const answerBot = (...args: Parameters<typeof answer>): Promise<unknown> => answer(...args)
 
-const RECLAMATION = { gameId: 'g-1', name: 'Reclamation', mediator: true, organizer: true }
+const RECLAMATION = { gameId: 'g-1', name: 'Reclamation', mediator: true }
 
 describe('answerBot', () => {
   it('answers nothing without the database', async () => {

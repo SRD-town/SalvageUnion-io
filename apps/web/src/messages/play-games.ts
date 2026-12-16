@@ -33,7 +33,7 @@ export const playGamesCopy = messages({
   nobodyToHandOverTo: 'Hand over needs another member: invite a crewmate first.',
   mediate: 'Mediate',
   youAreNotInThis:
-    'You are not in this Game. Ask its Organiser for the invite link, then open it to join.',
+    'You are not in this Game. Ask its Mediator for the invite link, then open it to join.',
   // The way back names the place the header names (glossary 9): Games, never "Play".
   play: 'Games',
   inviteLink: 'Invite link',
@@ -143,9 +143,7 @@ export const playGamesCopy = messages({
   nothingSentYetProposeA: 'Nothing sent yet. Propose a change from Mediate.',
   member: 'Member',
   theGame: 'The Game',
-  appoint: 'Appoint',
   handOver: 'Hand over',
-  takeBack: 'Take back',
   moreForTheGame: 'More for The Game',
   deleteThisGame: 'Delete this Game…',
   gameSettingsMenu: 'Game settings…',
@@ -194,20 +192,12 @@ export const playGamesCopy = messages({
   couldNotLeave: 'That did not work. Try again.',
   mediator: 'Mediator',
   members: 'Members',
-  organiser: 'Organiser',
-  appointTheMediator: 'Appoint the Mediator',
   handTheTableOver: 'Hand the table over?',
   whoeverMediatesNowStandsDown: ' Whoever mediates now stands down.',
   handOverGoes:
     'Goes across: the table, the opposition on its field, the private rolls on the Feed, and the session plans with their days and titles.',
   handOverStays:
     'Stays with you: your Game notes and private session notes, which you can still read on the Game’s page, and the encounters and NPCs in your Mediator’s Kit. The new Mediator starts with empty notes.',
-  takeTheTableBack: 'Take the table back?',
-  takeBackComes:
-    'Comes to you: the table, the opposition on its field, the private rolls on the Feed, and the session plans with their days and titles.',
-  takeBackNotes:
-    'Any Game notes and private session notes you wrote before are yours to edit again. Whoever mediates now keeps their own, and can still read them on the Game’s page.',
-  takeItBack: 'Take it back',
   formerNotes: 'Your notes from when you ran it',
   formerNotesLede:
     'The Game notes and private session notes you wrote as Mediator. Only you see them, and they are read-only until the table is yours again.',
@@ -216,7 +206,6 @@ export const playGamesCopy = messages({
   formerNoteUndated: 'Session plan · no day set',
   whoMediates: 'Who mediates',
   handedOverTo: '{name} now mediates {game}.',
-  youMediateNow: 'You now mediate {game}.',
   gameDeleted: '{game} is deleted.',
   yourPrep: 'Prep',
   encounters: 'Encounters',
@@ -227,7 +216,7 @@ export const playGamesCopy = messages({
   prep: 'Prep',
   prepFor: '{name} · Prep',
   game: 'Game',
-  prepIsTheMediators: 'A Game’s Prep is its Mediator’s. Ask the Organiser to appoint you.',
+  prepIsTheMediators: 'A Game’s Prep is its Mediator’s. Ask its Mediator to hand it over to you.',
   thePlan: 'The plan',
   moveUp: 'Move up',
   moveDown: 'Move down',
@@ -278,7 +267,7 @@ export const playGamesCopy = messages({
   gameDeleteFailed: 'That Game could not be deleted. Try again.',
   goBackToWhoeverOwnsThem: '{who} go back to whoever owns them, in their {bay}.',
   howInvitesWork:
-    'A Game is joined from the invite link its Organiser sends you. Open the link and sign in to join; there is no code to type.',
+    'A Game is joined from the invite link its Mediator sends you. Open the link and sign in to join; there is no code to type.',
   inviteLinkDoesNotWork: 'That invite link has expired.',
   inviteLinkAskAgain:
     'It may have been reset, or not copied whole. Ask whoever invited you for the current link.',
@@ -286,7 +275,6 @@ export const playGamesCopy = messages({
   mediatedBy: ', mediated by {name}',
   inviteNotUsed: 'That invite could not be used. Try again.',
   answerDidNotLand: 'Your answer did not land. Try again.',
-  nobodyYet: 'Nobody yet',
   theMediatorRunsTheTable:
     'The Mediator runs the table: the opposition, Downtime, the crawler, and proposals to the crew.',
   tableHandOverFailed: 'The table could not be handed over. Try again.',

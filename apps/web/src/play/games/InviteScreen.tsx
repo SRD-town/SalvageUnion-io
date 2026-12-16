@@ -126,7 +126,7 @@ function InviteWords({ preview }: { preview: InvitePreviewAnswer }) {
       {playGamesCopy('youreInvitedTo')}
       <strong>{preview.gameName}</strong>
       {preview.mediatedBy ? playGamesCopy('mediatedBy', { name: preview.mediatedBy }) : ''}.
-      {/* What the Game says of itself (ADR-067 §3), in its Organiser's words. */}
+      {/* What the Game says of itself (ADR-067 §3), in its Mediator's words. */}
       {preview.description ? <span style={DESCRIPTION}>{preview.description}</span> : null}
     </Text>
   )

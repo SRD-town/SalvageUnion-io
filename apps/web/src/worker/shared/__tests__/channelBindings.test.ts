@@ -15,14 +15,14 @@ async function table() {
     name: 'Reclamation',
     mediatedBy: 'Rosa',
     members: [
-      { discordId: 'rosa', mediator: true, organizer: false },
-      { discordId: 'tam', mediator: false, organizer: false },
+      { discordId: 'rosa', mediator: true },
+      { discordId: 'tam', mediator: false },
     ],
   })
   await publishGame(db, 'g-2', {
     name: 'Deep Salvage',
     mediatedBy: 'Tam',
-    members: [{ discordId: 'tam', mediator: true, organizer: false }],
+    members: [{ discordId: 'tam', mediator: true }],
   })
   return db
 }
@@ -61,8 +61,8 @@ describe('channel bindings', () => {
       name: 'Long Haul',
       mediatedBy: 'Rosa',
       members: [
-        { discordId: 'rosa', mediator: true, organizer: false },
-        { discordId: 'odile', mediator: false, organizer: true },
+        { discordId: 'rosa', mediator: true },
+        { discordId: 'odile', mediator: false },
       ],
     })
     expect(await bindChannel(db, 'odile', bindGame('g-3'))).toMatchObject({
