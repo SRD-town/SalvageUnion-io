@@ -20,6 +20,7 @@ import type { Identity } from '../auth/index'
 import type { GameRoomStub } from '../roomStubs'
 import type { SharedDb } from './db'
 import { playerGameIds } from './games'
+import { homebrewShelf } from './homebrew'
 
 /** The shared database and the rooms by name: `rooms().GameRoom` / `.AccountRoom.getByName`. */
 export type AccountDeletionDeps = {
@@ -57,17 +58,8 @@ export async function deleteRoomAccount(
 
     await account.forget(discordId)
 
-    const theirPatterns = 'select app_id from homebrew_patterns where owner_id = ?1'
     await db.batch([
-      db
-        .prepare(
-          `delete from homebrew_reports where reporter_id = ?1 or app_id in (${theirPatterns})`
-        )
-        .bind(discordId),
-      db
-        .prepare(`delete from homebrew_moderation where app_id in (${theirPatterns})`)
-        .bind(discordId),
-      db.prepare('delete from homebrew_patterns where owner_id = ?1').bind(discordId),
+      ...homebrewShelf(db).forget(discordId),
       db.prepare('delete from crew_patterns where owner_id = ?1').bind(discordId),
       db
         .prepare('delete from public_sheets where owner_id = ?1 or room = ?2')

@@ -1,6 +1,7 @@
 /**
  * Homebrew in the shared database (ADR-061): the listing the SRD's
- * pages read, and its reports and takedowns.
+ * pages read, and its reports and takedowns, on the kit's pack shelf
+ * (`kithtown/worker/packs`) over SU's own tables, which keep their names.
  *
  * - **Listed is a row.** A pattern's account room writes it while the
  *   pattern is shared by link AND on the Reference, and drops it when either
@@ -11,72 +12,46 @@
  *   reader, a site admin); these functions keep the rows.
  */
 
+import type { ReportRefusal } from 'kithtown'
+import { REPORT_REASON_MAX } from 'kithtown'
+import type { PackShelf } from 'kithtown/worker/packs'
+import { packShelf } from 'kithtown/worker/packs'
 import type { HomebrewRow } from '../../lib/homebrew/endpoint'
 import type { SharedDb } from './db'
-import { parseJson } from './db'
 
-/** The most patterns one read returns, newest share first. */
-const HOMEBREW_LIMIT = 500
+export type { ReportRefusal } from 'kithtown'
+export { REPORT_REASON_MAX }
 
-/** A report's reason, at most this long once trimmed. */
-export const REPORT_REASON_MAX = 500
+/** SU's shelf: its tables as ADR-061 named them, a pattern by `app_id`, grouped by chassis. */
+const HOMEBREW_SHELF = {
+  tables: {
+    listings: 'homebrew_patterns',
+    reports: 'homebrew_reports',
+    moderation: 'homebrew_moderation',
+  },
+  key: 'app_id',
+  group: 'chassis_ref',
+} as const
 
-/** The most reasons one moderated pattern carries back. */
-const REASONS_SHOWN = 10
-
-/** The most patterns either moderation list carries. */
-const MODERATION_LIMIT = 100
-
-type ListedColumns = { app_id: string; body: string; made_by: string; shared_at: number | null }
+/** The shelf over the shared database. */
+export function homebrewShelf(db: SharedDb): PackShelf {
+  return packShelf(db, HOMEBREW_SHELF)
+}
 
 /** Every listed pattern not hidden, newest share first, or one chassis's. */
 export async function homebrewPatterns(db: SharedDb, chassisRef?: string): Promise<HomebrewRow[]> {
-  const chassis = chassisRef === undefined ? '' : 'and p.chassis_ref = ?1'
-  const statement = db.prepare(
-    `select p.app_id, p.body, p.made_by, p.shared_at from homebrew_patterns p
-     left join homebrew_moderation m on m.app_id = p.app_id
-     where coalesce(m.hidden, 0) = 0 ${chassis}
-     order by p.shared_at desc limit ${HOMEBREW_LIMIT}`
-  )
-  const { results } = await (chassisRef === undefined
-    ? statement
-    : statement.bind(chassisRef)
-  ).all<ListedColumns>()
-  return results.flatMap((row) => {
-    const body = parseJson<unknown>(row.body)
-    return body === null
-      ? []
-      : [{ appId: row.app_id, body, madeBy: row.made_by, sharedAt: row.shared_at }]
-  })
+  const listed = await homebrewShelf(db).listed(chassisRef)
+  return listed.map(({ id, body, madeBy, sharedAt }) => ({ appId: id, body, madeBy, sharedAt }))
 }
 
 /** Where one pattern stands, for its page: the reader's own report and the takedown. */
-export async function homebrewStanding(
+export function homebrewStanding(
   db: SharedDb,
   appId: string,
   readerId: string | null
 ): Promise<{ listed: boolean; hidden: boolean; reported: boolean; ownerId: string | null }> {
-  const row = await db
-    .prepare(
-      `select p.owner_id, coalesce(m.hidden, 0) as hidden,
-         exists (select 1 from homebrew_reports r where r.app_id = p.app_id and r.reporter_id = ?2)
-           as reported
-       from homebrew_patterns p left join homebrew_moderation m on m.app_id = p.app_id
-       where p.app_id = ?1`
-    )
-    .bind(appId, readerId)
-    .first<{ owner_id: string; hidden: number; reported: number }>()
-  if (row === null) return { listed: false, hidden: false, reported: false, ownerId: null }
-  return {
-    listed: row.hidden === 0,
-    hidden: row.hidden === 1,
-    reported: row.reported === 1,
-    ownerId: row.owner_id,
-  }
+  return homebrewShelf(db).standing(appId, readerId)
 }
-
-/** Why a report was refused, in the words the reader sees. */
-export type ReportRefusal = 'not-listed' | 'own' | 'empty' | 'too-long'
 
 /** Each refusal as the reader reads it */
 export const REPORT_REFUSALS: Record<ReportRefusal, string> = {
@@ -88,60 +63,27 @@ export const REPORT_REFUSALS: Record<ReportRefusal, string> = {
 
 /**
  * Report a listed pattern, with a reason. One report per reader: reporting
- * again replaces the reason. Never your own.
+ * again replaces the reason. Never your own, never a hidden one.
  */
-export async function reportHomebrew(
+export function reportHomebrew(
   db: SharedDb,
   report: { appId: string; reporterId: string; reason: string },
   now = Date.now()
 ): Promise<ReportRefusal | null> {
-  const owner = await db
-    .prepare('select owner_id from homebrew_patterns where app_id = ?1')
-    .bind(report.appId)
-    .first<{ owner_id: string }>()
-  if (owner === null) return 'not-listed'
-  if (owner.owner_id === report.reporterId) return 'own'
-  const reason = report.reason.trim()
-  if (reason.length === 0) return 'empty'
-  if (reason.length > REPORT_REASON_MAX) return 'too-long'
-  await db
-    .prepare(
-      `insert into homebrew_reports (app_id, reporter_id, reason, at) values (?1, ?2, ?3, ?4)
-       on conflict (app_id, reporter_id) do update set reason = excluded.reason, at = excluded.at`
-    )
-    .bind(report.appId, report.reporterId, reason, now)
-    .run()
-  return null
+  return homebrewShelf(db).report(
+    { id: report.appId, reporterId: report.reporterId, reason: report.reason },
+    now
+  )
 }
 
 /** Hide a pattern, which settles its reports, or put it back. A site admin's act. */
-export async function setHomebrewHidden(
-  db: SharedDb,
-  appId: string,
-  hidden: boolean,
-  now = Date.now()
-) {
-  if (!hidden) {
-    await db
-      .prepare('update homebrew_moderation set hidden = 0, hidden_at = null where app_id = ?1')
-      .bind(appId)
-      .run()
-    return
-  }
-  await db.batch([
-    db.prepare('delete from homebrew_reports where app_id = ?1').bind(appId),
-    db
-      .prepare(
-        `insert into homebrew_moderation (app_id, hidden, hidden_at) values (?1, 1, ?2)
-         on conflict (app_id) do update set hidden = 1, hidden_at = excluded.hidden_at`
-      )
-      .bind(appId, now),
-  ])
+export function setHomebrewHidden(db: SharedDb, appId: string, hidden: boolean, now = Date.now()) {
+  return homebrewShelf(db).setHidden(appId, hidden, now)
 }
 
 /** Clear a pattern's reports and leave it shown. A site admin's act. */
-export async function dismissHomebrewReports(db: SharedDb, appId: string) {
-  await db.prepare('delete from homebrew_reports where app_id = ?1').bind(appId).run()
+export function dismissHomebrewReports(db: SharedDb, appId: string) {
+  return homebrewShelf(db).dismiss(appId)
 }
 
 /** One pattern as a site admin reviews it. */
@@ -155,32 +97,6 @@ export type Moderated = {
   hiddenAt: number | null
 }
 
-type ModeratedColumns = {
-  app_id: string
-  name: string
-  made_by: string
-  report_count: number
-  reasons: string | null
-  hidden_at: number | null
-}
-
-const MODERATED = `select p.app_id, p.name, p.made_by, m.hidden_at,
-    (select count(*) from homebrew_reports r where r.app_id = p.app_id) as report_count,
-    (select json_group_array(reason) from (select reason from homebrew_reports r
-       where r.app_id = p.app_id order by at desc limit ${REASONS_SHOWN})) as reasons
-  from homebrew_patterns p left join homebrew_moderation m on m.app_id = p.app_id`
-
-function moderatedOf(row: ModeratedColumns): Moderated {
-  return {
-    appId: row.app_id,
-    name: row.name,
-    madeBy: row.made_by,
-    reportCount: row.report_count,
-    reasons: parseJson<string[]>(row.reasons) ?? [],
-    hiddenAt: row.hidden_at,
-  }
-}
-
 /**
  * The site admin's queue: listed patterns with open reports, most reported
  * first, and the listed patterns taken down, newest first.
@@ -188,18 +104,7 @@ function moderatedOf(row: ModeratedColumns): Moderated {
 export async function homebrewModeration(
   db: SharedDb
 ): Promise<{ reported: Moderated[]; hidden: Moderated[] }> {
-  const [reported, hidden] = await Promise.all([
-    db
-      .prepare(
-        `select * from (${MODERATED} where coalesce(m.hidden, 0) = 0)
-         where report_count > 0 order by report_count desc limit ${MODERATION_LIMIT}`
-      )
-      .all<ModeratedColumns>(),
-    db
-      .prepare(
-        `${MODERATED} where m.hidden = 1 order by m.hidden_at desc limit ${MODERATION_LIMIT}`
-      )
-      .all<ModeratedColumns>(),
-  ])
-  return { reported: reported.results.map(moderatedOf), hidden: hidden.results.map(moderatedOf) }
+  const { reported, hidden } = await homebrewShelf(db).queue()
+  const of = ({ id, ...rest }: (typeof reported)[number]): Moderated => ({ appId: id, ...rest })
+  return { reported: reported.map(of), hidden: hidden.map(of) }
 }
