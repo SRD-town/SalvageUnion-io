@@ -7,6 +7,7 @@
 import type { Profile } from '../../rooms/account/shelf'
 import type { SharedDb } from './db'
 import { playerGameIds } from './games'
+import { homebrewShelf } from './homebrew'
 
 /** The account a Discord user signs in with: Discord's name and avatar. */
 export type DiscordAccount = {
@@ -59,10 +60,7 @@ export function signInProfile(
  */
 export async function exportedRows(db: SharedDb, discordId: string, noted: readonly string[]) {
   const [reports, roles, gameIds] = await Promise.all([
-    db
-      .prepare('select reason, at from homebrew_reports where reporter_id = ?1 order by at')
-      .bind(discordId)
-      .all<{ reason: string; at: number }>(),
+    homebrewShelf(db).reportsBy(discordId),
     db
       .prepare('select game_id, mediator from memberships where discord_id = ?1')
       .bind(discordId)
@@ -71,7 +69,7 @@ export async function exportedRows(db: SharedDb, discordId: string, noted: reado
   ])
   const roleOf = new Map(roles.results.map((g) => [g.game_id, g]))
   return {
-    homebrewReports: reports.results,
+    homebrewReports: reports,
     games: gameIds.map((gameId) => ({
       gameId,
       mediator: roleOf.get(gameId)?.mediator === 1,

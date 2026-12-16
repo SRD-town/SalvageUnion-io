@@ -7,6 +7,7 @@ import type {
   PublishedSheet,
 } from '../../rooms/publish'
 import type { SharedDb, SharedStatement } from './db'
+import { homebrewShelf } from './homebrew'
 
 /** The shared database a Worker's or room's `env` binds as `SHARED`, if it does. */
 export function sharedDb(env: unknown): SharedDb | undefined {
@@ -194,24 +195,18 @@ function homebrewStatements(
   rows: readonly PublishedPattern[],
   held: readonly PublishedPattern[] | null
 ): SharedStatement[] {
-  const upsert = db.prepare(
-    `insert into homebrew_patterns (app_id, owner_id, chassis_ref, name, body, made_by, shared_at)
-     values (?1, ?2, ?3, ?4, ?5, ?6, ?7)
-     on conflict (app_id) do update set
-       owner_id = excluded.owner_id, chassis_ref = excluded.chassis_ref, name = excluded.name,
-       body = excluded.body, made_by = excluded.made_by, shared_at = excluded.shared_at`
-  )
+  const shelf = homebrewShelf(db)
   return [
     ...rows.map((row) =>
-      upsert.bind(
-        row.appId,
-        row.ownerId,
-        row.chassisRef,
-        row.name,
-        JSON.stringify(row.body),
-        row.madeBy,
-        row.sharedAt
-      )
+      shelf.list({
+        id: row.appId,
+        ownerId: row.ownerId,
+        group: row.chassisRef,
+        name: row.name,
+        body: row.body,
+        madeBy: row.madeBy,
+        sharedAt: row.sharedAt,
+      })
     ),
     ...deleteUnheld(db, 'homebrew_patterns', maker, held),
   ]
