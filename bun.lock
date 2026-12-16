@@ -91,6 +91,7 @@
       "devDependencies": {
         "axe-core": "4.13.0",
         "game-domain": "workspace:*",
+        "jrvs-works-ci": "github:jrvs-works/ci#v1",
         "oxc-parser": "0.143.0",
         "salvageunion-reference": "workspace:*",
       },
@@ -1600,6 +1601,8 @@
     "csso/css-tree": ["css-tree@2.2.1", "", { "dependencies": { "mdn-data": "2.0.28", "source-map-js": "^1.0.1" } }, "sha512-OA0mILzGc1kCOCSJerOeqDxDQ4HOh+G8NbOJFOTgOCzpw7fCBubk0fEyxp8AgOL/jvLgYA/uV0cMbe43ElF1JA=="],
 
     "dom-serializer/entities": ["entities@4.5.0", "", {}, "sha512-V0hjH4dGPh9Ao5p0MoRY6BVqtwCjhz6vI5LT8AJ55H+4g9/4vbHx1I54fS0XuclLhDHArPQCiMjDxjaL8fPxhw=="],
+
+    "gates/jrvs-works-ci": ["jrvs-works-ci@github:jrvs-works/ci#65d0853", { "bin": { "review-stamp": "bin/review-stamp.mjs", "audit-new": "bin/audit-new.mjs" } }, "jrvs-works-ci-65d0853", "sha512-aSchiw1GTOrHhBSMrXTmlcEILZzjYgZ+HzCrSqfAVTaUNxOgXMFwEQvEZfvhl4MBXZM0BjY43BeqGzjuXnD6zQ=="],
 
     "h3/cookie-es": ["cookie-es@1.2.3", "", {}, "sha512-lXVyvUvrNXblMqzIRrxHb57UUVmqsSWlxqt3XIjCkUP0wDAf6uicO6KMbEgYrMNtEvWgWHwe42CKxPu9MYAnWw=="],
 

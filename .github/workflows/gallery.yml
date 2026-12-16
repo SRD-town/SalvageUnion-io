@@ -71,7 +71,7 @@ jobs:
 
       # tools/shot.ts asks Playwright for the headed Chromium's path.
       - name: Set up Playwright
-        uses: ./.github/actions/playwright
+        uses: jrvs-works/ci/playwright@v1
         with:
           browser: full
 

@@ -10,20 +10,20 @@
  * own server boot, readiness loop and emulation.
  */
 
-import { createRequire } from 'node:module'
 import type { Browser, BrowserContextOptions, Page, Request } from '@playwright/test'
 import { devices } from '@playwright/test'
+import { axePath, axeScan, AXE_TAGS as FAMILY_TAGS } from 'jrvs-works-ci/playwright/axe'
 
 /** axe-core from the local install: the scan needs no network egress. */
-const require = createRequire(import.meta.url)
-const AXE_PATH = require.resolve('axe-core/axe.min.js')
+const AXE_PATH = axePath(import.meta.dirname)
 
 /**
- * The rule tags every scan runs: WCAG 2.2 AA and best practice. `wcag22aa`
- * adds 2.2's new AA criteria — target size (2.5.8) among them, which is the
- * one a phone layout most readily fails.
+ * The rule tags every scan runs, the family's (`jrvs-works-ci/playwright/axe`):
+ * WCAG 2.2 AA and best practice. `wcag22aa` adds 2.2's new AA criteria —
+ * target size (2.5.8) among them, which is the one a phone layout most
+ * readily fails.
  */
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']
+const AXE_TAGS = [...FAMILY_TAGS]
 
 /**
  * axe over the page as it stands, with {@link AXE_TAGS}, injecting axe-core
@@ -35,16 +35,11 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-
  * outside knip's project.
  */
 export async function runAxeOnPage(page: Page): Promise<string[]> {
+  // Injected from this package's axe-core: the spec's cwd (apps/web) has none of its own.
   if ((await page.evaluate(() => 'axe' in globalThis)) === false) {
     await page.addScriptTag({ path: AXE_PATH })
   }
-  return await page.evaluate(async (tags) => {
-    const { axe, document } = globalThis as unknown as InPage
-    const result = await axe.run(document, { runOnly: tags })
-    return result.violations.map(
-      (v) => `${v.id} (${v.nodes.map((n) => n.target.join(' ')).join(', ')})`
-    )
-  }, AXE_TAGS)
+  return await axeScan(page, { tags: AXE_TAGS })
 }
 
 /**

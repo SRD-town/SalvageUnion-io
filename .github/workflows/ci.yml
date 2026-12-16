@@ -242,7 +242,7 @@ jobs:
         run: bun --filter web worker:bundle --outdir /tmp/web-worker
 
       - name: Set up Playwright
-        uses: ./.github/actions/playwright
+        uses: jrvs-works/ci/playwright@v1
 
       # The PR tier in one run: exactly the tests tagged `@pr`
       # (`{ tag: '@pr' }` on a test or its file's describe). Every other test
@@ -310,7 +310,7 @@ jobs:
         uses: ./.github/actions/test-build
 
       - name: Set up Playwright
-        uses: ./.github/actions/playwright
+        uses: jrvs-works/ci/playwright@v1
 
       - name: Run the performance budget
         working-directory: apps/web
