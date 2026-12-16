@@ -572,11 +572,9 @@ const CHEVRON = {
  * it a class, so compact call-sites can override the padding via `className`;
  * `chevron` swaps the native arrow for the styled faux-select one.
  *
- * It sits in the kit's select (`kithtown/ui`'s `st-select`, native): the
- * select stays in the page with SU's classes and the browser's behaviour, and
- * works without script, so the element's code never loads. The host is
- * `display: contents` (partials/atoms-fields.css), or, with `chevron`, the
- * chevron's positioned wrapper.
+ * It sits in the kit's select (`kithtown/ui`'s `st-select`, native), whose code
+ * never loads: the select keeps SU's classes and works without script. The host
+ * is `display: contents`, or with `chevron` the chevron's positioned wrapper.
  */
 export function Select({ className, chevron = false, ref, ...props }: SelectProps) {
   const select = (
