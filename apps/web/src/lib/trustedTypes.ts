@@ -4,9 +4,8 @@
  * `public/_headers` asks for `require-trusted-types-for 'script'` (report-only
  * for now). Under it, `navigator.serviceWorker.register('/sw.js')` is a sink
  * fed a plain string, and it was the only one the reports named: our own
- * `registerSiteWorker` and workbox-window's `Workbox.register` in the app both
- * make that call, and workbox-window offers no way to hand it a
- * `TrustedScriptURL`. A `default` policy is the browser's hook for exactly
+ * `registerSiteWorker` and the app's `registerServiceWorker` both make that
+ * call with the one address. A `default` policy is the browser's hook for exactly
  * that: every string reaching a script-URL sink passes through it.
  *
  * It lets one URL through: the site worker (`SITE_WORKER.url`) on this page's

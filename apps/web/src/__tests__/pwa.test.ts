@@ -1,47 +1,37 @@
 /**
- * The one service worker's workbox options (`../pwa.ts`), asserted directly.
- * How workbox-build renders them is proven by the build itself (`generateSW`
- * rejects an invalid rule, and CI's `build-web` runs it) and was checked in
- * the emitted `sw.js`.
+ * The one service worker's settings (`../pwa.ts`), asserted directly. The kit
+ * runs the worker itself under its own tests; `astro/build/__tests__/serviceWorker.test.ts`
+ * writes it over a built site.
  */
 
 import { describe, expect, test } from 'bun:test'
-import { Glob } from 'bun'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { APP_BASE, appPath, GAMES_ROOT, RETIRED_ROOTS, routeInApp } from '../lib/appBase'
 import {
   APP_PATH,
-  NAVIGATION_TIMEOUT_SECONDS,
+  APP_ROOTS,
+  APP_SHELL,
+  HASHED_DIR,
+  isPrecacheFile,
+  isShellFile,
   OFFLINE_PAGE,
   PAGES_CACHE,
-  RUNTIME_CACHING,
+  SHELL_PAGES,
   SITE_MANIFEST,
-  WORKBOX_OPTIONS,
+  strategyFor,
+  workerConfig,
 } from '../pwa'
 
-type Matcher = (options: { request: Request; url: URL }) => boolean
+const ORIGIN = 'https://salvageunion.io'
 
-const requestOf = (mode: RequestMode, path = '/chassis/') => ({
-  request: { mode } as Request,
-  url: new URL(`https://salvageunion.io${path}`),
-})
+const strategy = (path: string, mode = 'no-cors', method = 'GET') =>
+  strategyFor({ url: `${ORIGIN}${path}`, method, mode }, ORIGIN)
 
-/** The first rule that matches, as workbox routes it. */
-const ruleFor = (mode: RequestMode, path: string) =>
-  RUNTIME_CACHING.find(
-    (rule) => typeof rule.urlPattern === 'function' && rule.urlPattern(requestOf(mode, path))
-  )
-
-describe('builder navigations', () => {
-  test.each([APP_BASE, appPath('/'), appPath('/pilots/x')])(
-    '%s goes to the network, then the precached shell',
-    (path) => {
-      const rule = ruleFor('navigate', path)
-      expect(rule?.handler).toBe('NetworkOnly')
-      expect(rule?.options).toEqual({ precacheFallback: { fallbackURL: 'build/index.html' } })
-    }
-  )
+const config = workerConfig({
+  version: 'v',
+  shellFiles: ['/favicon.ico'],
+  precache: ['/assets/main.1a.js'],
 })
 
 describe('the app paths', () => {
@@ -62,128 +52,99 @@ describe('the app paths', () => {
     expect(APP_PATH.test(path)).toBe(routeInApp(path) !== null)
   })
 
-  test('are the ones the app rule spells out', () => {
-    const appRule = ruleFor('navigate', APP_BASE)
-    expect(String(appRule?.urlPattern)).toContain(`${APP_PATH}.test(url.pathname)`)
-  })
-
-  test('are the ones sw-lifecycle.js spells out', () => {
-    const lifecycle = readFileSync(join(import.meta.dir, '../../public/sw-lifecycle.js'), 'utf8')
-    expect(lifecycle).toContain(`const BUILDER = ${APP_PATH}`)
+  test('are the apps the worker boots from the one shell, and holds updates for', () => {
+    expect(config.apps).toEqual([...APP_ROOTS])
+    expect(config.holdWhile).toEqual([...APP_ROOTS])
+    expect(config.appShell).toBe(APP_SHELL)
+    expect(APP_SHELL).toBe(`${APP_BASE}/`)
   })
 })
 
-describe('page navigations', () => {
-  test.each(['/chassis/', '/buildings/', '/'])('%s goes to the network first', (path) => {
-    const rule = ruleFor('navigate', path)
-    expect(rule?.handler).toBe('NetworkFirst')
-    expect(rule?.options).toMatchObject({
-      cacheName: PAGES_CACHE,
-      networkTimeoutSeconds: NAVIGATION_TIMEOUT_SECONDS,
-    })
-  })
-
-  test('the home page, where the installed app opens, falls back to its precached copy', () => {
-    expect(ruleFor('navigate', '/')?.options).toMatchObject({
-      precacheFallback: { fallbackURL: 'index.html' },
-    })
-  })
-
-  test('a page with no saved copy falls back to the offline page, never to another page', () => {
-    expect(ruleFor('navigate', '/chassis/')?.options).toMatchObject({
-      precacheFallback: { fallbackURL: OFFLINE_PAGE },
-    })
-    expect(OFFLINE_PAGE).toBe('offline/index.html')
-  })
-
-  test('the offline page is the route Astro emits there, kept out of the sitemap', async () => {
-    const { offlinePage } = await import('../reference/pages/offline.page')
-    const { inSitemap } = await import('../../astro/build/sitemap')
-    expect(`${offlinePage.pattern.slice(1)}/index.html`).toBe(OFFLINE_PAGE)
-    expect(inSitemap(offlinePage.pattern)).toBe(false)
-  })
-
-  test('fall back to the cache only after a short wait', () => {
-    expect(NAVIGATION_TIMEOUT_SECONDS).toBeGreaterThan(0)
-    expect(NAVIGATION_TIMEOUT_SECONDS).toBeLessThanOrEqual(5)
-  })
-})
-
-describe('the navigation rules', () => {
-  const navigation = RUNTIME_CACHING.filter((rule) => typeof rule.urlPattern === 'function')
-
-  test.each(['cors', 'no-cors', 'same-origin'] as const)(
-    'leave a %s request (a chunk, an API call) to the precache and the network',
-    (mode) => {
-      expect(ruleFor(mode, '/assets/index-DEADBEEF.js')).toBeUndefined()
+describe('navigations', () => {
+  test.each(['/chassis/', '/buildings/', '/', appPath('/pilots/x'), GAMES_ROOT])(
+    '%s is a page: the network first',
+    (path) => {
+      expect(strategy(path, 'navigate')).toBe('page')
     }
   )
 
-  test('survive being stringified into sw.js', () => {
-    // workbox-build writes `urlPattern.toString()` into the worker, so a
-    // closure over this module would be a ReferenceError there.
-    for (const rule of navigation) {
-      const original = rule.urlPattern as Matcher
-      const rebuilt = new Function(`return (${original.toString()})`)() as Matcher
-      for (const path of ['/', '/build/', '/campaigns/x', '/chassis/']) {
-        expect(rebuilt(requestOf('navigate', path))).toBe(original(requestOf('navigate', path)))
-      }
-    }
+  test('a saved page answers after the timeout, into the cache the warm fills', () => {
+    expect(config.pageTimeout).toBe(3000)
+    expect(PAGES_CACHE).toBe(`${config.prefix}-pages-v1`)
   })
 
-  test('no precache route answers a navigation first', () => {
-    // precacheAndRoute registers before every runtime rule and, by default,
-    // maps `/` and `/build/` onto their index.html: cache-first.
-    expect(WORKBOX_OPTIONS.directoryIndex).toBeNull()
-    expect(WORKBOX_OPTIONS.navigateFallback).toBeNull()
+  test('the offline page answers what has no copy, and is kept on install', () => {
+    expect(config.offline).toBe(OFFLINE_PAGE)
+    expect(config.shell).toContain(OFFLINE_PAGE)
   })
-})
 
-describe('the data rules', () => {
-  test('cache only what a page fetches: the search index', () => {
-    const data = RUNTIME_CACHING.filter((r) => r.urlPattern instanceof RegExp)
-    expect(data.map((r) => String(r.urlPattern))).toEqual([String(/\/search-index\.json$/)])
+  test('both halves are kept on install, so either opens offline from the other', () => {
+    expect(config.shell.slice(0, SHELL_PAGES.length)).toEqual(['/', APP_SHELL, OFFLINE_PAGE])
   })
-})
 
-describe('the search index', () => {
-  test('is cached, so search works offline', () => {
-    const rule = RUNTIME_CACHING.find(
-      (r) => r.urlPattern instanceof RegExp && r.urlPattern.test('/search-index.json')
-    )
-    expect(rule?.handler).toBe('StaleWhileRevalidate')
+  test('a Discord Activity launch at / is left to the browser, never kept as the home page', () => {
+    expect(strategy('/?frame_id=1&instance_id=2', 'navigate')).toBe('bypass')
+    expect(strategy('/?utm_source=x', 'navigate')).toBe('page')
+  })
+
+  test('a write or another origin is left to the browser', () => {
+    expect(strategy('/chassis/', 'navigate', 'POST')).toBe('bypass')
+    expect(
+      strategyFor({ url: 'https://x.example/', method: 'GET', mode: 'navigate' }, ORIGIN)
+    ).toBe('bypass')
   })
 })
 
-describe('the precache', () => {
-  const matches = (file: string) =>
-    WORKBOX_OPTIONS.globPatterns.some((glob) => new Glob(glob).match(file)) &&
-    !WORKBOX_OPTIONS.globIgnores.some((glob) => new Glob(glob).match(file))
-
-  test('holds both halves, so either opens offline from the other', () => {
-    expect(matches('index.html')).toBe(true)
-    expect(matches('build/index.html')).toBe(true)
-    expect(matches(OFFLINE_PAGE)).toBe(true)
-    expect(matches('assets/islands-DEADBEEF.js')).toBe(true)
-    expect(matches('assets/main-DEADBEEF.js')).toBe(true)
-    expect(matches('assets/base-DEADBEEF.css')).toBe(true)
-    expect(matches('web-app-manifest-192x192.png')).toBe(true)
+describe('files', () => {
+  test('hashed files are the cache first', () => {
+    expect(config.assets).toBe(HASHED_DIR)
+    expect(strategy('/assets/main.1a.js')).toBe('immutable')
+    expect(strategy('/assets/fonts/1a2b3c4d5e6f.woff2')).toBe('immutable')
   })
 
-  test('holds no other page, and no retired worker', () => {
-    expect(matches('chassis/mule/index.html')).toBe(false)
-    expect(matches('build/starter.html')).toBe(false)
-    expect(matches('build/starter/crawler/x.html')).toBe(false)
-    expect(matches('build/sw.js')).toBe(false)
-    expect(matches('og-image.png')).toBe(false)
+  test('the search index is the saved copy, refreshed behind it, so search works offline', () => {
+    expect(strategy('/search-index.json', 'cors')).toBe('refresh')
   })
 
-  test('holds the faces Astro emits', () => {
-    expect(matches('assets/fonts/1a2b3c4d5e6f.woff2')).toBe(true)
+  test.each([
+    'favicon.ico',
+    'favicons/su/favicon.svg',
+    'logos/su-cargo-dark.svg',
+    'about-lightbox.js',
+    'greembeem/toast.js',
+    'Powered_by_Salvage_Black.webp',
+    'web-app-manifest-192x192.png',
+    'web-app-manifest-maskable-512x512.png',
+  ])('%s is kept in the shell and served from it', (file) => {
+    expect(isShellFile(file)).toBe(true)
+    expect(strategy(`/${file}`)).toBe('refresh')
   })
 
-  test("keeps workbox-build's default ignore, which setting globIgnores replaces", () => {
-    expect(WORKBOX_OPTIONS.globIgnores).toContain('**/node_modules/**/*')
+  test.each([
+    'sw.js',
+    'build/sw.js',
+    'og-image.png',
+    '_headers',
+    'chassis/mule/index.html',
+    'assets/main.1a.js',
+    'api/v1/chassis.json',
+  ])('%s is not in the shell, and not served from it', (file) => {
+    expect(isShellFile(file)).toBe(false)
+    if (!file.startsWith('assets/')) expect(strategy(`/${file}`)).toBe('bypass')
+  })
+
+  test('the precache holds every hashed chunk, stylesheet, font and icon', () => {
+    expect(isPrecacheFile('assets/islands-DEADBEEF.js')).toBe(true)
+    expect(isPrecacheFile('assets/base-DEADBEEF.css')).toBe(true)
+    expect(isPrecacheFile('assets/fonts/1a2b3c4d5e6f.woff2')).toBe(true)
+    expect(isPrecacheFile('assets/icon.1a.svg')).toBe(true)
+  })
+
+  test('and no page, image or list projection nothing loads', () => {
+    expect(isPrecacheFile('assets/actions.list.generated-DEADBEEF.js')).toBe(false)
+    expect(isPrecacheFile('assets/photo.1a.png')).toBe(false)
+    expect(isPrecacheFile('build/index.html')).toBe(false)
+    expect(isPrecacheFile('about-lightbox.js')).toBe(false)
   })
 })
 
@@ -268,9 +229,14 @@ describe('the one install', () => {
     for (const { url } of manifest.shortcuts) expect(url.startsWith(manifest.scope)).toBe(true)
   })
 
-  test('the screenshots are not precached: only the install dialog reads them', () => {
-    const precached = (file: string) =>
-      WORKBOX_OPTIONS.globPatterns.some((glob) => new Glob(glob).match(file))
-    for (const shot of manifest.screenshots) expect(precached(shot.src.slice(1))).toBe(false)
+  test('the screenshots are not kept on install: only the install dialog reads them', () => {
+    for (const shot of manifest.screenshots) {
+      expect(isShellFile(shot.src.slice(1))).toBe(false)
+      expect(isPrecacheFile(shot.src.slice(1))).toBe(false)
+    }
+  })
+
+  test('its icons are kept on install', () => {
+    for (const icon of manifest.icons) expect(isShellFile(icon.src.slice(1))).toBe(true)
   })
 })

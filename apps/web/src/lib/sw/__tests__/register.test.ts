@@ -1,16 +1,14 @@
 /**
  * Service worker registration + activation tests.
  *
- * `registerServiceWorker()` takes `virtual:pwa-register`'s `registerSW` as an
- * argument, because the virtual module resolves only in Vite's build; a
- * recording stand-in replaces it here. The other parts that carry risk take
- * only the slice of the SW API they use, so plain objects stand in:
+ * Every part takes only the slice of the SW API it uses, so plain objects
+ * stand in: `registerServiceWorker` (registration and the new-build signal),
  * `activateWaitingWorker` / `reloadOntoNewBuild` (how a tab moves onto a new
  * build), `keepCheckingForUpdates` (when a long-lived tab asks for a new
  * worker) and `serverBootsAnotherBuild` (whether the server has moved on).
  */
 import { describe, expect, it } from 'bun:test'
-import type { RegisterSWOptions } from 'vite-plugin-pwa/types'
+import { SITE_WORKER } from '../../../pwa'
 import {
   activateWaitingWorker,
   keepCheckingForUpdates,
@@ -49,60 +47,211 @@ function fakeContainer(controller: unknown) {
 const asAny = (value: unknown) => value as any
 
 describe('registerServiceWorker', () => {
-  /** A stand-in for `virtual:pwa-register`'s `registerSW`, recording its options. */
-  function fakeRegisterSW() {
-    const calls: RegisterSWOptions[] = []
-    return { calls, registerSW: (options: RegisterSWOptions) => void calls.push(options) }
-  }
-
-  it('registers through the one registerSW it is handed, once', () => {
-    const { calls, registerSW } = fakeRegisterSW()
-    registerServiceWorker(registerSW)
-    expect(calls).toHaveLength(1)
-  })
-
-  it('starts the update checks once the worker is registered', () => {
-    const { calls, registerSW } = fakeRegisterSW()
-    registerServiceWorker(registerSW)
+  /** A worker container and its registration, recording what the page asks of them. */
+  function fakeBrowser({
+    controller = {} as unknown,
+    waiting = null as unknown,
+    active = null as unknown,
+    fails = false,
+  } = {}) {
+    const container = fakeContainer(controller)
+    const registered: unknown[][] = []
+    const registrationListeners = new Map<string, Listener[]>()
     let updates = 0
-    const registration = asAny({
+    const registration = {
+      waiting,
+      active,
+      installing: null as null | {
+        state: string
+        addEventListener: (t: string, f: Listener) => void
+      },
       update: () => {
         updates += 1
         return Promise.resolve()
       },
-    })
-    calls[0]?.onRegisteredSW?.('/sw.js', registration)
-    expect(updates).toBe(1)
+      addEventListener: (type: string, fn: Listener) => {
+        registrationListeners.set(type, [...(registrationListeners.get(type) ?? []), fn])
+      },
+    }
+    const register = (...args: unknown[]) => {
+      registered.push(args)
+      return fails ? Promise.reject(new Error('Rejected')) : Promise.resolve(registration)
+    }
+    /** A new worker found by an update check, which then installs. */
+    const install = () => {
+      const stateListeners: Listener[] = []
+      const worker = {
+        state: 'installing',
+        addEventListener: (_type: string, fn: Listener) => void stateListeners.push(fn),
+      }
+      registration.installing = worker
+      for (const fn of registrationListeners.get('updatefound') ?? []) fn()
+      registration.waiting = worker
+      worker.state = 'installed'
+      for (const fn of stateListeners) fn()
+    }
+    /** A worker already installing before the page registers. */
+    const installingNow = () => {
+      const stateListeners: Listener[] = []
+      const worker = {
+        state: 'installing',
+        addEventListener: (_type: string, fn: Listener) => void stateListeners.push(fn),
+      }
+      registration.installing = worker
+      return {
+        installed: () => {
+          registration.waiting = worker
+          worker.state = 'installed'
+          for (const fn of stateListeners) fn()
+        },
+      }
+    }
+    const doc = {
+      visibilityState: 'visible',
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }
+    return {
+      container: asAny({ ...container, register }),
+      emit: container.emit,
+      registered,
+      updates: () => updates,
+      install,
+      installingNow,
+      doc: asAny(doc),
+    }
+  }
+
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+  /** Registers against `browser`, the page already loaded; counts signals and reloads. */
+  function start(
+    browser: ReturnType<typeof fakeBrowser>,
+    { listen = true, whenLoaded = (run: () => void) => run() } = {}
+  ) {
+    const counts = { signals: 0, reloads: 0 }
+    registerServiceWorker(
+      listen
+        ? {
+            onNewBuild: () => {
+              counts.signals += 1
+            },
+          }
+        : {},
+      browser.container,
+      browser.doc,
+      () => {
+        counts.reloads += 1
+      },
+      whenLoaded
+    )
+    return counts
+  }
+
+  it('registers the one worker, once, and starts the update checks', async () => {
+    const browser = fakeBrowser()
+    start(browser)
+    await settle()
+    expect(browser.registered).toEqual([[SITE_WORKER.url, { scope: SITE_WORKER.scope }]])
+    expect(browser.updates()).toBe(1)
   })
 
-  it('reports a failed registration without throwing', () => {
-    const { calls, registerSW } = fakeRegisterSW()
-    registerServiceWorker(registerSW)
-    expect(() => calls[0]?.onRegisterError?.(new Error('Rejected'))).not.toThrow()
-  })
-
-  it('hands both new-build signals to onNewBuild, so another tab no longer reloads this one', () => {
-    const { calls, registerSW } = fakeRegisterSW()
-    let signals = 0
-    registerServiceWorker(registerSW, {
-      onNewBuild: () => {
-        signals += 1
+  it('registers only once the page has loaded', async () => {
+    const browser = fakeBrowser()
+    let loaded: (() => void) | undefined
+    start(browser, {
+      whenLoaded: (run) => {
+        loaded = run
       },
     })
-    calls[0]?.onNeedRefresh?.()
-    calls[0]?.onNeedReload?.()
-    expect(signals).toBe(2)
+    await settle()
+    expect(browser.registered).toHaveLength(0)
+    loaded?.()
+    await settle()
+    expect(browser.registered).toHaveLength(1)
   })
 
-  it("leaves the plugin's own reload in place without onNewBuild", () => {
-    const { calls, registerSW } = fakeRegisterSW()
-    registerServiceWorker(registerSW)
-    expect(calls[0]?.onNeedReload).toBeUndefined()
+  it('reports a failed registration without throwing', async () => {
+    const browser = fakeBrowser({ fails: true })
+    expect(() => start(browser)).not.toThrow()
+    await settle()
+    expect(browser.updates()).toBe(0)
+  })
+
+  it('carries on when a harness answers register() with nothing', async () => {
+    const browser = fakeBrowser()
+    browser.container.register = () => Promise.resolve(undefined)
+    expect(() => start(browser)).not.toThrow()
+    await settle()
+    expect(browser.updates()).toBe(0)
+  })
+
+  it('does nothing where the browser has no service workers', () => {
+    expect(() => registerServiceWorker({}, undefined)).not.toThrow()
+  })
+
+  it('signals a new build once a worker an update check found has installed', async () => {
+    const browser = fakeBrowser()
+    const counts = start(browser)
+    await settle()
+    expect(counts.signals).toBe(0)
+    browser.install()
+    expect(counts.signals).toBe(1)
+  })
+
+  it('signals a worker already installing at registration once it installs', async () => {
+    const browser = fakeBrowser()
+    const worker = browser.installingNow()
+    const counts = start(browser)
+    await settle()
+    worker.installed()
+    expect(counts.signals).toBe(1)
+  })
+
+  it('signals a new build already waiting at registration', async () => {
+    const counts = start(fakeBrowser({ waiting: {} }))
+    await settle()
+    expect(counts.signals).toBe(1)
+  })
+
+  it("signals another tab's activation, so it no longer reloads this one", () => {
+    const browser = fakeBrowser()
+    const counts = start(browser)
+    browser.emit('controllerchange')
+    expect(counts).toEqual({ signals: 1, reloads: 0 })
+  })
+
+  it("without onNewBuild, reloads on another tab's activation and leaves a waiting worker be", async () => {
+    const browser = fakeBrowser({ waiting: {} })
+    const counts = start(browser, { listen: false })
+    await settle()
+    browser.install()
+    expect(counts.reloads).toBe(0)
+    browser.emit('controllerchange')
+    expect(counts.reloads).toBe(1)
+  })
+
+  it('hears of a new build in a tab a hard reload left uncontrolled', async () => {
+    const browser = fakeBrowser({ controller: null, active: {} })
+    const counts = start(browser)
+    await settle()
+    browser.install()
+    expect(counts.signals).toBe(1)
+    browser.emit('controllerchange')
+    expect(counts.signals).toBe(2)
+  })
+
+  it('sees no new build in a first install', async () => {
+    const browser = fakeBrowser({ controller: null })
+    const counts = start(browser)
+    await settle()
+    browser.install()
+    browser.emit('controllerchange')
+    expect(counts).toEqual({ signals: 0, reloads: 0 })
   })
 
   it('records the entry chunk the server shell is compared against', async () => {
-    const { registerSW } = fakeRegisterSW()
-    registerServiceWorker(registerSW, { entryChunk: '/assets/index-OLD.js' })
+    registerServiceWorker({ entryChunk: '/assets/index-OLD.js' }, undefined)
     const shell = (html: string) => () => Promise.resolve(new Response(html))
     expect(
       await serverBootsAnotherBuild(undefined, shell('<script src="/assets/index-NEW.js">'))
@@ -114,7 +263,7 @@ describe('registerServiceWorker', () => {
 })
 
 describe('activateWaitingWorker', () => {
-  it('posts SKIP_WAITING and defers the reload to controllerchange', () => {
+  it('posts skip-waiting (and Workbox’s SKIP_WAITING) and defers the reload to controllerchange', () => {
     const waiting = fakeWorker()
     const container = fakeContainer({})
     let reloads = 0
@@ -125,7 +274,7 @@ describe('activateWaitingWorker', () => {
 
     // The message went out, but reloading now would race skipWaiting() and can
     // land back on the old worker — so nothing has reloaded yet.
-    expect(waiting.posted).toEqual([{ type: 'SKIP_WAITING' }])
+    expect(waiting.posted).toEqual([{ type: 'skip-waiting' }, { type: 'SKIP_WAITING' }])
     expect(reloads).toBe(0)
 
     container.emit('controllerchange')
@@ -149,7 +298,7 @@ describe('reloadOntoNewBuild', () => {
       getRegistration: async () => fakeRegistration({ waiting }),
     }
     await reloadOntoNewBuild(asAny(container), () => {})
-    expect(waiting.posted).toEqual([{ type: 'SKIP_WAITING' }])
+    expect(waiting.posted).toEqual([{ type: 'skip-waiting' }, { type: 'SKIP_WAITING' }])
   })
 
   it('is a plain reload with no service worker at all', async () => {

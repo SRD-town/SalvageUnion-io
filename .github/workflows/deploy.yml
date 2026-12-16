@@ -66,7 +66,7 @@ jobs:
     with:
       name: su-discord-bot
       environment: su-discord-bot
-      paths: '^(apps/discord-bot/|packages/|vendor/|tools/workers-builds\.ts$|bun\.lock$|bunfig\.toml$|package\.json$|tsconfig[^/]*\.json$|\.github/workflows/deploy\.yml$)'
+      paths: '^(apps/discord-bot/|packages/|tools/workers-builds\.ts$|bun\.lock$|bunfig\.toml$|package\.json$|tsconfig[^/]*\.json$|\.github/workflows/deploy\.yml$)'
       run: DISCORD_TOKEN="$SU_DISCORD_TOKEN" WORKERS_CI_BRANCH="$BRANCH" bun tools/workers-builds.ts deploy-bot
       keys: CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID SU_DISCORD_TOKEN
       op-environment-id: ${{ vars.OP_ENVIRONMENT_ID }}

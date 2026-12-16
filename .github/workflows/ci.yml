@@ -82,8 +82,6 @@ jobs:
               - '.github/actions/**'
               # the linker config
               - 'bunfig.toml'
-              # the patched build dependencies package.json's overrides point at
-              - 'vendor/**'
               # root prose rendered by the site and asserted on by
               # src/components tests
               - 'ABOUT_JRVS.md'

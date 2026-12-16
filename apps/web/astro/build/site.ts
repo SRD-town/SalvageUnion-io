@@ -4,10 +4,10 @@
  * After the pages are written (`bun run build` regenerates the nav catalog,
  * `./genNavCatalog`, before Astro starts): SalvageUnion.io's own refusals,
  * which keep a broken build from looking like a finished one, the app's
- * public pages, and the service worker over the site, since its precache
- * needs the home page. `kithtown/astro` runs after this: its refusals (dead
- * links, UUID links, an unstyled home page) and the sitemap, which the
- * service worker does not precache.
+ * public pages, and the service worker over the site (`./serviceWorker`),
+ * since its lists and version are read from the finished files.
+ * `kithtown/astro` runs after this: its refusals (dead links, UUID links, an
+ * unstyled home page) and the sitemap, which the service worker does not keep.
  */
 
 import { readFile, writeFile } from 'node:fs/promises'
@@ -15,13 +15,13 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { AstroIntegration } from 'astro'
 import { BuildRefusal } from 'kithtown/astro'
-import type { VitePluginPWAAPI } from 'vite-plugin-pwa'
 import { writePublicPages } from './appPlugins'
 import { assertUrlSafeAssets } from './assetNames'
 import { assertNoDeadAnchors } from './deadAnchors'
 import { executableInlineScripts, scriptHash, withScriptHashes } from './inlineScripts'
 import { assertNoRawMarkup, findRawMarkup } from './rawMarkup'
 import { blockRenderOnEntry, entryImports, entryOf } from './renderBlockingEntry'
+import { writeServiceWorker } from './serviceWorker'
 import { staticPageLinkProblems } from './staticPages'
 
 /** Astro's island runtime and its directives, with room to spare. */
@@ -34,17 +34,8 @@ const routeOf = (pathname: string): string => `/${pathname.replace(/^\/+|\/+$/g,
 const fileOf = (route: string): string =>
   route === '/' ? 'index.html' : route === '/404' ? '404.html' : `${route.slice(1)}/index.html`
 
-/**
- * `pwa` is the service worker plugin's API, to generate it over the finished
- * site; `appAnswers` says which paths the app answers (`./appRoutes`).
- */
-export function site({
-  pwa,
-  appAnswers,
-}: {
-  pwa: () => VitePluginPWAAPI | undefined
-  appAnswers: (path: string) => boolean
-}): AstroIntegration {
+/** `appAnswers` says which paths the app answers (`./appRoutes`). */
+export function site({ appAnswers }: { appAnswers: (path: string) => boolean }): AstroIntegration {
   return {
     name: 'salvageunion-site',
     hooks: {
@@ -100,9 +91,7 @@ export function site({
 
         writePublicPages(distDir, process.env.VITE_SITE_ORIGIN)
 
-        const api = pwa()
-        if (!api) throw new Error('[build] the service worker plugin is missing')
-        await api.generateSW()
+        await writeServiceWorker(distDir)
         logger.info('sw.js over the finished site')
       },
     },

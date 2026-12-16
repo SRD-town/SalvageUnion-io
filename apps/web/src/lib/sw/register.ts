@@ -1,50 +1,25 @@
 /**
- * ADR (inline) — chose vite-plugin-pwa over hand-written SW
- *
- * Decision: use vite-plugin-pwa (via workbox) for app-shell caching.
- *
- * Rationale:
- *   - vite-plugin-pwa generates the SW from Vite's build output
- *     automatically (the web manifest is the site's one, `src/pwa.ts`), so the precache list stays in sync with every
- *     bundle Vite emits. A hand-written SW would need manual maintenance of
- *     every emitted filename (content-hashed), which drifts silently.
- *   - Wraps workbox under the hood — precaching plus per-route strategies.
- *     Which strategy answers a navigation (network first, precached shell
- *     offline) is `workbox.ts`.
- *   - Hand-written SW alternative would require: manual glob patterns,
- *     cache versioning, skipWaiting/clientsClaim logic — all solved by
- *     workbox already.
- *
- * The app's registration: the plugin's `virtual:pwa-register`, of the
- * site's one worker (`SITE_WORKER` in `src/pwa.ts`, which the reference pages
- * register through `siteWorker.ts`). main.tsx imports it and hands its
- * `registerSW` to `registerServiceWorker` below; the plugin injects no
- * registration script into the built index.html (`injectRegister: false` in
- * astro.config.ts). The virtual module resolves
- * only in Vite's build, so this file takes it as an argument and the tests
- * pass a stand-in. Under `vite dev` the plugin serves a no-op `registerSW`, so
- * HMR runs without a worker.
+ * The app's registration of the site's one worker (`SITE_WORKER` in
+ * `src/pwa.ts`, the Kith.town kit's worker; the reference pages register it
+ * through `siteWorker.ts`), and how a tab moves onto a new build.
  *
  * ---------------------------------------------------------------------------
- * WHY THIS IS A PROMPT AND NOT A SILENT AUTO-UPDATE
+ * WHY A NEW WORKER WAITS INSTEAD OF TAKING OVER
  *
- * Under `registerType: 'autoUpdate'` the plugin forces `skipWaiting` +
- * `clientsClaim`, so a newly installed worker would claim the page already
- * open and run `cleanupOutdatedCaches()`, deleting the precache entries that
- * page still resolves its code-split chunks against.
- *
- * `astro.config.ts` sets `registerType: 'prompt'`, which emits a worker that
- * installs and WAITS. Nothing is swapped under a live page. The update lands
- * when this page asks for it (`reloadOntoNewBuild`: post `SKIP_WAITING`, then
- * reload on `controllerchange`) or when every tab has closed. In prompt mode,
- * `virtual:pwa-register` would also reload every other tab that saw the worker
- * waiting, once that worker takes control. `onNewBuild` replaces that reload:
- * the other tabs move at their own next page change (`softUpdate.ts`).
+ * A new build's worker installs, then waits while an app tab is open
+ * (`holdWhile` in `src/pwa.ts`): taking over would delete the old build's
+ * precache, the chunks that tab still resolves its code-split routes against.
+ * The update lands when this page asks for it (`reloadOntoNewBuild`: post
+ * `skip-waiting`, then reload on `controllerchange`) or when every tab has
+ * closed. A tab that sees a new build, whether its own update check installed
+ * it or another tab activated it, is told through `onNewBuild` and moves at its
+ * own next page change (`softUpdate.ts`); without `onNewBuild`, another tab's
+ * activation reloads it.
  *
  * ---------------------------------------------------------------------------
  * WHO ASKS: THE BACKEND'S BUILD FLOOR
  *
- * `workbox.ts` sends every navigation to the network, so a page load already
+ * The worker sends every navigation to the network, so a page load already
  * boots the deployed build; the waiting worker only brings the precache up to
  * date. The tab that runs an old build is the one that stays open across a
  * deploy, and an installed PWA that is never closed.
@@ -59,7 +34,7 @@
  * installed and waiting when the floor moves.
  */
 
-import type { RegisterSWOptions } from 'vite-plugin-pwa/types'
+import { SITE_WORKER } from '../../pwa'
 import { appPath } from '../appBase'
 import { captureException } from '../observability'
 
@@ -76,7 +51,7 @@ export type RegisterOptions = {
    * its worker or another tab activated it. main.tsx passes the soft update's
    * signal (`softUpdate.ts`), which moves this tab onto the new build at its
    * next page change. Without it, another tab's activation reloads this one on
-   * the spot, which is `virtual:pwa-register`'s default.
+   * the spot.
    */
   onNewBuild?: () => void
 }
@@ -148,6 +123,8 @@ export function activateWaitingWorker(
     { once: true }
   )
 
+  // The kit's message, and Workbox's for a worker a Workbox-era build left waiting.
+  waiting.postMessage({ type: 'skip-waiting' })
   waiting.postMessage({ type: 'SKIP_WAITING' })
 }
 
@@ -248,33 +225,80 @@ export function keepCheckingForUpdates(
   }
 }
 
-/** The registration function `virtual:pwa-register` exports. */
-export type RegisterSW = (options: RegisterSWOptions) => unknown
+/** The slices of the browser `registerServiceWorker` uses; tests pass stand-ins. */
+export type WorkerContainer = Pick<
+  ServiceWorkerContainer,
+  'register' | 'controller' | 'addEventListener'
+>
 
 /**
- * Registers the service worker through `virtual:pwa-register` and keeps a
- * long-lived tab asking for a new one (`keepCheckingForUpdates`).
+ * Registers the service worker, tells `onNewBuild` when a new build is live and
+ * keeps a long-lived tab asking for a new one (`keepCheckingForUpdates`).
+ *
+ * Registered once the page has loaded, so the worker's install never competes
+ * with it. A new build is live when a new worker is waiting (already at
+ * registration, or once one installs) or when another tab's activation hands
+ * this page to a new worker. A first install, with no worker controlling the
+ * page yet, is no new build. Without `onNewBuild`, another tab's activation
+ * reloads this one and a waiting worker is left for this tab's own move.
  *
  * A failed registration is not fatal — the app runs fine uncached — but it is
  * reported under one fingerprint rather than left as an anonymous rejection.
  */
-export function registerServiceWorker(registerSW: RegisterSW, options: RegisterOptions = {}): void {
+export function registerServiceWorker(
+  options: RegisterOptions = {},
+  container: WorkerContainer | undefined = typeof navigator === 'undefined'
+    ? undefined
+    : navigator.serviceWorker,
+  doc: Pick<Document, 'visibilityState' | 'addEventListener' | 'removeEventListener'> = document,
+  reload: () => void = () => window.location.reload(),
+  whenLoaded: (run: () => void) => void = afterLoad
+): void {
   bootedEntryChunk = options.entryChunk
-  registerSW({
-    onNeedRefresh: options.onNewBuild,
-    // Replaces the plugin's reload of this tab when another tab activates the
-    // waiting worker. A tab below the build floor still reloads: its own loop
-    // does that (`src/lib/connection/buildFloor.ts`).
-    ...(options.onNewBuild ? { onNeedReload: options.onNewBuild } : {}),
-    onRegisteredSW: (_swUrl, registration) => {
-      if (registration !== undefined) keepCheckingForUpdates(registration, document)
-    },
-    onRegisterError: (error: unknown) => {
-      captureException(
-        error,
-        { stage: 'serviceWorker.register' },
-        { fingerprint: ['sw-register-failed'] }
-      )
-    },
+  if (!container) return
+  const { onNewBuild } = options
+  // A worker here before (controlling this page at load, or active at registration, as after a
+  // hard reload): then a waiting worker or a change of controller is a new build.
+  let before = container.controller !== null
+  container.addEventListener('controllerchange', () => {
+    // This tab's own move (`activateWaitingWorker`) reloads through its own listener.
+    if (before && !reloading) (onNewBuild ?? reload)()
+    before = true
   })
+  whenLoaded(() => {
+    container
+      .register(SITE_WORKER.url, { scope: SITE_WORKER.scope })
+      .then((registration: ServiceWorkerRegistration | undefined) => {
+        // Undefined where a harness stubs `register()` (Playwright's `serviceWorkers: 'block'`).
+        if (registration === undefined) return
+        if (registration.active) before = true
+        // A worker waiting is news only to a caller listening for it: it waits for this tab.
+        const waitingNow = () => {
+          if (onNewBuild && registration.waiting && before) onNewBuild()
+        }
+        const watch = (installing: ServiceWorker | null) => {
+          installing?.addEventListener('statechange', () => {
+            if (installing.state === 'installed') waitingNow()
+          })
+        }
+        waitingNow()
+        // The browser's own update check (on navigation) may already be installing one.
+        watch(registration.installing)
+        registration.addEventListener('updatefound', () => watch(registration.installing))
+        keepCheckingForUpdates(registration, doc)
+      })
+      .catch((error: unknown) => {
+        captureException(
+          error,
+          { stage: 'serviceWorker.register' },
+          { fingerprint: ['sw-register-failed'] }
+        )
+      })
+  })
+}
+
+/** Runs `run` once the page has loaded, so the worker's install never competes with it. */
+function afterLoad(run: () => void): void {
+  if (document.readyState === 'complete') run()
+  else window.addEventListener('load', run, { once: true })
 }

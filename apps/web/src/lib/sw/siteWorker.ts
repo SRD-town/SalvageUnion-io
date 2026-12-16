@@ -1,8 +1,8 @@
 /**
  * The reference pages' registration of the site's one service worker
  * (`SITE_WORKER`, `src/pwa.ts`), called from the client entry every page loads
- * (`runtime/islands.client.ts`). The app registers the same worker through
- * `virtual:pwa-register` (`./register.ts`), which adds its update prompt; a
+ * (`runtime/islands.client.ts`). The app registers the same worker in
+ * `./register.ts`, which adds its new-build signal; a
  * reference page needs none, because every page change is a full document load.
  *
  * At `load`, so the worker's install never competes with the page itself.

@@ -8,10 +8,10 @@ import { reloadOntoNewBuild } from './register'
  * open tab, so nothing should interrupt one: no read-only window, no reload
  * under the player's hands. Two signals still mean a new build is live:
  *
- * - **A new service worker is waiting** (`onNeedRefresh`): this tab's update
- *   check (`keepCheckingForUpdates`) installed the new build's precache.
- * - **Another tab activated it** (`onNeedReload`). `virtual:pwa-register`
- *   would reload this tab on the spot. Instead it only learns the news here.
+ * - **A new service worker is waiting**: this tab's update check
+ *   (`keepCheckingForUpdates`) installed the new build's precache.
+ * - **Another tab activated it.** Without `onNewBuild` that would reload this
+ *   tab on the spot (`registerServiceWorker`). Instead it only learns the news here.
  *
  * From then on, the next in-app navigation to another page is a full page load
  * of that page. That load is also what activates the waiting worker
