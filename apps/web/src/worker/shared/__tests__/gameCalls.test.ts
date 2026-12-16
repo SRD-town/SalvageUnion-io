@@ -752,6 +752,33 @@ describe('a Game run on Kith (ADR-070)', () => {
     expect(kith.writes.filter((x) => x.path === '/campaigns/hollow/seat')).toHaveLength(1)
   })
 
+  test('Kith.town away seats nobody: the player’s read waits on one call, not two', async () => {
+    const RILEY = { discordId: '333333333333333333', accountId: 'a-riley' }
+    const kith = fakeKith({ seatedOnKith: new Set() })
+    let up = true
+    const whileAway: string[] = []
+    const w = world({
+      kith: {
+        fetch: (request: Request) => {
+          if (up) return kith.binding.fetch(request)
+          whileAway.push(`${request.method} ${new URL(request.url).pathname}`)
+          return Promise.resolve(new Response('Bad gateway', { status: 502 }))
+        },
+      } as never,
+      bot: KITH_BOT as never,
+    })
+    const gameId = (await w.call('games.create', { name: 'Tenacity', mediator: true })) as string
+    const code = (await w.call('invites.link', { gameId })) as string
+    await w.call('invites.redeem', { code }, RILEY)
+    await w.call('kith.link', { gameId, link: 'hollow' })
+    up = false
+    expect(await w.call('kith.table', { gameId }, RILEY)).toEqual({
+      campaignId: 'hollow',
+      table: null,
+    })
+    expect(whileAway.filter((x) => x.startsWith('PUT'))).toEqual([])
+  })
+
   test('a channel the Mediator picked by hand stays the Game’s', async () => {
     const { call, gameId } = await linkedWorld()
     await call('channelBindings.bindPicked', { gameId, channelId: 'c-war' })

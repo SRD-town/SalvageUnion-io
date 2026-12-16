@@ -259,14 +259,35 @@ export async function kithTable(
     return off === null ? { campaignId, table: null } : { campaignId, table: null, off: true }
   }
   if (deps.kith === undefined) return { campaignId, table: null }
-  const client = gateway(deps.kith, who.discordId)
+  const kith = notingHidden(deps.kith)
+  const client = gateway(kith.binding, who.discordId)
   const table = await tableOf(client, campaignId)
-  if (table !== null || mayBindChannel(seat)) return { campaignId, table }
+  // Only a player Kith.town answered "no such table" (not one it never answered).
+  if (table !== null || mayBindChannel(seat) || !kith.hidden()) return { campaignId, table }
   // A player seated here whom Kith.town won't show the table to yet (they joined
   // before a seat here was a seat there, or that seat missed): seated there now,
   // so the section shows for every player as for the Mediator, then read again.
+  // Kith seats nobody its GM took off the table.
   if (!(await seatAt(deps.db, deps.kith, a.gameId, who.discordId))) return { campaignId, table }
   return { campaignId, table: await tableOf(client, campaignId) }
+}
+
+/**
+ * `kith`, noting whether Kith answered a 404 (a table it won't show this
+ * viewer), which `kithTableOf` answers as null just as it does Kith away.
+ */
+function notingHidden(kith: KithBinding): { binding: KithBinding; hidden: () => boolean } {
+  let hidden = false
+  return {
+    binding: {
+      fetch: async (request) => {
+        const response = await kith.fetch(request)
+        if (response.status === 404) hidden = true
+        return response
+      },
+    },
+    hidden: () => hidden,
+  }
 }
 
 /** Run `work` after the answer where the Worker can, else now. Never throws. */
