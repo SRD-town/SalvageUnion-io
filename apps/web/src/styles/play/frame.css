@@ -179,6 +179,12 @@ html:has(.su-play-root) {
     min-height: 0;
   }
 
+  /* A cell's roll tables list down one column: a wide cell would otherwise
+     leave its second column empty beside an open table (R68). */
+  .su-play-frame__end .su-play-tables {
+    columns: auto 1;
+  }
+
   .su-play-frame__end > .su-play-pane {
     border: var(--bw-hairline) solid var(--color-ink-40);
     border-radius: var(--radius-card);
