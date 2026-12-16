@@ -40,7 +40,7 @@ import type { SharedDb } from './db'
 import { CALL_ARGS } from './gameCallArgs'
 import { gameOfInvite, gamesOf, memberAccountNames, membershipOf } from './games'
 import type { KithIntent } from './kith'
-import { answerKith, kithCharacter, kithTable, linkKith } from './kith'
+import { answerKith, hideKith, kithCharacter, kithTable, linkKith } from './kith'
 import { noteKithRemoval, seatOnKith } from './kithSeats'
 import { bindablePlaces, bindHere, bindPicked, launchAnswer } from './launchBinding'
 import { bringBack } from './rejoin'
@@ -489,6 +489,8 @@ const CALLS = {
     kithCharacter(kithDeps(deps), who, a),
   'kith.link': async (who: Caller, a: { gameId: string; link: string | null }, deps: CallDeps) =>
     linkKith(kithDeps(deps), who, a),
+  'kith.hide': async (who: Caller, a: { gameId: string; hidden: boolean }, deps: CallDeps) =>
+    hideKith(kithDeps(deps), who, a),
   'kith.answer': async (
     who: Caller,
     a: { gameId: string; sessionId: string; intent: KithIntent },

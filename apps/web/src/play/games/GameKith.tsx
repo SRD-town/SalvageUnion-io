@@ -17,7 +17,6 @@ import { CampaignCard, memberCampaign } from 'kithtown/ui/react/campaign-card'
 import { useCallback, useEffect, useState } from 'react'
 import { FieldError } from '../../components/app'
 import { Button, InlineRef, SlabSection, Text } from '../../components/index'
-import { useConfirm } from '../../components/shared/useConfirm'
 import { useServerAction } from '../../lib/connection/useServerAction'
 import { playKithCopy } from '../../messages/play-kith'
 import type { GameCallResult } from '../../replica/roomCalls'
@@ -61,31 +60,13 @@ function useKithSide(gameId: string) {
 
 export function GameKith({ gameId, mediator }: { gameId: string; mediator: boolean }) {
   const [side, setSide] = useKithSide(gameId)
-  // Owned here, not by the button: taking the Game off removes the button mid-close.
-  const { confirm, dialog } = useConfirm()
   // Nothing while unknown: a section that could only guess.
   if (side === undefined) return null
   const { campaignId, table } = side
-  const powered = (
-    <Text variant="hint">
-      <InlineRef href={table?.url ?? KITH_HOME} target="_blank" rel="noopener">
-        {playKithCopy('poweredByKith')}
-      </InlineRef>
-    </Text>
-  )
-  // Linked or still waiting on Kith, the Mediator can take it off Kith.town for good.
-  const control = mediator && side.off !== true && (
-    <KithUnlink gameId={gameId} confirm={confirm} onUnlinked={setSide} />
-  )
-  // One place for the dialog whichever branch shows, so taking the Game off never moves it.
-  const body =
-    table !== null ? (
-      <>
-        <KithSection gameId={gameId} table={table} onAnswered={setSide} />
-        {powered}
-        {control}
-      </>
-    ) : (
+  // Hidden by the Mediator: nothing for players; the Mediator gets the way back.
+  if (side.hidden === true) {
+    if (!mediator) return null
+    return (
       <SlabSection
         as="h2"
         id="kith-heading"
@@ -93,54 +74,65 @@ export function GameKith({ gameId, mediator }: { gameId: string; mediator: boole
         panel
         bodyStyle={HUB_BODY}
       >
-        {campaignId !== null && <Text variant="note">{playKithCopy('kithCantBeReached')}</Text>}
-        {side.off === true && <Text variant="note">{playKithCopy('offKith')}</Text>}
-        {control}
-        {powered}
+        <Text variant="note">{playKithCopy('hiddenKith')}</Text>
+        <KithHide gameId={gameId} hidden onSide={setSide} />
       </SlabSection>
     )
-  return (
+  }
+  const powered = (
+    <Text variant="hint">
+      <InlineRef href={table?.url ?? KITH_HOME} target="_blank" rel="noopener">
+        {playKithCopy('poweredByKith')}
+      </InlineRef>
+    </Text>
+  )
+  // The Mediator may hide the section; the Game stays run on Kith.town (Jrvs, Dec 16).
+  const control = mediator && side.off !== true && (
+    <KithHide gameId={gameId} hidden={false} onSide={setSide} />
+  )
+  return table !== null ? (
     <>
-      {body}
-      {dialog}
+      <KithSection gameId={gameId} table={table} onAnswered={setSide} />
+      {powered}
+      {control}
     </>
+  ) : (
+    <SlabSection as="h2" id="kith-heading" title={playKithCopy('kith')} panel bodyStyle={HUB_BODY}>
+      {campaignId !== null && <Text variant="note">{playKithCopy('kithCantBeReached')}</Text>}
+      {side.off === true && <Text variant="note">{playKithCopy('offKith')}</Text>}
+      {control}
+      {powered}
+    </SlabSection>
   )
 }
 
 /**
- * The Mediator's one Kith.town control: take the Game off Kith.town (asked
- * first), linked or not yet linked (Kith links it once they sign in there). It then plays on here alone; its schedule and recaps stay on
- * Kith.town. Nothing to link by hand: a new Game gets its Kith.town side on its own.
+ * The Mediator's one Kith.town control: hide the section from the Game's page,
+ * for everyone, or show it again. Nothing is lost either way: the Game stays
+ * run on Kith.town, which keeps its schedule and recaps.
  */
-function KithUnlink({
+function KithHide({
   gameId,
-  confirm,
-  onUnlinked,
+  hidden,
+  onSide,
 }: {
   gameId: string
-  confirm: ReturnType<typeof useConfirm>['confirm']
-  onUnlinked: (side: Side) => void
+  hidden: boolean
+  onSide: (side: Side) => void
 }) {
-  const unlink = useGamesCall('kith.link', { gameId } as never)
+  const write = useGamesCall('kith.hide', { gameId } as never)
+  const send = useCallback(
+    async () => onSide((await write({ gameId, hidden: !hidden } as never)) as Side),
+    [write, gameId, hidden, onSide]
+  )
+  const save = useServerAction(send, { failure: playKithCopy('hideDidNotLand') })
   return (
-    <Button
-      size="compact"
-      onClick={() =>
-        confirm({
-          title: playKithCopy('unlinkTitle'),
-          body: [playKithCopy('unlinkBody'), playKithCopy('unlinkUndo')],
-          confirmLabel: playKithCopy('unlink'),
-          pendingLabel: playKithCopy('unlinking'),
-          tone: 'danger',
-          failure: playKithCopy('unlinkDidNotLand'),
-          onConfirm: async () => {
-            onUnlinked((await unlink({ gameId, link: null, off: true } as never)) as Side)
-          },
-        })
-      }
-    >
-      {playKithCopy('unlink')}
-    </Button>
+    <>
+      <Button size="compact" disabled={save.pending} onClick={() => void save.run()}>
+        {playKithCopy(hidden ? 'show' : 'hide')}
+      </Button>
+      <FieldError>{save.error}</FieldError>
+    </>
   )
 }
 

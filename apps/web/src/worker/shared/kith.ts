@@ -14,6 +14,8 @@
  *     (its kith.town address), or unlinks it (`link` blank or null). Linking
  *     binds its Discord channel to the Game when the Game has none (as
  *     `/su bind` would).
+ *   - `kith.hide` `{gameId, hidden}`: the Mediator hides the Game's Kith.town
+ *     section from its page, or shows it again; the Game stays run there.
  *   - `kith.answer` `{gameId, sessionId, intent}`: in, maybe or out for the
  *     Kith table's next session.
  *
@@ -50,6 +52,9 @@ const KITH_REFUSALS = {
   notFound: 'Kith.town has no such table you can see, or can’t be reached just now.',
   notYours: 'Only someone who runs that table on Kith.town can link this Game to it.',
   notMediator: 'Only the Game’s Mediator can link it to Kith.',
+  cantTakeOff:
+    'A Game can’t be taken off Kith.town, which keeps every campaign. Its Mediator can hide its Kith.town section instead.',
+  notMediatorHide: 'Only the Game’s Mediator can hide or show its Kith.town section.',
   notLinked: 'This Game is not linked to a Kith.town table.',
   notNext: 'That is not the Kith.town table’s next session.',
   notInGame: 'That Game could not be found, or you are not in it.',
@@ -240,8 +245,26 @@ export async function bindLinkedChannel(
  * unlinked, when Kith is away, or when it won't show it to this viewer, which
  * `managedTable` does not tell apart).
  */
-/** `off`: its Mediator took the Game off Kith.town (`kith_unlinked`), for good. */
-export type KithSide = { campaignId: string | null; table: ManagedTable | null; off?: true }
+/**
+ * `off`: its Mediator took the Game off Kith.town (`kith_unlinked`), for good,
+ * as the page allowed before the section could be hidden. `hidden`: its Mediator
+ * hid the section (`kith_hidden`); the Game is still run on Kith.town.
+ */
+export type KithSide = {
+  campaignId: string | null
+  table: ManagedTable | null
+  off?: true
+  hidden?: true
+}
+
+/** Whether the Game's Mediator hid its Kith.town section. */
+async function kithHidden(db: SharedDb, gameId: string): Promise<boolean> {
+  const row = await db
+    .prepare('select 1 as hidden from kith_hidden where game_id = ?1')
+    .bind(gameId)
+    .first()
+  return row !== null
+}
 
 /** `kith.table`: the Kith table the Game is linked to, as the viewer sees it there. */
 export async function kithTable(
@@ -251,6 +274,24 @@ export async function kithTable(
 ): Promise<KithSide> {
   const seat = await member(deps.db, a.gameId, who)
   const campaignId = await kithLinkOf(deps.db, a.gameId)
+  const side = await kithSideOf(deps, who, seat, a.gameId, campaignId)
+  // Hidden by its Mediator, linked yet or not: nobody's page shows it. It was still read,
+  // so a player's missing seat there is still mended, and their pilot still goes on it
+  // (the page asks `kith.character` only for a table it was shown).
+  if (!(await kithHidden(deps.db, a.gameId))) return side
+  if (side.table?.member && campaignId !== null)
+    await later(deps, syncKithCharacter(deps, who, a.gameId, campaignId))
+  return { campaignId, table: null, hidden: true }
+}
+
+async function kithSideOf(
+  deps: KithDeps,
+  who: Caller,
+  seat: Awaited<ReturnType<typeof member>>,
+  gameId: string,
+  campaignId: string | null
+): Promise<KithSide> {
+  const a = { gameId }
   if (campaignId === null) {
     const off = await deps.db
       .prepare('select 1 as off from kith_unlinked where game_id = ?1')
@@ -310,25 +351,14 @@ export async function linkKith(
   const seat = await member(deps.db, a.gameId, who)
   if (!mayBindChannel(seat)) throw new RoomRefusal(KITH_REFUSALS.notMediator)
   const link = (a.link ?? '').trim()
-  // A blank link alone (an older page's Unlink) only unlinks; `off` takes it off for good.
+  // A blank link alone (an older page's Unlink) only unlinks: Kith may link it again.
   if (link === '' && a.off !== true) {
     await deps.db.prepare('delete from kith_links where game_id = ?1').bind(a.gameId).run()
     return { campaignId: null, table: null }
   }
-  if (link === '') {
-    // Linked or not yet (Kith links it once its Mediator signs in there), it stays off.
-    await deps.db.batch([
-      deps.db.prepare('delete from kith_links where game_id = ?1').bind(a.gameId),
-      // Kith never links it again on its own (`KithSite.adopt`, `setUpNewGame`).
-      deps.db
-        .prepare(
-          `insert into kith_unlinked (game_id, unlinked_at) values (?1, ?2)
-           on conflict (game_id) do update set unlinked_at = excluded.unlinked_at`
-        )
-        .bind(a.gameId, now),
-    ])
-    return { campaignId: null, table: null, off: true }
-  }
+  // A Mediator can't take a Game off Kith.town any more (Jrvs, Dec 16: every campaign is kept
+  // there), only hide its section (`kith.hide`). Games taken off before stay off.
+  if (link === '') throw new RoomRefusal(KITH_REFUSALS.cantTakeOff)
   const off = await deps.db
     .prepare('select 1 as off from kith_unlinked where game_id = ?1')
     .bind(a.gameId)
@@ -352,6 +382,31 @@ export async function linkKith(
   if ((await kithLinkOf(deps.db, a.gameId)) !== table.campaignId) throw new RoomRefusal(TAKEN_OFF)
   await bindKithChannel(deps, who, a.gameId, table)
   return { campaignId: table.campaignId, table }
+}
+
+/**
+ * `kith.hide`: the Mediator hides the Game's Kith.town section from its page,
+ * for everyone, or shows it again. The Game stays run on Kith.town (Jrvs, Dec
+ * 16: a Mediator can't turn that off, only hide the section). The section again.
+ */
+export async function hideKith(
+  deps: KithDeps,
+  who: Caller,
+  a: { gameId: string; hidden: boolean },
+  now = Date.now()
+): Promise<KithSide> {
+  const seat = await member(deps.db, a.gameId, who)
+  if (!mayBindChannel(seat)) throw new RoomRefusal(KITH_REFUSALS.notMediatorHide)
+  await (a.hidden
+    ? deps.db
+        .prepare(
+          `insert into kith_hidden (game_id, hidden_at) values (?1, ?2)
+           on conflict (game_id) do update set hidden_at = excluded.hidden_at`
+        )
+        .bind(a.gameId, now)
+    : deps.db.prepare('delete from kith_hidden where game_id = ?1').bind(a.gameId)
+  ).run()
+  return kithTable(deps, who, a)
 }
 
 /** `kith.answer`: in, maybe or out for the Kith table's next session; the table again. */
