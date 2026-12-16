@@ -1,7 +1,8 @@
 /**
  * `bun run brand` — writes every brand file from `mark.ts`.
  *
- * One run replaces the SU mark everywhere it is a file: the Union bar and
+ * One run replaces the SU mark everywhere it is a file (the site's icons are
+ * `icon.ts`'s sign-frame icon, the rest `mark.ts`'s stamp): the Union bar and
  * link-preview logo (`logos/su-cargo-dark.svg` in the reference site, the app and the catalog),
  * the reference site's favicon set and `favicon.ico`, the app's favicon and PWA icons, and the
  * Discord bot's profile icon. It lives in the reference site because the reference site owns sharp.
@@ -29,7 +30,7 @@ import { launchBrowser } from 'gates/lib/chromium'
 import sharp from 'sharp'
 import { BANNERS, bannerHtml } from './banner'
 import { ICO_FILE, ICO_SIZES, PNG_FILES, SVG_FILES } from './files'
-import { markSvg } from './mark'
+import { iconSvg } from './icon'
 
 const ROOT = join(import.meta.dir, '../../../..')
 
@@ -140,7 +141,7 @@ async function main() {
     if (path.endsWith('discord-bot/brand/icon.png')) discordIcon = data
     write(path, data)
   }
-  const plain = markSvg({ title: '' })
+  const plain = iconSvg({ title: '' })
   const images = await Promise.all(
     ICO_SIZES.map(async (size) => ({ size, data: await png(plain, size) }))
   )
