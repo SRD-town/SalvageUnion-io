@@ -1,16 +1,6 @@
-import type {
-  BotRelay,
-  PostAlertRelayRequest,
-  PostEventsRelayRequest,
-  PostRollRelayResponse,
-  PostStopRelayRequest,
-} from 'game-domain/botWire'
-import {
-  BOT_RELAY_POST_ALERT_PATH,
-  BOT_RELAY_POST_EVENTS_PATH,
-  BOT_RELAY_POST_STOP_PATH,
-  relayUrl,
-} from 'game-domain/botWire'
+import type { BotRelay } from 'game-domain/botWire'
+import type { RelayClient, RelayPostResult } from 'kithtown/bot/relay'
+import { relayClient } from 'kithtown/bot/relay'
 import type { SharedDb } from './db'
 
 /**
@@ -25,16 +15,14 @@ import type { SharedDb } from './db'
  * their rolls fall back to it, `rollChannel`). Never whoever showed the Stop
  * Sign's: their channel would name them, and the Stop Sign never says who.
  *
- * `BOT` is the Worker's service binding to the bot (`wrangler.jsonc`, not on
+ * The posts are the kit's relay (`kithtown/bot/relay`); the bot sets each in
+ * its own containers. `BOT` is the Worker's service binding to the bot (`wrangler.jsonc`, not on
  * a Preview); unbound, nothing posts and the log says why. The table has
  * already seen it in Play by then, so a failure is only logged.
  */
 
 /** What posting needs from the Worker's environment. */
 export type StopSignEnv = { SHARED?: SharedDb; BOT?: BotRelay }
-
-/** How long a post may take before it is reported as failed. */
-const RELAY_TIMEOUT_MS = 10_000
 
 /** The Stop Sign, to the table's channel. */
 export function postStopSign(
@@ -43,10 +31,9 @@ export function postStopSign(
   /** The table runners' Discord ids, whose own channel stands in for an unbound Game's. */
   runners: readonly string[] = []
 ): Promise<void> {
-  return postToTable(env, gameId, runners, 'stopSign', BOT_RELAY_POST_STOP_PATH, (channelId) => {
-    const request: PostStopRelayRequest = { channelId }
-    return request
-  })
+  return postToTable(env, gameId, runners, 'stopSign', (relay, channelId) =>
+    relay.stop({ channelId })
+  )
 }
 
 /** The Mediator's alert (Tell the table), to the table's channel. */
@@ -56,10 +43,9 @@ export function postTableAlert(
   message: string,
   runners: readonly string[] = []
 ): Promise<void> {
-  return postToTable(env, gameId, runners, 'alert', BOT_RELAY_POST_ALERT_PATH, (channelId) => {
-    const request: PostAlertRelayRequest = { channelId, message }
-    return request
-  })
+  return postToTable(env, gameId, runners, 'alert', (relay, channelId) =>
+    relay.alert({ channelId, message })
+  )
 }
 
 /**
@@ -72,10 +58,9 @@ export function postTableEvents(
   gameId: string,
   lines: readonly string[]
 ): Promise<void> {
-  return postToTable(env, gameId, [], 'events', BOT_RELAY_POST_EVENTS_PATH, (channelId) => {
-    const request: PostEventsRelayRequest = { channelId, lines: [...lines] }
-    return request
-  })
+  return postToTable(env, gameId, [], 'events', (relay, channelId) =>
+    relay.events({ channelId, lines })
+  )
 }
 
 async function postToTable(
@@ -83,8 +68,7 @@ async function postToTable(
   gameId: string,
   runners: readonly string[],
   what: string,
-  path: string,
-  body: (channelId: string) => object
+  post: (relay: RelayClient, channelId: string) => Promise<RelayPostResult>
 ): Promise<void> {
   if (!env.BOT || !env.SHARED) {
     console.error(`[${what}] SHARED and BOT must both be bound to post`)
@@ -92,19 +76,9 @@ async function postToTable(
   }
   const channel = await tableChannel(env.SHARED, gameId, runners)
   if (channel === null) return
-  try {
-    const response = await env.BOT.fetch(relayUrl(path), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body(channel)),
-      signal: AbortSignal.timeout(RELAY_TIMEOUT_MS),
-    })
-    const answer = (await response.json().catch(() => null)) as PostRollRelayResponse | null
-    if (answer?.ok === true) return
-    console.warn(`[${what}] post to ${channel} failed (${response.status})`, answer)
-  } catch (error) {
-    console.warn(`[${what}] post to ${channel} failed: the bot could not be reached`, error)
-  }
+  const answer = await post(relayClient(env.BOT), channel)
+  if (!answer.ok)
+    console.warn(`[${what}] post to ${channel} failed (${answer.status})`, answer.message)
 }
 
 /**

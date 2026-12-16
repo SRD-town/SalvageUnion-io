@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import { MessageFlags } from 'discord-api-types/v10'
-import type { ChannelPlace, PostRollRelayResponse } from 'game-domain/botWire'
+import type { ChannelPlace } from 'game-domain/botWire'
+import { BOT_RELAY_CHANNEL_PATH, BOT_RELAY_POST_ROLL_PATH } from 'game-domain/botWire'
+import type { RelayPostResult as PostRollRelayResponse } from 'kithtown/bot/relay'
 import {
-  BOT_RELAY_CHANNEL_PATH,
-  BOT_RELAY_POST_ALERT_PATH,
-  BOT_RELAY_POST_ROLL_PATH,
-  BOT_RELAY_POST_STOP_PATH,
-} from 'game-domain/botWire'
+  RELAY_POST_ALERT_PATH as BOT_RELAY_POST_ALERT_PATH,
+  RELAY_POST_STOP_PATH as BOT_RELAY_POST_STOP_PATH,
+} from 'kithtown/bot/relay'
 import { Relay } from '../relay'
 import { withFetchStub } from './stubFetch'
 

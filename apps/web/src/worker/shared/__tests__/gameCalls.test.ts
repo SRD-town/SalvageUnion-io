@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import { BOT_RELAY_POST_ROLL_PATH, relayUrl } from 'game-domain/botWire'
+import { BOT_RELAY_POST_ROLL_PATH } from 'game-domain/botWire'
 import { applyOp } from 'game-domain/ops/applyOp'
+import { relayUrl } from 'kithtown/bot/relay'
 import { accountIdOf } from 'kithtown/worker/auth'
 import { d1Sql } from 'kithtown/worker/d1'
 import { migrateRoom as migrate } from 'kithtown/worker/rooms'
@@ -567,7 +568,9 @@ describe("Discord's channels", () => {
     reply = async () => new Response('nope', { status: 502 })
     expect(await post({})).toMatchObject({ value: { message: 'The bot did not answer.' } })
     reply = () => Promise.reject(new Error('down'))
-    expect(await post({})).toMatchObject({ value: { message: 'The bot could not be reached.' } })
+    expect(await post({})).toMatchObject({
+      value: { message: 'The bot could not be reached; the post may still arrive.' },
+    })
     reply = async () => Response.json({ ok: true, messageId: 'm-2' })
     w.db.sqlite.query('delete from channel_bindings where channel_id = ?1').run('c-game')
     expect(await post({ gameId })).toEqual({

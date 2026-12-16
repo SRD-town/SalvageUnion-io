@@ -1,5 +1,8 @@
 import { describe, expect, spyOn, test } from 'bun:test'
-import { BOT_RELAY_POST_ALERT_PATH, BOT_RELAY_POST_STOP_PATH } from 'game-domain/botWire'
+import {
+  RELAY_POST_ALERT_PATH as BOT_RELAY_POST_ALERT_PATH,
+  RELAY_POST_STOP_PATH as BOT_RELAY_POST_STOP_PATH,
+} from 'kithtown/bot/relay'
 import { postStopSign, postTableAlert } from '../stopSign'
 import { testDb } from './d1'
 

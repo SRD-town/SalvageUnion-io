@@ -7,8 +7,9 @@
  */
 
 import type { BindableChannel, BotRelay, ChannelPlace, PlacesAnswer } from 'game-domain/botWire'
-import { BOT_RELAY_CHANNEL_PATH, BOT_RELAY_PLACES_PATH, relayUrl } from 'game-domain/botWire'
+import { BOT_RELAY_CHANNEL_PATH, BOT_RELAY_PLACES_PATH } from 'game-domain/botWire'
 import { mayBindChannel } from 'game-domain/games/discord'
+import { relayUrl } from 'kithtown/bot/relay'
 import { RoomRefusal } from '../../rooms/refusal'
 import { bindChannel, launchBinding } from './channelBindings'
 import type { SharedDb } from './db'
