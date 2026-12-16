@@ -936,6 +936,20 @@ describe('a Kith table made here too (ADR-070 §6)', () => {
     expect(links?.n).toBe(1)
   })
 
+  test('asked again after its Mediator took it off Kith.town, the Game stays off', async () => {
+    const { db, deps } = kithWorld()
+    const made = await provision(INPUT, deps)
+    await db.batch([
+      db.prepare('delete from kith_links where game_id = ?1').bind(made.gameId),
+      db
+        .prepare('insert into kith_unlinked (game_id, unlinked_at) values (?1, 1)')
+        .bind(made.gameId),
+    ])
+    expect((await provision(INPUT, deps)).gameId).toBe(made.gameId)
+    const links = await db.prepare('select count(*) as n from kith_links').first<{ n: number }>()
+    expect(links?.n).toBe(0)
+  })
+
   test('another person’s Game on the same Kith table is not theirs', async () => {
     const { db, deps } = kithWorld()
     const theirs = await provision({ ...INPUT, discordId: '222222222222222222' }, deps)

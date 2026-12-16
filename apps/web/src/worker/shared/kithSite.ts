@@ -242,12 +242,17 @@ export async function provision(
     if (made === null || !made.ok)
       throw new ProvisionRefusal(made?.ok === false ? made.refusal : 'The Game could not be made')
   }
-  // The link, unless the Game was linked since to another table: their own choice holds.
+  // The link, unless the Game was linked since to another table or its Mediator took
+  // it off Kith (`kith_unlinked`): their own choice holds.
   const current = await deps.db
-    .prepare('select kith_campaign_id from kith_links where game_id = ?1')
+    .prepare(
+      `select (select kith_campaign_id from kith_links where game_id = ?1) as kith_campaign_id,
+              exists (select 1 from kith_unlinked where game_id = ?1) as off`
+    )
     .bind(gameId)
-    .first<{ kith_campaign_id: string }>()
-  if (current === null || current.kith_campaign_id === input.kithCampaignId) {
+    .first<{ kith_campaign_id: string | null; off: number }>()
+  const linked = current?.kith_campaign_id ?? null
+  if (current?.off !== 1 && (linked === null || linked === input.kithCampaignId)) {
     await deps.db
       .prepare(
         `insert into kith_links (game_id, kith_campaign_id, linked_at) values (?1, ?2, ?3)
