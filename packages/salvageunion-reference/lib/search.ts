@@ -11,14 +11,26 @@ import {
   matchSearchTokens,
   scoreSearchMatch,
   searchAliases,
+  searchHaystack,
   searchNameWords,
   searchSquashedName,
-  searchWordStem,
   tokenizeSearchQuery,
 } from './searchRanking'
 import { SEARCH_NAMES_IT, searchNamesTerm, searchTermScore } from './searchTerms'
 import { embeddedRollTableNames } from './topLevelRollTables'
 
+/** Each field as the kit's matcher reads it (`searchHaystack`), made once per entry. */
+const fieldHaystacks = new WeakMap<object, readonly string[]>()
+function haystacksOf(entry: {
+  fields: ReadonlyArray<readonly [string, string]>
+}): readonly string[] {
+  let made = fieldHaystacks.get(entry)
+  if (!made) {
+    made = entry.fields.map(([, text]) => searchHaystack(text))
+    fieldHaystacks.set(entry, made)
+  }
+  return made
+}
 /** Lazily-built membership set: the non-meta schema catalog ids. */
 let indexableSchemaNames: ReadonlySet<string> | null = null
 
@@ -325,10 +337,14 @@ export function extractContentText(content: unknown): string {
  */
 function matchedFieldsOf(indexEntry: SearchIndexEntry, tokens: string[]): string[] {
   const matchedFields: string[] = []
-  for (const [fieldName, text] of indexEntry.fields) {
-    if (tokens.some((token) => text.includes(token) || text.includes(searchWordStem(token))))
+  const haystacks = haystacksOf(indexEntry)
+  indexEntry.fields.forEach(([fieldName, text], i) => {
+    // The match's own rule (`matchSearchTokens`), one field at a time: a field
+    // counts when it alone holds some token, in any form the match accepts.
+    const has = (token: string) => text.includes(token) || Boolean(haystacks[i]?.includes(token))
+    if (tokens.some((token) => matchSearchTokens([token], [], has).matches))
       matchedFields.push(fieldName)
-  }
+  })
   return matchedFields
 }
 
@@ -368,8 +384,9 @@ export function search(options: SearchOptions): SearchResult[] {
 
     // AND semantics: every token must land in some field, or — name-only —
     // within one typo of a name word.
+    const haystacks = haystacksOf(indexEntry)
     const { matches, usedTypo } = matchSearchTokens(tokens, indexEntry.nameWords, (token) =>
-      indexEntry.fields.some(([, text]) => text.includes(token))
+      indexEntry.fields.some(([, text], i) => text.includes(token) || haystacks[i]?.includes(token))
     )
 
     if (matches) {

@@ -24,6 +24,7 @@ import {
   matchSearchTokens,
   SEARCH_NAMES_IT,
   scoreSearchMatch,
+  searchHaystack,
   searchKindQuery,
   searchNamesTerm,
   searchNameWords,
@@ -31,6 +32,16 @@ import {
   tokenizeSearchQuery,
 } from 'salvageunion-reference'
 import type { CompactSearchEntry } from './searchIndexTypes'
+
+/** An entry's text as the kit's matcher reads it (`searchHaystack`), made once per entry. */
+const haystacks = new WeakMap<CompactSearchEntry, string>()
+function haystackOf(entry: CompactSearchEntry): string {
+  const known = haystacks.get(entry)
+  if (known !== undefined) return known
+  const made = searchHaystack(entry.text)
+  haystacks.set(entry, made)
+  return made
+}
 
 /**
  * A hit on the compact index: the package's result, with what a pattern's row
@@ -66,8 +77,11 @@ export function searchCompactIndex(
     if (schemasToSearch && !schemasToSearch.has(entry.schemaName)) continue
 
     const nameText = entry.name.toLowerCase()
-    const { matches, usedTypo } = matchSearchTokens(tokens, searchNameWords(nameText), (token) =>
-      entry.text.includes(token)
+    const haystack = haystackOf(entry)
+    const { matches, usedTypo } = matchSearchTokens(
+      tokens,
+      searchNameWords(nameText),
+      (token) => entry.text.includes(token) || haystack.includes(token)
     )
     if (!matches) continue
 
