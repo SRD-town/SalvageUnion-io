@@ -351,15 +351,15 @@ export const pagesCopy = messages({
   salvageUnionIoDiscordBot: 'SalvageUnion.io Discord Bot',
   // /privacy/, the site's policy (the bot's own is /bot/privacy/).
   sitePrivacyDescription:
-    'What SalvageUnion.io stores when you sign in with Discord: your account, sheets, Games and photos, who can see them, and how to export or delete them.',
+    'What SalvageUnion.io stores when you sign in: your account, sheets, Games and photos, who can see them, and how to export or delete them.',
   sitePrivacyHeading: 'SalvageUnion.io Privacy Policy',
   sitePrivacyShort:
-    'Short version: reading the reference needs no account. If you sign in to SalvageUnion.io with Discord, we store your account and what you make with it: sheets, Games and photos. We store only what those features need, and you can export or delete it from Settings.',
+    'Short version: reading the reference needs no account. If you sign in to SalvageUnion.io, we store your account and what you make with it: sheets, Games and photos. We store only what those features need, and you can export or delete it from Settings.',
   yourAccount: 'Your account',
   sitePrivacyAccountIs:
-    'An account is a Discord sign-in and nothing else: there is no password and no separate registration here.',
+    'You sign in here with your Kith.town account (Sign in with Kith), or with Discord inside the Discord Activity. There is no password and no separate registration on this site. Your account here keeps your sheets and Games; Kith.town only tells us who you are.',
   sitePrivacyAccountKeeps:
-    'When you sign in with Discord, your account keeps your Discord user ID, name, avatar and the email address Discord gives us. The name and avatar are refreshed each time you sign in.',
+    'Your account keeps your Discord user ID, name, avatar and the email address Discord gives us, when you have them. When you sign in with Kith, it also keeps your Kith.town account ID, so the two stay tied, and takes your name and avatar from Kith.town. The name and avatar are refreshed each time you sign in.',
   sitePrivacySession:
     'Signing in sets one session cookie, which keeps you signed in for 30 days and is renewed while you keep using the site. We store only a hash of it.',
   whatWeStore: 'What we store',

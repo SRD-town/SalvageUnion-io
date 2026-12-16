@@ -15,7 +15,7 @@ import { RoomDeclined } from '../../replica/roomSocket'
 import { appPath } from '../appBase'
 import { localStore } from '../safeLocalStorage'
 import type { SessionAnswer } from './paths'
-import { AUTH_PATHS } from './paths'
+import { AUTH_PATHS, KITH, SITE_HOST } from './paths'
 import { writeStoredSession } from './storedSession'
 
 type AuthState = { isLoading: boolean; isAuthenticated: boolean }
@@ -118,7 +118,18 @@ export function useMyPerson(): string | null {
  * it and joins.
  */
 export function signIn(route = '/'): void {
-  window.location.assign(`${AUTH_PATHS.signIn}?to=${encodeURIComponent(appPath(route))}`)
+  window.location.assign(signInHref(appPath(route), window.location.hostname))
+}
+
+/**
+ * Where Sign in goes: Sign in with Kith on salvageunion.io, the one host Kith
+ * hands visitors back to; Discord's own round trip on a Preview or local build.
+ */
+export function signInHref(to: string, hostname: string): string {
+  const back = encodeURIComponent(to)
+  return hostname === SITE_HOST
+    ? `${AUTH_PATHS.handOff}?from=${KITH.name}&sign-in=1&to=${back}`
+    : `${AUTH_PATHS.signIn}?to=${back}`
 }
 
 /**

@@ -21,7 +21,19 @@ export const AUTH_PATHS = {
    * `authenticate` takes (`{ accessToken }`, read by the kit's `signInActivity`).
    */
   activity: '/auth/activity',
+  /**
+   * Sign in with Kith (`kithtown/worker/auth` `handOff`): `GET ?from=kith&to=<site path>`
+   * (with `sign-in=1` for the button) asks Kith who is signed in there and
+   * lands on `to` signed in; Kith redeems nothing here, this site only takes.
+   */
+  handOff: '/auth/hand-off',
 } as const
+
+/** Kith, where this site's accounts sign in (`handOff`), and its hand-off address. */
+export const KITH = { name: 'kith', handOff: 'https://kith.town/auth/hand-off/' } as const
+
+/** The one host Kith hands visitors back to: a Preview or local build signs in with Discord. */
+export const SITE_HOST = 'salvageunion.io'
 
 export const AUTH_PREFIX = '/auth/'
 
