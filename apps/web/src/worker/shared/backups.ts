@@ -49,6 +49,8 @@ export async function roomNames(db: SharedDb): Promise<Record<RoomKind, string[]
   return {
     account: await names(
       `select discord_id as name from accounts where discord_id is not null
+       union select 'account:' || substr(central_id, 6) from accounts
+         where discord_id is null and central_id like 'kith:%'
        union select discord_id from memberships order by name`
     ),
     game: await names(

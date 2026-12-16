@@ -74,7 +74,8 @@ export async function membershipOf(
 
 /**
  * The names a Game's members go by, read from their sign-in, never stored in
- * the Game: by Discord id, Discord's name, null where the account has none.
+ * the Game: by Discord id (or `account:<Kith id>` for one tied to Kith without
+ * Discord), the sign-in's name, null where the account has none.
  */
 export async function memberAccountNames(
   db: SharedDb,
@@ -84,6 +85,8 @@ export async function memberAccountNames(
     .prepare(
       `select m.discord_id, a.name from memberships m
        left join accounts a on a.discord_id = m.discord_id
+         or (a.discord_id is null and m.discord_id like 'account:%'
+           and a.central_id = 'kith:' || substr(m.discord_id, 9))
        where m.game_id = ?1`
     )
     .bind(gameId)

@@ -107,7 +107,7 @@ async function accountOf(
  * account `<id>` (one with neither Discord nor a tie to Kith): an `account:`
  * name from Kith is Kith's account id, never one of this site's.
  */
-export async function fromKith(sql: Sql, names: readonly string[]): Promise<string[]> {
+async function fromKith(sql: Sql, names: readonly string[]): Promise<string[]> {
   const kept: string[] = []
   for (const name of names) {
     if (name.startsWith('account:')) {
@@ -477,7 +477,10 @@ export async function seat(
       { game: 'Game', withoutDiscord: true }
     )
   )
-  const { accountId } = await accountOf(deps.sql, input, now)
+  const { accountId, person } = await accountOf(deps.sql, input, now)
+  // Their account came to be under another name since the checks above (a first
+  // sign-in just now): seated under it unchecked would split them, so not now.
+  if (person !== discordId) throw new ProvisionRefusal('They signed in here just now: ask again')
   /** The Game's invite as its Mediator would get it now, minted if it has none. */
   const minted = async (): Promise<string> => {
     if (game.mediator === null) throw new ProvisionRefusal('That Game has no Mediator')

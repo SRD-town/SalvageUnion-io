@@ -16,7 +16,7 @@ import { GAME_ROOM } from '../../../rooms/schemas'
 import type { GameRoomStub } from '../../roomStubs'
 import type { CallDeps } from '../gameCalls'
 import { gameCall } from '../gameCalls'
-import { invitePreview } from '../games'
+import { invitePreview, memberAccountNames } from '../games'
 import { setUpAfter } from '../kith'
 import type { ProvisionInput } from '../kithSite'
 import { adopt, ProvisionRefusal, provision, seat, seated } from '../kithSite'
@@ -1550,6 +1550,11 @@ describe('a player seated here because they joined the Kith table (ADR-070 §6)'
     expect(await seat(riley, deps)).toEqual(made)
     expect(await memberOf(db, made.gameId, 'account:k-riley')).toEqual({ mediator: 0 })
     expect(await seated(db, deps.sql, riley)).toEqual({ seated: true, gm: 'account:k-gm' })
+    // Named in the Game's roster by their sign-in, as anybody with Discord is.
+    expect(
+      (await memberAccountNames(db, made.gameId)).find((m) => m.discordId === 'account:k-riley')
+        ?.name
+    ).toBe(RILEY.name)
     // Riley attached Discord on Kith since: Kith names them by it, with their older name.
     const attached = { ...riley, discordId: RILEY.discordId, aliases: ['account:k-riley'] }
     expect(await seated(db, deps.sql, attached)).toEqual({ seated: true, gm: 'account:k-gm' })
