@@ -1363,6 +1363,11 @@ describe('a player seated here because they joined the Kith table (ADR-070 §6)'
     expect(later).toHaveLength(1)
     await Promise.all(later)
     expect(asked).toEqual([`PUT /v1/campaigns/${GM.kithCampaignId}/seat ${RILEY.discordId}`])
+    // A member opening the link again, the Mediator included, sends nothing.
+    await redeem({ discordId: RILEY.discordId, accountId: 'a-riley' })
+    await redeem(me)
+    await Promise.all(later)
+    expect(asked).toHaveLength(1)
     // Kith away: the join here stands.
     up = false
     expect((await redeem({ discordId: '444444444444444444', accountId: 'a-sam' }))?.ok).toBe(true)
