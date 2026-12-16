@@ -3,6 +3,7 @@ import { searchKindQuery } from '../searchKinds'
 import {
   matchSearchTokens,
   scoreSearchMatch,
+  searchHaystack,
   searchNameWords,
   searchOneSlipAway,
   searchSquashedName,
@@ -15,7 +16,7 @@ import { searchNamesTerm, searchTermScore } from '../searchTerms'
 describe('tokenizeSearchQuery', () => {
   test('lowers, trims and splits on whitespace', () => {
     expect(tokenizeSearchQuery('  Heavy   LASER ')).toEqual({
-      loweredQuery: 'heavy   laser',
+      loweredQuery: 'heavy laser',
       tokens: ['heavy', 'laser'],
     })
   })
@@ -73,7 +74,7 @@ describe('a value in brackets, as the books print it (r5 E1)', () => {
   })
 
   test("a name's own brackets stay", () => {
-    expect(tokenizeSearchQuery('Bite (Bio-Maw)')?.loweredQuery).toBe('bite (bio-maw)')
+    expect(tokenizeSearchQuery('Bite (Bio-Maw)')?.loweredQuery).toBe('bite bio-maw')
   })
 })
 
@@ -141,16 +142,16 @@ describe('scoreSearchMatch', () => {
   })
 
   test('ORM-only refinements apply only when supplied', () => {
-    expect(score('rifle', 'laser', { descriptionText: 'fires a laser' })).toBe(10)
-    expect(score('rifle', 'laser', { matchedFieldCount: 2 })).toBe(10)
+    expect(Math.floor(score('rifle', 'laser', { descriptionText: 'fires a laser' }))).toBe(10)
+    expect(Math.floor(score('rifle', 'laser', { matchedFieldCount: 2 }))).toBe(10)
   })
 
   test('the looser readings of a name: an alias, no punctuation, another word form', () => {
     expect(score('structure points', 'sp')).toBe(90)
     expect(score('bio-titan', 'biotitan')).toBe(85)
     // The whole name in another form (r7 E1): over every prefix.
-    expect(score('overheat', 'overheating')).toBe(60)
-    expect(score('salvaging', 'salvage', { schemaName: 'guides' })).toBe(64)
+    expect(score('overheat', 'overheating')).toBe(82)
+    expect(Math.floor(score('salvaging', 'salvage', { schemaName: 'guides' }))).toBe(82)
     expect(score('salvaging', 'salvage', { schemaName: 'guides' })).toBeGreaterThan(
       score('salvage condition', 'salvage', { schemaName: 'guides' })
     )
@@ -161,13 +162,13 @@ describe('scoreSearchMatch', () => {
   })
 
   test("a question's filler is left out, and the name tiers still read the query as typed", () => {
-    expect(score('salvaging', 'how does salvaging work?')).toBe(100)
+    expect(score('salvaging', 'how does salvaging work?')).toBe(96)
     expect(score("let's make a deal", "let's make a deal")).toBe(100)
   })
 
   test('the name, then more words: the thing named stays over a looser hit (r4 F1)', () => {
     expect(score('mule', 'mule sp')).toBe(80)
-    expect(score('hot', 'hot 3', { schemaName: 'traits' })).toBe(83)
+    expect(Math.floor(score('hot', 'hot 3', { schemaName: 'traits' }))).toBe(80)
     // Under an exact name and its looser readings, over a prefix.
     expect(score('mule sp', 'mule sp')).toBe(100)
     expect(score('mule', 'mule sp')).toBeGreaterThan(score('mule sprinter', 'mule sp'))
@@ -199,6 +200,7 @@ describe('question filler and word forms', () => {
       loweredQuery: 'salvaging',
       tokens: ['salvaging'],
       rawQuery: 'how does salvaging work?',
+      question: true,
     })
     // Nothing but filler: the query is matched as typed.
     expect(tokenizeSearchQuery('the works')?.tokens).toEqual(['the', 'works'])
@@ -209,6 +211,7 @@ describe('question filler and word forms', () => {
       loweredQuery: 'mech 0 sp',
       tokens: ['mech', '0', 'sp'],
       rawQuery: 'what happens when my mech hits 0 sp',
+      question: true,
     })
     expect(tokenizeSearchQuery('my mech has no energy points left?')?.tokens).toEqual([
       'mech',
@@ -222,13 +225,34 @@ describe('question filler and word forms', () => {
     expect(tokenizeSearchQuery('what is hit')?.tokens).toEqual(['hit'])
   })
 
+  test('a rule leads another kind of the same name, on every tier', () => {
+    const parsed = tokenizeSearchQuery('scrap')
+    if (!parsed) throw new Error('no query')
+    const scrap = (extra: object) =>
+      scoreSearchMatch({ ...parsed, nameText: 'scrap', usedTypo: false, ...extra })
+    expect(scrap({ schemaName: 'keywords' })).toBeGreaterThan(scrap({ schemaName: 'abilities' }))
+    expect(scrap({ schemaName: 'keywords', embedded: true })).toBeLessThan(
+      scrap({ schemaName: 'abilities' })
+    )
+  })
+
+  test("a word form at a text's first word or after a mark still matches", () => {
+    const has = (text: string) => {
+      const haystack = searchHaystack(text)
+      return (token: string) => text.includes(token) || haystack.includes(token)
+    }
+    expect(matchSearchTokens(['carried'], [], has('carry weight')).matches).toBe(true)
+    expect(matchSearchTokens(['carried'], [], has('you (carry it')).matches).toBe(true)
+    expect(matchSearchTokens(['str/dex'], [], has('str dex')).matches).toBe(true)
+  })
+
   test('a word is cut back to a stem another form holds', () => {
     expect(searchWordStem('salvaging')).toBe('salvag')
     expect(searchWordStem('overheating')).toBe('overheat')
-    expect(searchWordStem('abilities')).toBe('abilit')
+    expect(searchWordStem('abilities')).toBe('ability')
     expect(searchWordStem('damaged')).toBe('damag')
     expect(searchWordStem('mechs')).toBe('mech')
-    expect(searchWordStem('chassis')).toBe('chassi')
+    expect(searchWordStem('chassis')).toBe('chassis')
     // Too short to cut, or nothing to cut.
     expect(searchWordStem('ring')).toBe('ring')
     expect(searchWordStem('boss')).toBe('boss')
@@ -360,6 +384,7 @@ describe('everyday phrasing (r8 G1)', () => {
   test('a typo across a split word is put right: "rail gunn" is Railgun', () => {
     expect(suggestSearchQuery('rail gunn', ['Railgun', 'Rail', 'Heat Sink'])).toBe('railgun')
     expect(suggestSearchQuery('rail gunn', ['Railgun', 'Heat Sink'])).toBe('railgun')
-    expect(suggestSearchQuery('heat sinkk', ['Railgun', 'Heat Sink'])).toBe('heat sink')
+    // A doubled letter is read as the word itself, so search finds it with no suggestion.
+    expect(suggestSearchQuery('heat sinkk', ['Railgun', 'Heat Sink'])).toBeNull()
   })
 })

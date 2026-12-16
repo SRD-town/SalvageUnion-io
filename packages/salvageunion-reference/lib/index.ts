@@ -152,6 +152,7 @@ export {
   matchSearchTokens,
   scoreSearchMatch,
   searchAliases,
+  searchHaystack,
   searchNameWords,
   searchOneSlipAway,
   searchSquashedName,
