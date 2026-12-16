@@ -22,8 +22,8 @@ describe('RuleBrief', () => {
   })
 
   test('is a labelled region and omits the footer when no citation is given', () => {
-    const { container } = render(<RuleBrief rule="Check the build, then create." />)
-    expect(container.querySelector('section[aria-label="The rule"]')).toBeTruthy()
+    render(<RuleBrief rule="Check the build, then create." />)
+    expect(screen.getByRole('region', { name: 'The rule' })).toBeTruthy()
     expect(screen.getByText('Check the build, then create.')).toBeTruthy()
     expect(screen.queryByText(/Workshop Manual/i)).toBeNull()
   })

@@ -217,7 +217,8 @@
   /* Cards should not split across pages when avoidable. The more specific
      section rules below refine this for the sheet's own sections. */
   section,
-  article {
+  article,
+  st-box:where([role='region'], [role='article']) {
     break-inside: avoid;
   }
 

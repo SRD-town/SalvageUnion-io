@@ -14,7 +14,7 @@ describe('DocPanel', () => {
         <p>Every schema.</p>
       </DocPanel>
     )
-    const box = container.querySelector('section.su-box')
+    const box = container.querySelector('st-box[role="region"].su-box')
     const cut = box?.querySelector('.su-entity-compact__head .su-entity-compact__heading--cut')
     expect(cut?.querySelector('h3')?.textContent).toBe('GET /schema/')
     expect(cut?.querySelector('[data-chip-group]')?.textContent).toBe('GET')
