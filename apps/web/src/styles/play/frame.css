@@ -34,21 +34,24 @@ html:has(.su-play-root) {
 }
 
 /*
- * Phone first: the bar, the pinned row, the open pane (the only scroller),
- * the tabs at the foot. Every pane shares the one area; only the open one is
- * drawn (`hidden` on the rest).
+ * The kit's live dashboard (`st-live`) lays the screen out: the bar, the
+ * pinned row and the open region with SU's tab row at the foot below `lg`;
+ * from it the main area (the centre panes), the column to its right (the
+ * start panes) and the row of cells under both (the end panes), then the
+ * foot. What is here is SU's look on the kit's parts and SU's own panes.
  */
 .su-play-frame {
-  display: grid;
-  grid-template-areas: 'bar' 'pinned' 'pane' 'tabs';
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-  height: 100%;
-  width: 100%;
+  --st-live-gap: var(--space-12);
+  --st-live-side: 300px;
+  --st-live-bottom: 16rem;
+  --st-live-main-max: 72rem;
+  font: inherit;
+  color: inherit;
 }
 
-.su-play-frame__bar {
-  grid-area: bar;
+.su-play-frame__bar,
+.su-play-frame__main,
+.su-play-frame__side {
   min-width: 0;
 }
 
@@ -57,9 +60,23 @@ html:has(.su-play-root) {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-  grid-area: pinned;
   min-width: 0;
   padding: var(--space-6) var(--space-8);
+}
+
+/* The regions are SU's paper; a region scrolls, its panes list inside it. */
+.su-play-frame::part(main),
+.su-play-frame::part(side),
+.su-play-frame::part(focus) {
+  background: var(--color-paper);
+}
+
+.su-play-frame__main,
+.su-play-frame__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  height: 100%;
 }
 
 /* A pane: what it lists, as a column lists it, level-1 boxes on an even gap. */
@@ -67,10 +84,11 @@ html:has(.su-play-root) {
   background: var(--color-paper);
   display: flex;
   flex-direction: column;
+  flex: 1 1 0;
   gap: var(--space-12);
-  grid-area: pane;
   min-height: 0;
   min-width: 0;
+  /* Below `lg` the open pane fills its region and scrolls itself (PlayFrame keeps each tab's place). */
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--space-8);
@@ -89,14 +107,22 @@ html:has(.su-play-root) {
   display: none;
 }
 
-/* Below `lg` the end column is no box: its panes are the grid's. */
-.su-play-frame__end {
-  display: contents;
+/* The bottom region's one row is the end section, its whole height (the kit lists it from the top). */
+.su-play-frame::part(bottom) {
+  align-content: stretch;
+  grid-template-rows: minmax(0, 1fr);
 }
 
-/* The tab row at the foot (`PlayFrame`'s style objects draw the tabs). */
+/* Below `lg` the end panes are no row: the open one fills its region. */
+.su-play-frame__end {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* The tab row at the foot (`PlayFrame`'s style objects draw the tabs), the kit's whole row. */
 .su-play-frame__tabs {
-  grid-area: tabs;
+  flex: 1 1 auto;
   min-width: 0;
 }
 
@@ -107,69 +133,74 @@ html:has(.su-play-root) {
 }
 
 /*
- * From `lg`: the bar across the top, bled to the edges out of the frame's
- * padding, three columns, the foot along the bottom. Each column is a paper
- * panel on the page ground, framed in the 1px ink-40 hairline a sheet's
- * opening panels wear (ruleset §4.3, R49), its own scroll. The side columns
- * keep their width; the centre takes the rest.
+ * From `lg`: the bar across the top, then the main area, the column to its
+ * right and the row of cells under both, each a paper panel on the page
+ * ground framed in the 1px ink-40 hairline a sheet's opening panels wear
+ * (ruleset §4.3, R49), each its own scroll; the foot along the bottom.
  */
 @container play (width >= 64rem) {
-  .su-play-frame {
-    gap: var(--space-12);
-    grid-template-areas: 'bar bar bar' 'start centre end' 'foot foot foot';
-    grid-template-columns: 280px minmax(0, 1fr) 300px;
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    padding: var(--space-8) var(--space-12);
-  }
-
-  .su-play-frame__bar {
-    margin: calc(-1 * var(--space-8)) calc(-1 * var(--space-12)) 0;
-  }
-
-  .su-play-frame__foot {
-    grid-area: foot;
-    margin: 0 calc(-1 * var(--space-12)) calc(-1 * var(--space-8));
-    min-width: 0;
-  }
-
-  .su-play-frame > .su-play-pane,
-  .su-play-frame__end {
+  .su-play-frame::part(main),
+  .su-play-frame::part(side) {
     border: var(--bw-hairline) solid var(--color-ink-40);
     border-radius: var(--radius-card);
     padding: var(--space-12);
   }
 
-  .su-play-pane[data-column='start'] {
-    grid-area: start;
-  }
-
-  .su-play-pane[data-column='centre'] {
-    grid-area: centre;
-  }
-
-  /* The end column stacks its panes in one scroller. */
-  .su-play-frame__end {
-    background: var(--color-paper);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-16);
-    grid-area: end;
-    min-height: 0;
-    min-width: 0;
-    overflow-y: auto;
-  }
-
-  .su-play-frame__end > .su-play-pane {
+  .su-play-frame::part(bottom) {
     background: none;
-    flex-shrink: 0;
-    gap: var(--space-16);
+  }
+
+  .su-play-frame::part(body) {
+    background: var(--color-wk-bg);
+  }
+
+  /* From `lg` a column's region scrolls; its panes list inside it. */
+  .su-play-frame__main,
+  .su-play-frame__side {
+    height: auto;
+    min-height: 100%;
+  }
+
+  .su-play-frame__main > .su-play-pane,
+  .su-play-frame__side > .su-play-pane {
+    background: none;
+    flex: 0 0 auto;
     overflow: visible;
     padding: 0;
   }
 
+  /* The end panes are the bottom row's cells, side by side, each a panel that scrolls. */
+  .su-play-frame__end {
+    display: grid;
+    gap: var(--space-12);
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .su-play-frame__end > .su-play-pane {
+    border: var(--bw-hairline) solid var(--color-ink-40);
+    border-radius: var(--radius-card);
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-12);
+  }
+
   /* A pane split in two (the Mediator's Table): what it lists scrolls over
-     the Feed, which keeps its head in view and scrolls its own lines. */
+     the Feed, which keeps its head in view and scrolls its own lines. It
+     takes its region's whole height, so the region itself never scrolls. */
+  .su-play-frame__side:has(> .su-play-pane > .su-play-split__feed) {
+    height: 100%;
+  }
+
+  .su-play-frame__side > .su-play-pane:has(> .su-play-split__feed) {
+    flex: 1 1 0;
+  }
+
   .su-play-pane:has(> .su-play-split__feed) {
+    min-height: 0;
     overflow: hidden;
   }
 
@@ -192,35 +223,6 @@ html:has(.su-play-root) {
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-  }
-
-  /* A docked pane sits at its column's foot (the Mediator's Propose). */
-  .su-play-frame__end > .su-play-pane[data-dock] {
-    margin-top: auto;
-  }
-}
-
-/*
- * From `xl` the centre stops at 72rem and the three columns stand together
- * in the middle, any spare width shared out either side (the outer tracks are
- * empty until the screen is wider than the three), so on a 2560px screen its
- * bars, steps and lines never stretch. The bar and the foot still run edge to
- * edge.
- */
-@container play (width >= 80rem) {
-  .su-play-frame {
-    grid-template-areas:
-      'bar bar bar bar bar'
-      '. start centre end .'
-      'foot foot foot foot foot';
-    grid-template-columns: minmax(0, 1fr) 300px minmax(0, 72rem) 320px minmax(0, 1fr);
-    /* The empty outer tracks' gaps stand in for the side padding. */
-    padding-inline: 0;
-  }
-
-  .su-play-frame__bar,
-  .su-play-frame__foot {
-    margin-inline: 0;
   }
 }
 

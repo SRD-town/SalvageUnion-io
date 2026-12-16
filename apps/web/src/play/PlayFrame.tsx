@@ -14,11 +14,12 @@
  *    search that holds them at the top puts them under the head
  *    (`useToastsUnderHead`). Table mode's `focus` takes the panes' place, the panes kept under it;
  *    a `sheet` (play.md §18) takes the open pane's, the tabs kept under it.
- *  - **From `lg`**: the same panes as three columns, start | centre | end
- *    (the player's Units | Actions | Crew, Tables and Feed; the Mediator's
- *    table | Opposition | Rolls, Rules and Propose), then the foot. The end
- *    column stacks its panes in one scroller; a `dock` pane sits at its foot.
- *    A `sheet` stands in the centre column, its panes kept mounted under it.
+ *  - **From `lg`**: the kit's live dashboard layout (`st-live`, the one every
+ *    Kith.town site shares): the centre panes are the wide main area, the
+ *    start panes the column to its right (the player's Units; the Mediator's
+ *    table), and the end panes the row of cells under both (Crew, Rolls, Feed,
+ *    Rules; Rolls, Propose, Plan, Rules), then the foot. A `sheet` stands in
+ *    the main area, its panes kept mounted under it.
  *
  * Under the bar stands the table's strip (r6 A1, `tableStripSlot.model.ts`): the
  * root's `TableNotices` draws a Game's notices there at one height, so a
@@ -30,7 +31,11 @@
  * it names one (a heading takes focus by script; r6 B11: Mediate's are four,
  * whatever the fight, and Opposition's units are its own heading's list).
  *
- * The arrangement is CSS (`styles/play/frame.css`); `wide` (`usePlayWide`,
+ * The arrangement is the kit's: `st-live` lays out its regions, opens the
+ * open pane's region below `lg`, sizes itself to the window below its top
+ * and keeps the screen awake in table mode. SU keeps its own tab row (the
+ * kit's `tabs` slot), its own panes and their look (`styles/play/frame.css`
+ * styles the kit's parts). `wide` (`usePlayWide`,
  * the same rung) decides only what a reader is told, so crossing it re-lays
  * the panes without remounting them: a pane is a column's region from `lg`,
  * a tab's panel below it. The screen reads `wide` once and hands it here and
@@ -56,8 +61,9 @@
  */
 
 import '../styles/play/play.css'
+import 'kithtown/ui/live'
 import type { CSSProperties, ReactNode } from 'react'
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { createElement, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { SkipLink, Tab, TabList, Tabs } from '../components/app'
 import {
   capsLabel,
@@ -68,6 +74,7 @@ import {
   tokens,
 } from '../components/index'
 import { playCopy } from '../messages/play'
+import { afterKit } from './afterKit.model'
 import type { PaneSpec, PlayColumn } from './playPanes.model'
 import { NOTICES_RESIZED } from './tableNotices.model'
 import { setTableStripSlot } from './tableStripSlot.model'
@@ -83,7 +90,7 @@ const SPECKLED = { texture: true } as const
 /** Off screen until focused (`foundation.css`), as the shell's own skip link. */
 const SKIP_LINK = cn('su-skip-link', capsLabel())
 
-/** The Tabs root: the frame's grid fills it. */
+/** The Tabs root: the dashboard fills it. */
 const ROOT = { height: '100%' } satisfies CSSProperties
 
 /** The tab row at the foot: the tabs share it, each a thumb's width. */
@@ -162,7 +169,7 @@ export function PlayFrame<Value extends string>({
   // A skip link was pressed: focus its pane once it is showing.
   const [jump, setJump] = useState<{ pane: Value; first?: string | undefined } | null>(null)
   const hostRef = useRef<HTMLElement>(null)
-  const hostH = useHostHeight(hostRef)
+  useFrameFit(hostRef)
   // One toast at a time, never over the strip or the first action (r6 A3):
   // bottom left from `lg`, above the tab row below it (`--su-foot-clear`).
   useEffect(() => holdPlayToasts(), [])
@@ -173,13 +180,20 @@ export function PlayFrame<Value extends string>({
   const open = panes.some((p) => p.value === tab) ? tab : tabbed[0]?.value
   const tabId = (value: string) => `${id}-tab-${value}`
   const paneId = (value: string) => `${id}-pane-${value}`
-  // A hidden pane forgets where it was scrolled; each tab keeps its own (r6 A10).
+  useSheetKeepsItsScroll(hostRef, sheetOn)
+  // Below `lg` a pane scrolls itself, and a hidden one forgets where it was:
+  // each tab keeps its own (r6 A10), table mode and a sheet between included.
   const scrolled = useRef(new Map<string, number>())
   useLayoutEffect(() => {
     if (wide || focused || sheetOn || open === undefined) return
     const shown = document.getElementById(`${id}-pane-${open}`)
     const top = scrolled.current.get(open)
-    if (shown !== null && top !== undefined) shown.scrollTop = top
+    if (shown === null || top === undefined) return
+    shown.scrollTop = top
+    // Again once the kit has opened the pane's region: shut, it takes no scroll.
+    afterKit(shown, () => {
+      shown.scrollTop = top
+    })
   }, [open, wide, focused, sheetOn, id])
   useEffect(() => {
     if (jump === null) return
@@ -189,7 +203,8 @@ export function PlayFrame<Value extends string>({
     if (first && first.tabIndex < 0 && !first.hasAttribute('tabindex')) {
       first.setAttribute('tabindex', '-1')
     }
-    ;(first ?? pane)?.focus()
+    // Once the kit has shown the pane: a hidden one takes no focus.
+    afterKit(hostRef.current, () => (first ?? pane)?.focus())
     setJump(null)
   }, [jump, id])
 
@@ -208,6 +223,9 @@ export function PlayFrame<Value extends string>({
       aria-labelledby={wide ? undefined : tabId(p.value)}
       // A skip link's target: focusable by script alone.
       tabIndex={skip?.pane === p.value || jumps?.some((j) => j.pane === p.value) ? -1 : undefined}
+      // The kit's pane: below `lg` its region opens with it.
+      data-live-tab={p.label}
+      data-live-name={p.value}
       onScroll={(event) => {
         if (!event.currentTarget.hidden)
           scrolled.current.set(p.value, event.currentTarget.scrollTop)
@@ -225,14 +243,14 @@ export function PlayFrame<Value extends string>({
     if (skipped === 0 || skipTo === null) return
     const target = document.getElementById(skipTo)
     const first = skipFirst ? target?.querySelector<HTMLElement>(skipFirst) : null
-    ;(first ?? target)?.focus()
+    afterKit(hostRef.current, () => (first ?? target)?.focus())
   }, [skipped, skipTo, skipFirst])
 
   return (
     // Play keeps the section stamp it was approved with.
     <SlabLookProvider value="stamp">
       <EntitySurfaceProvider value={SPECKLED}>
-        <main ref={hostRef} className="su-play-root" style={{ height: hostH }}>
+        <main className="su-play-root">
           {skip && (
             <a
               href={`#${paneId(skip.pane)}`}
@@ -247,8 +265,16 @@ export function PlayFrame<Value extends string>({
             </a>
           )}
           <Tabs value={open ?? tab} onValueChange={onTab} style={ROOT}>
-            <div className="su-play-frame">
-              <div className="su-play-frame__bar">
+            {createElement(
+              'st-live',
+              {
+                ref: hostRef,
+                class: 'su-play-frame',
+                // The open pane below `lg` (a sheet stands in the main area).
+                open: sheetOn ? 'main' : open,
+                mode: focused ? 'table' : 'play',
+              },
+              <div slot="bar" className="su-play-frame__bar">
                 {jumps && jumps.length > 0 ? (
                   <nav aria-label={playCopy('jumpTo')}>
                     {jumps.map((j) => (
@@ -273,27 +299,50 @@ export function PlayFrame<Value extends string>({
                 {bar}
                 {/* The table's strip, drawn here by the root's notices (r6 A1). */}
                 <div className="su-play-frame__strip" ref={setTableStripSlot} />
-              </div>
-              {!wide && pinned ? <div className="su-play-frame__pinned">{pinned}</div> : null}
-              {focused ? <div className="su-play-pane su-play-frame__focus">{focus}</div> : null}
-              {inColumn('start').map((p) => pane(p, labels[0]))}
-              {inColumn('centre').map((p) => pane(p, labels[1]))}
-              {sheetOn ? (
-                <section
-                  className="su-play-pane su-play-sheet"
-                  data-column="centre"
-                  aria-label={playCopy('sheet')}
-                >
-                  {sheet}
-                </section>
-              ) : null}
-              <section className="su-play-frame__end" aria-label={wide ? labels[2] : undefined}>
+              </div>,
+              !wide && pinned ? (
+                <div slot="pinned" className="su-play-frame__pinned">
+                  {pinned}
+                </div>
+              ) : null,
+              focused ? (
+                <div slot="focus" className="su-play-pane su-play-frame__focus">
+                  {focus}
+                </div>
+              ) : null,
+              <div className="su-play-frame__main" data-st-live-wrap="">
+                {inColumn('centre').map((p) => pane(p, labels[1]))}
+                {sheetOn ? (
+                  <section
+                    className="su-play-pane su-play-sheet"
+                    data-column="centre"
+                    aria-label={playCopy('sheet')}
+                  >
+                    {sheet}
+                  </section>
+                ) : null}
+              </div>,
+              <div slot="side" className="su-play-frame__side" data-st-live-wrap="">
+                {inColumn('start').map((p) => pane(p, labels[0]))}
+              </div>,
+              <section
+                slot="bottom"
+                className="su-play-frame__end"
+                data-st-live-cells=""
+                data-st-live-wrap=""
+                aria-label={wide ? labels[2] : undefined}
+              >
                 {inColumn('end').map((p) => pane(p, null))}
-              </section>
-              {wide ? (
-                <div className="su-play-frame__foot">{foot}</div>
-              ) : (
-                <div className="su-play-frame__tabs" hidden={focused}>
+              </section>,
+              wide ? (
+                <div slot="foot" className="su-play-frame__foot">
+                  {foot}
+                </div>
+              ) : null,
+              // SU's own tab row, at every width, so the kit never draws its own
+              // (from `lg` the kit hides this row; nothing is in it then).
+              <div slot="tabs" className="su-play-frame__tabs" hidden={wide || focused}>
+                {wide ? null : (
                   <TabList label={playCopy('play')} style={TAB_LIST}>
                     {tabbed.map((p) => (
                       <Tab
@@ -315,9 +364,9 @@ export function PlayFrame<Value extends string>({
                       </Tab>
                     ))}
                   </TabList>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </Tabs>
         </main>
       </EntitySurfaceProvider>
@@ -363,37 +412,84 @@ function useToastsUnderHead(hostRef: { current: HTMLElement | null }, on: boolea
   })
 }
 
+type LiveHost = HTMLElement & { refit?: () => void }
+
+/** Below this the kit takes a whole window (`st-live`'s floor), which SU's locked page would clip. */
+const KIT_FLOOR = 320
+
 /**
- * The host's height: the window's below the host's own top, so the frame
- * fills the screen under whatever sits above it (the offline banner) and the
- * page never scrolls. Nothing on the ancestor chain establishes a height, so
- * `height: 100%` alone would collapse to the content.
+ * The dashboard fills the window below its top. The table's notices above it
+ * say when they change (one leaving shrinks nothing the kit watches), and the
+ * dashboard fits itself again (`st-live`'s `refit`). In a window too short for
+ * the kit's floor, SU names the height itself, so the tab row stays on screen.
  */
-function useHostHeight(hostRef: { current: HTMLElement | null }): number | undefined {
-  const [height, setHeight] = useState<number | undefined>(undefined)
+function useFrameFit(hostRef: { current: HTMLElement | null }): void {
   useEffect(() => {
-    const host = hostRef.current
-    if (!host) return
-    const compute = () => {
-      // The host's offset from the top of the PAGE, not the viewport, so a
-      // host scrolled up never reads as a taller window.
+    const fit = () => {
+      const host = hostRef.current as LiveHost | null
+      if (!host) return
+      // The top on the page, as the kit measures it, so a scrolled page never reads as taller.
       const top = host.getBoundingClientRect().top + window.scrollY
-      setHeight(Math.max(0, window.innerHeight - top))
+      const room = Math.max(0, window.innerHeight - top)
+      if (room < KIT_FLOOR) host.style.setProperty('--st-live-height', `${room}px`)
+      else host.style.removeProperty('--st-live-height')
+      host.refit?.()
     }
-    compute()
-    // The window's resize catches its height; the observer, what moves the
-    // host's top (a banner arriving). Absent in some test environments.
-    window.addEventListener('resize', compute)
-    // The table's notices above the host: one leaving shrinks nothing the
-    // observer watches (the body keeps the window's height), so they say so.
-    window.addEventListener(NOTICES_RESIZED, compute)
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(compute)
+    fit()
+    window.addEventListener('resize', fit)
+    window.addEventListener(NOTICES_RESIZED, fit)
+    // A banner arriving above the frame (offline, an update) moves its top.
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit)
     ro?.observe(document.body)
     return () => {
-      window.removeEventListener('resize', compute)
-      window.removeEventListener(NOTICES_RESIZED, compute)
+      window.removeEventListener('resize', fit)
+      window.removeEventListener(NOTICES_RESIZED, fit)
       ro?.disconnect()
     }
   }, [hostRef])
-  return height
+}
+
+/**
+ * A unit's sheet and the centre panes share the kit's main area, one
+ * scroller: each keeps its own place there, as two panes would.
+ */
+function useSheetKeepsItsScroll(hostRef: { current: HTMLElement | null }, sheetOn: boolean): void {
+  const kept = useRef({ panes: 0, sheet: 0 })
+  const showing = useRef<'panes' | 'sheet'>(sheetOn ? 'sheet' : 'panes')
+  useEffect(() => {
+    let scroller: HTMLElement | null = null
+    const note = () => {
+      if (scroller) kept.current[showing.current] = scroller.scrollTop
+    }
+    let gone = false
+    // Once the kit has drawn its regions (on a first mount they may not be there yet).
+    afterKit(hostRef.current, () => {
+      if (gone) return
+      scroller = kitMain(hostRef.current)
+      scroller?.addEventListener('scroll', note, { passive: true })
+    })
+    return () => {
+      gone = true
+      scroller?.removeEventListener('scroll', note)
+    }
+  }, [hostRef])
+  useLayoutEffect(() => {
+    const now = sheetOn ? 'sheet' : 'panes'
+    if (showing.current === now) return
+    showing.current = now
+    const scroller = kitMain(hostRef.current)
+    // The sheet opens at its top each time; the panes come back where they were.
+    if (now === 'sheet') kept.current.sheet = 0
+    const place = () => {
+      if (scroller) scroller.scrollTop = kept.current[now]
+    }
+    place()
+    // Below `lg` the kit puts back the scroll it kept for the tab it opens; the sheet's own wins.
+    afterKit(hostRef.current, place)
+  }, [sheetOn, hostRef])
+}
+
+/** The kit's main area, the one scroller the centre panes and a sheet share. */
+function kitMain(host: HTMLElement | null): HTMLElement | null {
+  return host?.shadowRoot?.querySelector<HTMLElement>("[part='main']") ?? null
 }
