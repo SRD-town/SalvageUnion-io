@@ -62,6 +62,7 @@ import { PLAY_TXN, PLAY_UNDO } from '../replica/provenance'
 import { readsHeld, useSync } from '../replica/syncContext'
 import { useUnits } from '../replica/units'
 import { useTableRead } from '../replica/useTable'
+import { afterKit } from './afterKit.model'
 import { useBoardOnArrival } from './boardIntent.model'
 import { hereCount } from './crew.model'
 import { SrdExplorer } from './mediator/SrdExplorer'
@@ -269,7 +270,7 @@ export function PlayCockpit({ target, actions, trial = false }: PlayCockpitProps
     const field = [...document.querySelectorAll<HTMLInputElement>(RULES_SEARCH)].find(
       (input) => input.closest('[hidden]') === null
     )
-    field?.focus()
+    afterKit(field ?? null, () => field?.focus())
   }, [toRules])
   const nodes: Record<PlayerPane, ReactNode> = {
     act: (
@@ -328,7 +329,10 @@ export function PlayCockpit({ target, actions, trial = false }: PlayCockpitProps
   const feedMark = useFeedMark(side.entries, FEED_ID)
   const [toFeed, setToFeed] = useState(0)
   useEffect(() => {
-    if (toFeed > 0) document.getElementById(FEED_ID)?.scrollIntoView({ block: 'start' })
+    if (toFeed === 0) return
+    const feed = document.getElementById(FEED_ID)
+    // Below `lg` the kit shows the Feed's pane first, and puts back its kept scroll.
+    afterKit(feed, () => feed?.scrollIntoView({ block: 'start' }))
   }, [toFeed])
   const jumpToFeed = () => {
     feedMark.clear()

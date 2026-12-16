@@ -81,16 +81,20 @@ describe('PlayFrame — one layout, its panes regions from `lg` and tabs below i
     expect(queryByTestId('pinned')).toBeNull()
     // In the columns' reading order, whatever the tabs' order.
     const order = [...document.querySelectorAll('.su-play-pane')].map((p) => p.id.split('-').at(-1))
-    expect(order).toEqual(['start', 'centre', 'end'])
+    // The kit's order: the main area, the column to its right, the row under both.
+    expect(order).toEqual(['centre', 'start', 'end'])
   })
 
-  test('narrow: the panes are the tabs’ panels, the open one shown, the rest mounted, hidden', () => {
-    const { getByRole, getAllByRole } = render(frame(false))
+  test('narrow: the panes are the tabs’ panels, the open one shown, the rest mounted, hidden', async () => {
+    const { getByRole, getAllByRole, container } = render(frame(false))
+    // The kit shuts the panes that are not open, once it has drawn.
+    await (container.querySelector('st-live') as { updateComplete?: Promise<unknown> } | null)
+      ?.updateComplete
     const tabs = getAllByRole('tab')
     expect(tabs.map((t) => t.textContent)).toEqual(['Centre', 'Start', 'End'])
     const panels = getAllByRole('tabpanel', { hidden: true })
     expect(panels).toHaveLength(3)
-    const open = panels.filter((p) => !p.hidden)
+    const open = panels.filter((p) => !p.hidden && !p.hasAttribute('data-live-shut'))
     expect(open.map((p) => p.getAttribute('aria-labelledby'))).toEqual([tabs[0]?.id ?? ''])
     expect(tabs[0]?.getAttribute('aria-controls')).toBe(open[0]?.id ?? '')
     expect(getByRole('tab', { name: 'Centre' }).getAttribute('aria-selected')).toBe('true')
@@ -121,6 +125,25 @@ describe('PlayFrame — each tab keeps its scroll (r6 A10)', () => {
     rerender(at('centre'))
     expect(centre.scrollTop).toBe(120)
   })
+
+  test('narrow: every pane is a kit tab, and open names the tab shown', () => {
+    const { container } = render(
+      <PlayFrame
+        wide={false}
+        bar={null}
+        panes={PANES}
+        tab="start"
+        onTab={() => undefined}
+        foot={null}
+        labels={['Units', 'Actions', 'Side']}
+      />
+    )
+    const host = container.querySelector('st-live')
+    expect(host?.getAttribute('open') ?? (host as { open?: string } | null)?.open).toBe('start')
+    const marked = [...container.querySelectorAll<HTMLElement>('[data-live-name]')]
+    expect(marked.map((p) => p.dataset.liveName).sort()).toEqual(PANES.map((p) => p.value).sort())
+    for (const pane of marked) expect(pane.dataset.liveTab).toBeTruthy()
+  })
 })
 
 describe('PlayFrame — a sheet on the screen (play.md §18)', () => {
@@ -147,20 +170,17 @@ describe('PlayFrame — a sheet on the screen (play.md §18)', () => {
 // answered or dismissed the frame takes the room back (the page never
 // scrolls, so nothing else would tell it its top moved).
 describe('PlayFrame — fills the window below its top', () => {
-  test('it takes back the room a dismissed notice leaves', () => {
+  test('the kit sizes the dashboard; a dismissed notice asks it to fit again', () => {
     const { container } = render(frame())
-    const host = container.querySelector('.su-play-root') as HTMLElement
-    let top = 77
-    host.getBoundingClientRect = () => ({ top }) as DOMRect
-    act(() => {
-      window.dispatchEvent(new Event('resize'))
-    })
-    expect(host.style.height).toBe(`${window.innerHeight - 77}px`)
-    top = 0
+    const live = container.querySelector('st-live') as HTMLElement & { refit: () => void }
+    let fits = 0
+    live.refit = () => {
+      fits += 1
+    }
     act(() => {
       window.dispatchEvent(new Event(NOTICES_RESIZED))
     })
-    expect(host.style.height).toBe(`${window.innerHeight}px`)
+    expect(fits).toBe(1)
   })
 })
 
@@ -191,13 +211,16 @@ describe('PlayFrame — a skip link is the screen’s first Tab stop', () => {
     />
   )
 
-  test('it comes before the bar, opens its pane and lands on the pane’s first control', () => {
+  test('it comes before the bar, opens its pane and lands on the pane’s first control', async () => {
     const opened: string[] = []
     const { getByRole, container } = render(skipping((tab) => opened.push(tab)))
     const link = getByRole('link', { name: 'Skip to actions' })
     expect(container.querySelector('a, button')).toBe(link)
     act(() => link.click())
     expect(opened).toEqual(['centre'])
-    expect(document.activeElement).toBe(getByRole('button', { name: 'Use' }))
+    // The focus follows once the kit has shown the pane.
+    await (container.querySelector('st-live') as { updateComplete?: Promise<unknown> } | null)
+      ?.updateComplete
+    expect(document.activeElement).toBe(container.querySelector('[data-first]'))
   })
 })
