@@ -3,7 +3,9 @@
  *
  * Three build details worth knowing:
  *
- * 1. The shared markdown files are read from disk **at build time**.
+ * 1. The shared markdown files are read from disk **at build time**, and the bio
+ *    ("About the Dev") from jrvs-works/about, the one source every family site
+ *    reads, through the kit's `loadAbout` (its own copy when offline).
  *    This module only ever runs in the build (and in `astro dev`, which is the
  *    same render path), so a `node:fs` read here costs the browser nothing.
  *    Each is found by walking up from this module rather than from
@@ -22,6 +24,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { PRODUCT } from 'game-domain/product'
+import { loadAbout } from 'kithtown'
 import { X } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { Fragment } from 'react'
@@ -51,7 +54,7 @@ function repoRootFile(name: string): string {
 
 // The shared colophon prose, read at build time from the repo root. This page
 // is the About page of both tools: the app links here and keeps no copy.
-const aboutJrvsMd = readFileSync(repoRootFile('ABOUT_JRVS.md'), 'utf8')
+const aboutJrvsMd = (await loadAbout()).markdown
 const llmStatementMd = readFileSync(repoRootFile('LLM_STATEMENT.md'), 'utf8')
 const specialThanksMd = readFileSync(repoRootFile('SPECIAL_THANKS.md'), 'utf8')
 
