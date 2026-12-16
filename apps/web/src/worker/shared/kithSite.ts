@@ -100,12 +100,20 @@ function accountOf(
   )
 }
 
-/** The rooms' name here for somebody Kith names by `names`, or null when nobody here signs in as them. */
+/**
+ * The rooms' name here for somebody Kith names by `names`, or null when nobody
+ * here signs in as them. Only an account Kith could name: one with Discord, or
+ * one tied to Kith. An `account:` name is in Kith's namespace, never this
+ * site's own account ids.
+ */
 export async function personHere(sql: Sql, names: readonly string[]): Promise<string | null> {
   if (names.length === 0) return null
   const accountId = await accountIdOfPerson(sql, names, HAND_OFF)
   const account = accountId === null ? null : await accountById(sql, accountId)
-  return account === null ? null : personOfAccount(account, HAND_OFF.trusts)
+  if (account === null) return null
+  const kithKnows =
+    account.discordId !== null || account.centralId?.startsWith(`${HAND_OFF.trusts}:`) === true
+  return kithKnows ? personOfAccount(account, HAND_OFF.trusts) : null
 }
 
 /** A Game they mediate that they linked to the Kith table themselves, first linked. */

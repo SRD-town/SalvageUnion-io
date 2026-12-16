@@ -123,6 +123,19 @@ export function keepSeatAnswer(
 }
 
 /**
+ * Whether Kith names this person so: a Discord id, or `account:<id>` of an
+ * account here tied to Kith's account `<id>`. Never this site's own account ids.
+ */
+async function kithKnows(db: SharedDb, person: string): Promise<boolean> {
+  if (!person.startsWith('account:')) return true
+  const tied = await db
+    .prepare('select 1 as tied from accounts where central_id = ?1')
+    .bind(`kith:${person.slice('account:'.length)}`)
+    .first<{ tied: number }>()
+  return tied !== null
+}
+
+/**
  * Seat `discordId` at the Game's Kith table; whether Kith seated them. Never
  * throws. Kith's answer, yes or a refusal, is kept (`kith_seat_asks`); with
  * `unasked`, only where none is kept for that table, so opening the Game never
@@ -136,7 +149,7 @@ export async function seatAt(
   discordId: string,
   { unasked = false }: { unasked?: boolean } = {}
 ): Promise<boolean> {
-  if (!isKithPerson(discordId)) return false
+  if (!isKithPerson(discordId) || !(await kithKnows(db, discordId))) return false
   try {
     const link = await db
       .prepare('select kith_campaign_id from kith_links where game_id = ?1')

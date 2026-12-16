@@ -104,6 +104,11 @@ describe('KithSite.account', () => {
       (await site.account({ discordId: '333333333333333333', aliases: ['account:k-2'] })).held
     ).toBe(true)
     expect((await site.account({ discordId: 'account:u-2' })).held).toBe(false)
+    // An account here with neither Discord nor a tie: Kith's names never reach it.
+    await d1Sql(db as never).run(
+      "insert into accounts (account_id, discord_id, central_id, name, created_at, updated_at) values ('u-3', null, null, 'Sam', 1, 1)"
+    )
+    expect((await site.account({ discordId: 'account:u-3' })).held).toBe(false)
   })
 })
 
