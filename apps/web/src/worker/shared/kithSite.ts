@@ -1,0 +1,263 @@
+/**
+ * Kith's door into salvageunion.io (ADR-070, [kith.md §6](../../../../../docs/architecture/kith.md)):
+ * a Mediator who makes a table on Kith and picks Salvage Union may have it made
+ * here too. Kith calls `KithSite.provision` (`../kithSite.ts`, a service
+ * binding) with who they are on Discord and the Kith table, and gets back the
+ * Game's address.
+ *
+ * Provisioning makes, for them:
+ *
+ *   - their account, found by Discord id, or made as their first sign-in makes it;
+ *   - a Game named for the Kith table, theirs as Organiser and Mediator, made
+ *     as "New Game" makes one (`games.create`);
+ *   - its link to the Kith table (`kith_links`), so the Game's Kith section
+ *     shows the table at once.
+ *
+ * Asking twice for one Kith table answers the same Game, and two calls at once
+ * make one. A Game they linked to it themselves, as its Mediator or Organiser,
+ * is answered as it is. A Mediator can still make a Game here alone: nothing here runs
+ * unless Kith asks.
+ */
+import { accountIdOf, saveAccount } from 'kithtown/worker/auth'
+import type { Sql } from 'kithtown/worker/d1'
+import type { SharedDb } from './db'
+import type { CallDeps } from './gameCalls'
+import { gameCall } from './gameCalls'
+import { bindLinkedChannel } from './kith'
+
+const SITE_ORIGIN = 'https://salvageunion.io'
+
+/** What Kith knows of the Mediator and the table they made there. */
+export type ProvisionInput = {
+  /** Their Discord id: the one key both products share. */
+  discordId: string
+  /** Their name and avatar on Discord, as Kith last saw them. */
+  name: string
+  avatarUrl: string | null
+  /** The Kith table's campaign id, and its name. */
+  kithCampaignId: string
+  campaignName: string
+}
+
+/** The Game made (or found) here for a Kith table. */
+export type Provisioned = { gameId: string; url: string }
+
+/** Why provisioning refused. Kith shows the Mediator the message. */
+export class ProvisionRefusal extends Error {
+  override name = 'ProvisionRefusal'
+}
+
+/**
+ * Kith is trusted for the table: it asks only for a table its caller just made
+ * there and runs, so the table is not read back from Kith here (as `linkKith`
+ * reads it for a link made by hand on this site).
+ */
+const DISCORD_ID = /^\d{1,20}$/
+/** A Discord avatar, as sign-in keeps one (`discordAvatar`): theirs, or Discord's default. */
+const avatarOf = (discordId: string, url: unknown): string | null =>
+  typeof url === 'string' &&
+  (url.startsWith(`https://cdn.discordapp.com/avatars/${discordId}/`) ||
+    url.startsWith('https://cdn.discordapp.com/embed/avatars/'))
+    ? url
+    : null
+/** Kith's campaign ids (`kithtown/client`'s `kithCampaignId`). */
+const KITH_CAMPAIGN_ID = /^[A-Za-z0-9_-]{1,64}$/
+/** As long as a Game's name may be. */
+const MAX_NAME = 80
+
+export type KithSiteDeps = Omit<CallDeps, 'newId'> & {
+  /** The shared database as sign-in reads it. */
+  sql: Sql
+  newId: () => string
+}
+
+const gameUrl = (gameId: string) => `${SITE_ORIGIN}/campaigns/${gameId}`
+
+/** The input, checked: an RPC caller's types are not enforced on the wire. */
+function checked(input: ProvisionInput): ProvisionInput {
+  const { discordId, name, avatarUrl, kithCampaignId, campaignName } = input ?? {}
+  if (typeof discordId !== 'string' || !DISCORD_ID.test(discordId))
+    throw new ProvisionRefusal('Not a Discord account')
+  if (typeof kithCampaignId !== 'string' || !KITH_CAMPAIGN_ID.test(kithCampaignId))
+    throw new ProvisionRefusal('Not a Kith table')
+  if (typeof campaignName !== 'string' || campaignName.trim() === '')
+    throw new ProvisionRefusal('A Game needs a name')
+  return {
+    discordId,
+    kithCampaignId,
+    campaignName,
+    name: typeof name === 'string' ? name : '',
+    avatarUrl: avatarOf(discordId, avatarUrl),
+  }
+}
+
+/** Their account: the one their Discord id signs in to, made now as sign-in makes it if need be. */
+async function accountOf(sql: Sql, input: ProvisionInput, now: number): Promise<string> {
+  const known = await accountIdOf(sql, input.discordId)
+  if (known !== null) return known
+  const accountId = crypto.randomUUID()
+  try {
+    await saveAccount(
+      sql,
+      {
+        accountId,
+        discordId: input.discordId,
+        name: input.name.trim() || null,
+        avatarUrl: input.avatarUrl,
+        email: null,
+      },
+      now
+    )
+    return accountId
+  } catch (error) {
+    // Made at the same moment by a sign-in or another call: theirs stands.
+    const made = await accountIdOf(sql, input.discordId)
+    if (made === null) throw error
+    return made
+  }
+}
+
+/** A Game they mediate or organise that they linked to the Kith table themselves, first linked. */
+async function handLinked(
+  db: SharedDb,
+  discordId: string,
+  kithCampaignId: string
+): Promise<string | null> {
+  const row = await db
+    .prepare(
+      `select k.game_id from kith_links k join memberships m on m.game_id = k.game_id
+       where k.kith_campaign_id = ?1 and m.discord_id = ?2 and (m.mediator = 1 or m.organizer = 1)
+       order by k.linked_at, k.game_id limit 1`
+    )
+    .bind(kithCampaignId, discordId)
+    .first<{ game_id: string }>()
+  return row?.game_id ?? null
+}
+
+/** The Game id chosen for them and the Kith table, choosing `fresh` unless one was chosen first. */
+async function claimed(
+  db: SharedDb,
+  input: ProvisionInput,
+  fresh: string,
+  now: number
+): Promise<string> {
+  await db
+    .prepare(
+      `insert into kith_provisions (discord_id, kith_campaign_id, game_id, made_at)
+       values (?1, ?2, ?3, ?4) on conflict (discord_id, kith_campaign_id) do nothing`
+    )
+    .bind(input.discordId, input.kithCampaignId, fresh, now)
+    .run()
+  const row = await db
+    .prepare('select game_id from kith_provisions where discord_id = ?1 and kith_campaign_id = ?2')
+    .bind(input.discordId, input.kithCampaignId)
+    .first<{ game_id: string }>()
+  if (row === null) throw new ProvisionRefusal('The Game could not be made')
+  return row.game_id
+}
+
+/**
+ * Make the Mediator's account, Game and its Kith link here for a Kith table,
+ * or find them. The Game's id is chosen once (`kith_provisions`) and making a
+ * Game is a no-op for an id already made, so a call that failed partway, asked
+ * again, finishes that same Game, and two calls at once make one.
+ */
+export async function provision(
+  raw: ProvisionInput,
+  deps: KithSiteDeps,
+  now: number = Date.now()
+): Promise<Provisioned> {
+  const input = checked(raw)
+  const accountId = await accountOf(deps.sql, input, now)
+  /** Whether the chosen Game is made and theirs already: then it is not made again. */
+  let theirs = false
+  let chosen = await deps.db
+    .prepare(
+      'select game_id, linked_at from kith_provisions where discord_id = ?1 and kith_campaign_id = ?2'
+    )
+    .bind(input.discordId, input.kithCampaignId)
+    .first<{ game_id: string; linked_at: number | null }>()
+  if (chosen !== null) {
+    const state = await deps.db
+      .prepare(
+        `select exists (select 1 from games where game_id = ?1) as made,
+           exists (select 1 from memberships where game_id = ?1 and discord_id = ?2) as member`
+      )
+      .bind(chosen.game_id, input.discordId)
+      .first<{ made: number; member: number }>()
+    // Made, linked and theirs: answered as it stands now, whatever they have done with it since.
+    if (state?.made && state.member && chosen.linked_at !== null)
+      return { gameId: chosen.game_id, url: gameUrl(chosen.game_id) }
+    // Made, but they left it: that one is not theirs any more, and a new one is made. The one
+    // they left stays linked to the Kith table for those still in it: that link is theirs now.
+    if (state?.made && !state.member) {
+      // That row only: a call at the same moment may have chosen a new one already.
+      await deps.db
+        .prepare(
+          'delete from kith_provisions where discord_id = ?1 and kith_campaign_id = ?2 and game_id = ?3'
+        )
+        .bind(input.discordId, input.kithCampaignId, chosen.game_id)
+        .run()
+      chosen = null
+    }
+    // Not made or not linked yet (a call that failed partway, or one at work now): finished below.
+    // Made and theirs already: never made again, since its Mediator appointment would undo
+    // a handover since. (Should a first call have stopped between making the Game and
+    // appointing them, they appoint themself, as Organiser, by hand.)
+    theirs = Boolean(state?.made && state.member)
+  }
+  if (!theirs) {
+    // A Game they linked to the table themselves since stands in for one not made yet.
+    const own = await handLinked(deps.db, input.discordId, input.kithCampaignId)
+    if (own !== null && own !== chosen?.game_id) {
+      if (chosen !== null) {
+        // A first call may have made that Game in its room and stopped before it was
+        // published: published now, it shows in their list like any Game they made.
+        await deps
+          .game(chosen.game_id)
+          .republish()
+          .catch(() => undefined)
+        await deps.db
+          .prepare(
+            'delete from kith_provisions where discord_id = ?1 and kith_campaign_id = ?2 and game_id = ?3'
+          )
+          .bind(input.discordId, input.kithCampaignId, chosen.game_id)
+          .run()
+      }
+      return { gameId: own, url: gameUrl(own) }
+    }
+  }
+  const gameId = chosen?.game_id ?? (await claimed(deps.db, input, deps.newId(), now))
+
+  const who = { discordId: input.discordId, accountId }
+  const name = input.campaignName.trim().slice(0, MAX_NAME)
+  if (!theirs) {
+    const made = await gameCall('games.create', { name, mediator: true }, who, {
+      ...deps,
+      newId: () => gameId,
+    })
+    if (made === null || !made.ok)
+      throw new ProvisionRefusal(made?.ok === false ? made.refusal : 'The Game could not be made')
+  }
+  // The link, unless the Game was linked since to another table: their own choice holds.
+  const current = await deps.db
+    .prepare('select kith_campaign_id from kith_links where game_id = ?1')
+    .bind(gameId)
+    .first<{ kith_campaign_id: string }>()
+  if (current === null || current.kith_campaign_id === input.kithCampaignId) {
+    await deps.db
+      .prepare(
+        `insert into kith_links (game_id, kith_campaign_id, linked_at) values (?1, ?2, ?3)
+         on conflict (game_id) do nothing`
+      )
+      .bind(gameId, input.kithCampaignId, now)
+      .run()
+    const kithDeps = { db: deps.db, game: deps.game as never, kith: deps.kith, bot: deps.bot }
+    await bindLinkedChannel(kithDeps, who, gameId, input.kithCampaignId)
+  }
+  await deps.db
+    .prepare('update kith_provisions set linked_at = ?3 where discord_id = ?1 and game_id = ?2')
+    .bind(input.discordId, gameId, now)
+    .run()
+  return { gameId, url: gameUrl(gameId) }
+}

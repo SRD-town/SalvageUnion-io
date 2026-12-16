@@ -30,9 +30,12 @@ declare module 'cloudflare:workers' {
     webSocketMessage?(ws: WebSocket, message: string | ArrayBuffer): void | Promise<void>
   }
 
-  export abstract class WorkerEntrypoint<Env = unknown> implements Rpc.WorkerEntrypointBranded {
+  export abstract class WorkerEntrypoint<Env = unknown, Props = unknown>
+    implements Rpc.WorkerEntrypointBranded
+  {
     [Rpc.__WORKER_ENTRYPOINT_BRAND]: never
-    protected ctx: ExecutionContext
+    /** `props`: what the binding that called this entrypoint set (its `wrangler.jsonc`). */
+    protected ctx: ExecutionContext & { readonly props: Props }
     protected env: Env
     constructor(ctx: ExecutionContext, env: Env)
   }

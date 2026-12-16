@@ -38,3 +38,17 @@ written there is kept.
 5. **Kith is optional.** The crew, seats, Downtime, Stop Sign and play stay this site's; Kith never
 writes a Game. Unbound (a Preview), unreachable or answering nothing, the
 section says Kith can't be reached and the Game plays on.
+
+6. **Made on Kith.** A Mediator who makes a table on Kith and picks Salvage
+Union may have it made here too: Kith calls the `KithSite` entrypoint
+(`apps/web/src/worker/kithSite.ts`) by a service binding, which only a Worker
+on this Cloudflare account can make; its props name it `{ caller: "kith" }`.
+It finds or makes their account by Discord id, makes a Game named for the Kith
+table with them as Organiser and Mediator, links it, and answers the Game's
+address, binding the table's channel as a link by hand does. The Game's id is
+chosen once (`kith_provisions`), so asking again, or twice at once, answers the
+same Game, as it stands (a later unlink holds). One they left is replaced by a
+new one; the one they left stays linked for those still in it. What is "made"
+and whose is read from the shared rows, so for the moment a Game takes to
+publish its end it can still be answered, as the Games list shows it. A Game they linked to that table themselves, as its Mediator or
+Organiser, is answered as it is. A Mediator can still make a Game here alone.
