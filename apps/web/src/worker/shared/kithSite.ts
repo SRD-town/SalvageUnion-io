@@ -31,7 +31,8 @@ import {
 import type { SharedDb } from './db'
 import type { CallDeps } from './gameCalls'
 import { gameCall } from './gameCalls'
-import { bindLinkedChannel, gameFor } from './kith'
+import { bindLinkedChannel } from './kith'
+import { gameFor, keepSeatAnswer } from './kithSeats'
 
 /** A Game its Mediator took off Kith.town (`kith_unlinked`): Kith hears this. */
 const TAKEN_OFF = 'Its Mediator took that Game off Kith.town'
@@ -411,7 +412,12 @@ export async function seat(
     .prepare('select 1 from memberships where game_id = ?1 and discord_id = ?2')
     .bind(game.gameId, discordId)
     .first()
-  if (member !== null) return answer
+  // Kith seated them there: opening the Game never asks it again for this table (`seatAt`).
+  const seatedThere = () => keepSeatAnswer(deps.db, game.gameId, discordId, kithCampaignId, now)
+  if (member !== null) {
+    await seatedThere()
+    return answer
+  }
   // A removal the Mediator made here holds: only the Game's own invite brings them back.
   const removed = await deps.db
     .prepare('select 1 from kith_seat_removals where game_id = ?1 and discord_id = ?2')
@@ -448,6 +454,7 @@ export async function seat(
     throw new ProvisionRefusal(
       joined?.ok === false ? joined.refusal : 'The seat could not be taken'
     )
+  await seatedThere()
   return answer
 }
 

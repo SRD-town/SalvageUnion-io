@@ -750,6 +750,11 @@ describe('a Game run on Kith (ADR-070)', () => {
     // Seated once: the next read asks nothing more.
     await w.call('kith.table', { gameId }, RILEY)
     expect(kith.writes.filter((x) => x.path === '/campaigns/hollow/seat')).toHaveLength(1)
+    // They leave the table on Kith.town (their record there stays): opening the Game never
+    // seats them there again; only leaving the Game and joining it again would.
+    seatedOnKith.delete(RILEY.discordId)
+    expect(await w.call('kith.table', { gameId }, RILEY)).toMatchObject({ table: null })
+    expect(kith.writes.filter((x) => x.path === '/campaigns/hollow/seat')).toHaveLength(1)
   })
 
   test('Kith.town away seats nobody: the player’s read waits on one call, not two', async () => {
@@ -777,6 +782,11 @@ describe('a Game run on Kith (ADR-070)', () => {
       table: null,
     })
     expect(whileAway.filter((x) => x.startsWith('PUT'))).toEqual([])
+    // Back: the seat Kith never answered is asked again.
+    up = true
+    expect(await w.call('kith.table', { gameId }, RILEY)).toMatchObject({
+      table: { name: 'The Hollow Crown' },
+    })
   })
 
   test('a channel the Mediator picked by hand stays the Game’s', async () => {
