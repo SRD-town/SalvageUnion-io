@@ -70,14 +70,17 @@ export const RULES_KIND_BOOST: Readonly<Record<string, number>> = {
   'roll-tables': 2,
 }
 
-const RANKING: SearchRanking = {
-  aliases: searchAliasTable(ALIASES_AS_PRINTED),
-  kindBoost: RULES_KIND_BOOST,
+let ranking: SearchRanking | undefined
+
+/** SU's ranking, built on first use: a page that only matches names never builds the aliases. */
+function rankingOf(): SearchRanking {
+  ranking ??= { aliases: searchAliasTable(ALIASES_AS_PRINTED), kindBoost: RULES_KIND_BOOST }
+  return ranking
 }
 
 /** The aliases of the entity of this lowered name, or none. */
 export function searchAliases(nameText: string): readonly string[] {
-  return kitSearchAliases(nameText, RANKING.aliases)
+  return kitSearchAliases(nameText, rankingOf().aliases)
 }
 
 /** What a matcher knows about one hit: the kit's facts, the kind as SU's schema name. */
@@ -99,7 +102,7 @@ export function scoreSearchMatch(facts: SearchMatchFacts): number {
   const { schemaName, ...rest } = facts
   const score = kitScoreSearchMatch(
     schemaName === undefined ? rest : { ...rest, kind: schemaName },
-    RANKING
+    rankingOf()
   )
   const boost = facts.embedded ? 0 : (RULES_KIND_BOOST[schemaName ?? ''] ?? 0)
   return score >= KIT_BOOST_UNDER ? score + boost / 1000 : score

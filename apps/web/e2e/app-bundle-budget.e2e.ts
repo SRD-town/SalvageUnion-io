@@ -139,7 +139,9 @@ test.describe('bundle-size budget', { tag: '@pr' }, () => {
     // CreateModeChooser, NOT the wizard, and this would measure the chooser's
     // chunk under the wizard's name. `mode=guided` always mounts PilotWizard
     // (NewEntityScreen.tsx).
-    const CEILING = 2_390_000
+    // 2_390_000 -> 2_400_000 (4.30.2): search ranks on the kit (kithtown), ~6 KB more
+    // than SU's own copy, in the chunk every route shares.
+    const CEILING = 2_400_000
     const totals = await captureRouteJs(page, '/pilots/new?mode=guided')
     report('/pilots/new?mode=guided (wizard)', totals, CEILING)
     expect(totals.bytes).toBeLessThan(CEILING)
