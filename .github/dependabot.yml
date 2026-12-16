@@ -3,14 +3,18 @@
 # docs/ARCHITECTURE.md#dependencies.
 version: 2
 updates:
-  # The owner's own libraries (kithtown and @kithtown/*, @randsum/*), the day each
-  # ships: one grouped PR, merged once its checks are green. No cooldown, like
-  # bunfig.toml's minimumReleaseAgeExcludes for them. Everything else is
-  # updated by hand.
-  - package-ecosystem: 'bun' # zizmor: ignore[dependabot-cooldown] own libraries, same day
+  # The owner's own libraries (kithtown, @kithtown/*, @randsum/*), the day each
+  # ships: one grouped PR, merged once its checks are green. Dependabot holds
+  # every release back 3 days unless told otherwise, and the kit ships several
+  # times a day, so the cooldown exempts every allowed package, like
+  # bunfig.toml's minimumReleaseAgeExcludes. Everything else is updated by hand.
+  - package-ecosystem: 'bun'
     directory: '/'
     schedule:
       interval: 'daily'
+    cooldown:
+      default-days: 7
+      exclude: ['kithtown', '@kithtown/*', '@randsum/*']
     allow:
       - dependency-name: 'kithtown'
       - dependency-name: '@kithtown/*'
