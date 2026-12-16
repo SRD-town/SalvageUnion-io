@@ -4,6 +4,7 @@
  * read-only for a crewmate, down at 0 HP and never at max 0.
  */
 
+import 'kithtown/ui/share'
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { npcFixture } from '../../../components/__tests__/fixtures'
@@ -207,7 +208,9 @@ describe('the sheet', () => {
     })
     expect(screen.getByRole('dialog')).toBeTruthy()
     expect(screen.getByText(/choose who can see sergeant kessler/i)).toBeTruthy()
-    expect((screen.getByRole('radio', { name: /^public/i }) as HTMLInputElement).checked).toBe(
+    // The answers are the kit's st-share, in its shadow root.
+    const share = document.querySelector('st-share')
+    expect(share?.shadowRoot?.querySelector<HTMLInputElement>('input[value="link"]')?.checked).toBe(
       false
     )
   })

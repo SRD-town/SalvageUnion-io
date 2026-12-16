@@ -6,6 +6,8 @@ export const buildSharingCopy = messages({
   qrCodeLinkingToThis: 'QR code linking to this sheet',
   whichGame: 'Which Game',
   copyPublicLink: 'Copy public link',
+  copy: 'Copy',
+  publicLink: 'Public link',
   scanToOpenOnAnother: 'Scan to open on another device.',
   shareStatus: 'Share status',
   chooseWhoCanSee: 'Choose who can see {name}.',
@@ -23,5 +25,6 @@ export const buildSharingCopy = messages({
   shareOnReferenceHint:
     'Shows it on its chassis’s page, in a Homebrew section beneath the book’s patterns, and on the Homebrew page, credited to you.',
   shareNotSaved: 'That could not be saved. Try again.',
+  shareCouldNotLoad: 'Sharing could not load. Close this and try again.',
   couldNotCopy: 'Could not copy. Select the link and copy it manually.',
 })

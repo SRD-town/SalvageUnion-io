@@ -89,7 +89,8 @@ test('publish the live public sheet and open it with no account', async ({ page,
     dialog.getByRole('button', { name: /copy public link/i }),
     'The copy control appears only once publicSheet.setPublic succeeded.'
   ).toBeVisible()
-  const link = (await dialog.locator('code').first().innerText()).trim()
+  // The address is st-share's readonly field (Playwright reads through its shadow root).
+  const link = (await dialog.locator('st-share [part="url"]').inputValue()).trim()
   // An app route, under the app's base (ADR-048).
   expect(link).toMatch(new RegExp(`^https?://[^/]+${BASE}/p/pilot/[^/]+$`))
 

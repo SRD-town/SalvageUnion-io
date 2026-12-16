@@ -1,7 +1,7 @@
 /**
  * ShareSettings — who can see one player thing, set where it stands: the
- * "Who can see it" answers (`WhoCanSee`), and, while it is Public, the link, a
- * copy button and a QR of it inside that answer's frame.
+ * "Who can see it" answers (`WhoCanSee`, the kit's `st-share`), and, while it
+ * is Public, the link, a copy button and a QR of it inside that answer's frame.
  *
  * One control for the five kinds a player can share (`lib/sharing/visibility.ts`).
  * Each answer writes as it is picked, server first:
@@ -24,11 +24,10 @@
  */
 
 import { publicPath } from 'game-domain/entityKinds'
-import { Copy } from 'lucide-react'
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties } from 'react'
 import { useState } from 'react'
-import { CopiedIcon, CopiedStatus, FieldError, Switch, useCopied } from '../../components/app'
-import { Button, Field, Select, Stack, tokens } from '../../components/index'
+import { FieldError, Switch } from '../../components/app'
+import { Field, Select, Stack, tokens } from '../../components/index'
 import { useMe } from '../../lib/account/accountApi'
 import { useServerAction } from '../../lib/connection/useServerAction'
 import { useSoftLinkList } from '../../lib/entities'
@@ -66,28 +65,6 @@ const MUTED_CAPTION = {
   fontSize: tokens.fontSize.chip,
   lineHeight: 'calc(1 / 0.75)',
 } satisfies CSSProperties
-
-const ROW = { display: 'flex', alignItems: 'center', gap: tokens.space[8] } satisfies CSSProperties
-
-const URL_TEXT = {
-  ...MUTED_CAPTION,
-  minWidth: 0,
-  flex: '1 1 0%',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-} satisfies CSSProperties
-
-const NO_SHRINK = { flexShrink: 0 } satisfies CSSProperties
-
-/** The QR on the left, what goes with it on the right; the link along the bottom. */
-const QR_ROW = {
-  display: 'flex',
-  alignItems: 'flex-start',
-  gap: tokens.space[12],
-} satisfies CSSProperties
-
-const QR_SIDE = { flex: '1 1 0%', minWidth: 0 } satisfies CSSProperties
 
 const QR_NOTE = { ...MUTED_CAPTION, margin: 0 } satisfies CSSProperties
 
@@ -148,14 +125,10 @@ function SheetShareSettings({
           void share.run(next)
         }}
         disabled={busy}
-        details={{
-          link: (
-            <ShareLink
-              url={appUrl(publicPath(kind, appId, name))}
-              clipboardWriter={clipboardWriter}
-            />
-          ),
-        }}
+        url={appUrl(publicPath(kind, appId, name))}
+        qr={<LinkQr url={appUrl(publicPath(kind, appId, name))} />}
+        aside={<p style={QR_NOTE}>{buildSharingCopy('scanToOpenOnAnother')}</p>}
+        clipboardWriter={clipboardWriter}
       />
       {error !== null && <FieldError spaceAbove={8}>{error}</FieldError>}
     </Stack>
@@ -204,19 +177,21 @@ function PatternShareSettings({ appId, name, clipboardWriter }: ShareSettingsPro
         value={value}
         onChange={(next) => choose(next)}
         disabled={busy}
-        details={{
-          link: (
-            <ShareLink
-              url={appUrl(publicPath('pattern', appId, name))}
-              clipboardWriter={clipboardWriter}
-              aside={<ShareOnReference appId={appId} shared={mine?.homebrew === true} />}
-            />
-          ),
-        }}
+        url={appUrl(publicPath('pattern', appId, name))}
+        qr={<LinkQr url={appUrl(publicPath('pattern', appId, name))} />}
+        aside={
+          <Stack gap={8}>
+            <ShareOnReference appId={appId} shared={mine?.homebrew === true} locked={busy} />
+            <p style={QR_NOTE}>{buildSharingCopy('scanToOpenOnAnother')}</p>
+          </Stack>
+        }
+        clipboardWriter={clipboardWriter}
       >
         {value === 'game' && gameChoices.length > 1 && (
           <Field label={buildSharingCopy('whichGame')} htmlFor={`share-game-${appId}`}>
             <Select
+              // Slotted into st-share, so its fieldset does not lock it.
+              disabled={busy || value === null}
               id={`share-game-${appId}`}
               value={gameId ?? ''}
               onChange={(e) => {
@@ -239,7 +214,16 @@ function PatternShareSettings({ appId, name, clipboardWriter }: ShareSettingsPro
 }
 
 /** A link-shared pattern's second opt-in: Homebrew on the Reference (ADR-061). */
-function ShareOnReference({ appId, shared }: { appId: string; shared: boolean }) {
+function ShareOnReference({
+  appId,
+  shared,
+  locked,
+}: {
+  appId: string
+  shared: boolean
+  /** The visibility write is in flight. */
+  locked: boolean
+}) {
   const setShared = useSharingAct<{ patternId: string; shared: boolean }>(
     'homebrew.setShared',
     null
@@ -251,77 +235,16 @@ function ShareOnReference({ appId, shared }: { appId: string; shared: boolean })
   return (
     <Stack gap={4}>
       <div>
-        <Switch checked={shared} disabled={write.pending} onChange={(next) => void write.run(next)}>
+        <Switch
+          checked={shared}
+          disabled={write.pending || locked}
+          onChange={(next) => void write.run(next)}
+        >
           {buildSharingCopy('shareOnReference')}
         </Switch>
       </div>
       <p style={QR_NOTE}>{buildSharingCopy('shareOnReferenceHint')}</p>
       {write.error !== null && <FieldError spaceAbove={8}>{write.error}</FieldError>}
-    </Stack>
-  )
-}
-
-/**
- * The public link while there is one: a QR of it on the left; on the right,
- * `aside` (a pattern's SRD switch) and the scan note, then the URL and its copy
- * button at the foot.
- */
-function ShareLink({
-  url,
-  aside,
-  clipboardWriter = (text) => navigator.clipboard.writeText(text),
-}: {
-  url: string
-  aside?: ReactNode
-  clipboardWriter?: (text: string) => Promise<void>
-}) {
-  const { copied, flash } = useCopied()
-  const [error, setError] = useState<string | null>(null)
-
-  async function copy(): Promise<void> {
-    try {
-      await clipboardWriter(url)
-      setError(null)
-      flash()
-    } catch {
-      setError(buildSharingCopy('couldNotCopy'))
-    }
-  }
-
-  return (
-    <Stack gap={8}>
-      {/*
-        Passing a phone across a table is the actual use, so the QR needs no
-        heading and no placeholder — it is simply there while there is a
-        public link to encode.
-      */}
-      <div style={QR_ROW}>
-        <LinkQr url={url} />
-        <div style={QR_SIDE}>
-          <Stack gap={8}>
-            {aside}
-            <p style={QR_NOTE}>{buildSharingCopy('scanToOpenOnAnother')}</p>
-          </Stack>
-          <div style={ROW}>
-            <code style={URL_TEXT}>{url}</code>
-            <Button
-              size="compact"
-              onClick={() => void copy()}
-              aria-label={buildSharingCopy('copyPublicLink')}
-              style={NO_SHRINK}
-            >
-              <CopiedIcon
-                copied={copied}
-                size="compact"
-                word
-                icon={<Copy aria-hidden="true" size={tokens.iconSize.compact} />}
-              />
-            </Button>
-            <CopiedStatus copied={copied} />
-          </div>
-        </div>
-      </div>
-      {error !== null && <FieldError spaceAbove={8}>{error}</FieldError>}
     </Stack>
   )
 }

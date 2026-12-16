@@ -1,9 +1,11 @@
+import 'kithtown/ui/share'
 import 'kithtown/ui/switch'
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 /**
- * ShareStatusDialog when Connected: one "Who can see it" control for every
+ * ShareStatusDialog when Connected: one "Who can see it" control (the kit's
+ * st-share, read through its shadow root) for every
  * kind a player shares — Only me, My Game's crew, Public — and,
  * while it is shared by link, the `/p/:kind/:appId` link, a copy button and a
  * QR of it (ADR-032, ADR-036). No snapshot control survives anywhere in it.
@@ -80,9 +82,40 @@ function renderDialog({
   )
 }
 
-function radio(name: RegExp): HTMLInputElement {
-  return screen.getByRole('radio', { name }) as HTMLInputElement
+/**
+ * The kit's st-share keeps its fieldset, radios, link and Copy in its shadow
+ * root, which a role query does not enter: read them there.
+ */
+function shadow(): ShadowRoot {
+  const root = document.querySelector('st-share')?.shadowRoot
+  if (!root) throw new Error('no st-share rendered')
+  return root
 }
+
+/** Each answer by its words, as the radio's value. */
+const ANSWERS: [RegExp, string][] = [
+  [/only me/i, 'private'],
+  [/my game’s crew/i, 'game'],
+  [/^public/i, 'link'],
+]
+
+function radio(name: RegExp): HTMLInputElement {
+  const value = ANSWERS.find(([words]) => words.source === name.source)?.[1]
+  const input = shadow().querySelector<HTMLInputElement>(`input[type="radio"][value="${value}"]`)
+  if (!input) throw new Error(`no ${name} radio`)
+  // Its words are the label it sits in: the answer asked for is the one shown.
+  expect(input.closest('label')?.querySelector('[part="label"]')?.textContent ?? '').toMatch(name)
+  return input
+}
+
+/** The link's address while there is one. */
+const linkShown = () => shadow().querySelector<HTMLInputElement>('[part="url"]')?.value ?? null
+
+/** The Copy button while there is a link. */
+const copyButton = () => shadow().querySelector<HTMLButtonElement>('[part="copy"]')
+
+/** The shadow root's words: legend, answers and their hints, and any error. */
+const shareText = () => shadow().textContent ?? ''
 
 beforeEach(() => {
   forgetTableState()
@@ -97,15 +130,15 @@ describe('ShareStatusDialog — a sheet on the shelf, not shared', () => {
       renderDialog()
     })
 
-    expect(screen.getByRole('group', { name: /who can see it/i })).toBeTruthy()
+    expect(shadow().querySelector('legend')?.textContent).toMatch(/who can see it/i)
     expect(radio(/only me/i).checked).toBe(true)
     expect(radio(/^public/i).checked).toBe(false)
     // On the shelf there is no crew to share with: shown, disabled, explained.
     expect(radio(/my game’s crew/i).disabled).toBe(true)
-    expect(screen.getByText(/move it into a game/i)).toBeTruthy()
+    expect(shareText()).toMatch(/move it into a game/i)
     expect(screen.queryByRole('button', { name: /snapshot/i })).toBeNull()
     // Nothing is public, so there is no link to show or encode.
-    expect(screen.queryByRole('button', { name: /copy public link/i })).toBeNull()
+    expect(copyButton()).toBeNull()
     expect(screen.queryByTestId('share-qr')).toBeNull()
   })
 
@@ -172,9 +205,7 @@ describe('ShareStatusDialog — a sheet shared by link', () => {
       renderDialog({ id: '0a1b2c3d-4e5f-4789-abcd-ef0123456789' })
     })
 
-    expect(
-      screen.getByText(`${pageOrigin()}${APP_BASE}/p/pilot/mara-vex-0a1b2c3d4e5f`)
-    ).toBeTruthy()
+    expect(linkShown()).toBe(`${pageOrigin()}${APP_BASE}/p/pilot/mara-vex-0a1b2c3d4e5f`)
   })
 
   test('shows the /p/ link, copies it, and renders a QR of it', async () => {
@@ -190,15 +221,18 @@ describe('ShareStatusDialog — a sheet shared by link', () => {
 
     const url = `${pageOrigin()}${APP_BASE}/p/pilot/pilot-1`
     expect(radio(/^public/i).checked).toBe(true)
-    expect(screen.getByText(url)).toBeTruthy()
+    expect(linkShown()).toBe(url)
 
+    const copy = copyButton()
+    expect(copy?.getAttribute('aria-label')).toBe('Copy public link')
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /copy public link/i }))
+      copy?.click()
     })
+    await (document.querySelector('st-share') as HTMLElement & { updateComplete: Promise<boolean> })
+      .updateComplete
     expect(writes).toEqual([url])
     // The button says so where a sighted reader looks, not only to a screen reader (r3 L6).
-    const copy = screen.getByRole('button', { name: /copy public link/i })
-    expect(within(copy).getByText('Copied')).toBeTruthy()
+    expect(copy?.textContent?.trim()).toBe('Copied')
 
     const qr = await screen.findByTestId('share-qr')
     expect(qr.getAttribute('aria-label')).toBe('QR code linking to this sheet')
@@ -231,7 +265,7 @@ describe('ShareStatusDialog — a sheet in a Game', () => {
 
     expect(radio(/my game’s crew/i).checked).toBe(true)
     expect(radio(/only me/i).disabled).toBe(true)
-    expect(screen.getByText(/everyone in the long haul can see it/i)).toBeTruthy()
+    expect(shareText()).toMatch(/everyone in the long haul can see it/i)
   })
 
   test('going back from the link to the crew clears publicRead', async () => {
@@ -257,7 +291,7 @@ describe('ShareStatusDialog — a built NPC', () => {
     })
 
     expect(radio(/^public/i).checked).toBe(true)
-    expect(screen.getByText(`${pageOrigin()}${APP_BASE}/p/npc/npc-1`)).toBeTruthy()
+    expect(linkShown()).toBe(`${pageOrigin()}${APP_BASE}/p/npc/npc-1`)
 
     await act(async () => {
       fireEvent.click(radio(/only me/i))
@@ -329,9 +363,11 @@ describe('ShareStatusDialog — a mech pattern', () => {
       })
     })
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /copy public link/i }))
+      copyButton()?.click()
     })
-    expect(screen.getByText(/could not copy/i)).toBeTruthy()
+    await (document.querySelector('st-share') as HTMLElement & { updateComplete: Promise<boolean> })
+      .updateComplete
+    expect(shareText()).toMatch(/could not copy/i)
   })
 
   test('shared by link: the /p/pattern/ link', async () => {
@@ -350,7 +386,7 @@ describe('ShareStatusDialog — a mech pattern', () => {
     expect(radio(/^public/i).checked).toBe(true)
     // No Game to share with: the crew answer is shown, disabled, explained.
     expect(radio(/my game’s crew/i).disabled).toBe(true)
-    expect(screen.getByText(`${pageOrigin()}${APP_BASE}/p/pattern/pattern-1`)).toBeTruthy()
+    expect(linkShown()).toBe(`${pageOrigin()}${APP_BASE}/p/pattern/pattern-1`)
   })
 
   test('shared by link, it may also be shared on the Reference; otherwise that is not offered', async () => {
