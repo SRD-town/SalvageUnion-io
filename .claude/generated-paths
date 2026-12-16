@@ -1,0 +1,16 @@
+# Generated files the kithtown plugin's guard-generated hook blocks. The
+# plugin has defaults of its own; this list names every generated path SU has,
+# so SU does not depend on those defaults (tools/__tests__/claude-hooks.test.ts holds
+# it to GENERATED_PATHS). One shell pattern per line, matched against
+# /<path in the repo>; `*` crosses `/`.
+
+# Bun's lockfile: change a package.json and run `bun install`.
+*/bun.lock
+# `bun run check generated` (ref-generate, the router, wrangler types).
+/packages/salvageunion-reference/schemas/*
+/packages/salvageunion-reference/lib/generated/*
+*/routeTree.gen.ts
+*/worker-configuration.d.ts
+# Build output.
+*/dist/*
+*.tsbuildinfo
