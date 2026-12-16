@@ -16,6 +16,10 @@
  *   - `GET /auth/activity` → the Discord application's client id, for the
  *     Activity's Embedded App SDK; `POST /auth/activity {code}` → that SDK's
  *     code traded for a session and Discord's access token (`{ accessToken }`).
+ *   - `GET /auth/hand-off?from=kith&to=` → Sign in with Kith: Kith is asked who
+ *     is signed in there and the visitor lands on `to` signed in, their account
+ *     here tied to their Kith account (`migrations/0017_sign_in_with_kith.sql`).
+ *     Signed out of Kith, the button (`sign-in=1`) signs in on Kith first.
  *   - `POST /auth/test-sign-in` → the test seam, only where `TEST_AUTH` is
  *     exactly `'true'` (never production's `wrangler.jsonc`); no route elsewhere.
  *
@@ -34,7 +38,7 @@ import type { Auth, Identity as KitIdentity } from 'kithtown/worker/auth'
 import { createAuth } from 'kithtown/worker/auth'
 import type { Sql } from 'kithtown/worker/d1'
 import { d1Sql } from 'kithtown/worker/d1'
-import { AUTH_PATHS } from '../../lib/auth/paths'
+import { AUTH_PATHS, KITH } from '../../lib/auth/paths'
 import { SIGN_IN_FAILED } from '../../lib/auth/signInMark'
 import type { SharedDb } from '../shared/db'
 
@@ -98,6 +102,9 @@ function authFor(deps: AuthDeps): Auth {
     callbackOrigin: deps.callbackOrigin,
     previewSuffix: PREVIEW_SUFFIX,
     testSignIn: deps.testAuth,
+    // Sign in with Kith: Kith is the central account, and this site signs in
+    // through it, tying each account to Kith's (`migrations/0017`).
+    handOff: { self: 'salvageunion', sites: { [KITH.name]: KITH.handOff }, trusts: KITH.name },
     ...(deps.now ? { now: deps.now } : {}),
   })
 }

@@ -4,7 +4,7 @@ import type { Sql } from 'kithtown/worker/d1'
 import { d1Sql } from 'kithtown/worker/d1'
 import { NATIVE_FETCH_GLOBALS } from '../../../test/env'
 import type { SessionAnswer } from '../../lib/auth/paths'
-import { AUTH_PATHS } from '../../lib/auth/paths'
+import { AUTH_PATHS, KITH } from '../../lib/auth/paths'
 import { SIGN_IN_FAILED } from '../../lib/auth/signInMark'
 import type { AuthDeps } from '../auth/index'
 import { discordAvatar, handleAuth, identityOf } from '../auth/index'
@@ -199,6 +199,29 @@ describe('the session', () => {
   it('is HttpOnly, SameSite=Lax and Secure on https', async () => {
     const res = await answer(post(AUTH_PATHS.testSignIn, { ...ACCOUNT, flow: 'signUp' }), deps())
     expect(res.headers.get('set-cookie')).toMatch(/HttpOnly; SameSite=Lax; Secure$/)
+  })
+})
+
+describe('Sign in with Kith', () => {
+  it('sends the visitor to Kith, asking it to sign them in and hand them back', async () => {
+    const res = await answer(
+      new Request(`${ORIGIN}${AUTH_PATHS.handOff}?from=kith&sign-in=1&to=%2Fbuild%2F`),
+      deps()
+    )
+    const kith = new URL(res.headers.get('location') ?? '')
+    expect(kith.origin + kith.pathname).toBe(KITH.handOff)
+    expect(kith.searchParams.get('for')).toBe('salvageunion')
+    expect(kith.searchParams.get('sign-in')).toBe('1')
+  })
+
+  it('gives no passes: Kith is the only site that does', async () => {
+    const res = await answer(
+      new Request(
+        `${ORIGIN}${AUTH_PATHS.handOff}?for=kith&state=${'S'.repeat(22)}&challenge=${'a'.repeat(64)}`
+      ),
+      deps()
+    )
+    expect(res.status).toBe(404)
   })
 })
 
