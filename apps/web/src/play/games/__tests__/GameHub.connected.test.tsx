@@ -1344,7 +1344,10 @@ describe('Kith (ADR-070)', () => {
     await act(async () => {
       if (yes) fireEvent.click(yes)
     })
-    expect(mutations).toContainEqual({ name: 'kith.link', args: { gameId: 'g1', link: null } })
+    expect(mutations).toContainEqual({
+      name: 'kith.link',
+      args: { gameId: 'g1', link: null, off: true },
+    })
     await waitFor(() => expect(document.querySelector('st-campaign-card')).toBeNull())
   })
 

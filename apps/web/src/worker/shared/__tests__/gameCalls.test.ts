@@ -705,12 +705,11 @@ describe('a Game run on Kith (ADR-070)', () => {
       ok: false,
       refusal: 'Only the Game’s Mediator can link it to Kith.',
     })
+    // A blank link alone (an older page's Unlink) only unlinks: Kith may link it again.
     await call('kith.link', { gameId, link: '' })
-    expect(await call('kith.table', { gameId })).toEqual({
-      campaignId: null,
-      table: null,
-      off: true,
-    })
+    expect(await call('kith.table', { gameId })).toEqual({ campaignId: null, table: null })
+    await call('kith.link', { gameId, link: 'hollow' })
+    expect(await call('kith.table', { gameId })).toMatchObject({ campaignId: 'hollow' })
   })
 
   test('a channel the Mediator picked by hand stays the Game’s', async () => {
@@ -845,7 +844,7 @@ describe('a Game run on Kith (ADR-070)', () => {
   test('a Game taken off Kith.town stays off: Kith adopting it later is refused', async () => {
     const { call, deps, gameId } = await linkedWorld()
     await call('kith.link', { gameId, link: 'hollow' })
-    await call('kith.link', { gameId, link: null })
+    await call('kith.link', { gameId, link: null, off: true })
     await expect(
       adopt(
         { discordId: '111111111111111111', gameId, kithCampaignId: 'hollow' } as never,
@@ -861,7 +860,7 @@ describe('a Game run on Kith (ADR-070)', () => {
 
   test('a Game taken off Kith.town is not linked again by hand', async () => {
     const { call, deps, gameId } = await linkedWorld()
-    await call('kith.link', { gameId, link: null })
+    await call('kith.link', { gameId, link: null, off: true })
     expect(await gameCall('kith.link', { gameId, link: 'hollow' }, ORG, deps as never)).toEqual({
       ok: false,
       refusal: 'Its Mediator took this Game off Kith.town for good.',
@@ -872,7 +871,7 @@ describe('a Game run on Kith (ADR-070)', () => {
   test('a Game Kith has not linked yet can be taken off it too, before its Mediator signs in there', async () => {
     const { call, deps, gameId } = await linkedWorld()
     expect(await call('kith.table', { gameId })).toEqual({ campaignId: null, table: null })
-    await call('kith.link', { gameId, link: null })
+    await call('kith.link', { gameId, link: null, off: true })
     expect(await call('kith.table', { gameId })).toMatchObject({ off: true })
     await expect(
       adopt(

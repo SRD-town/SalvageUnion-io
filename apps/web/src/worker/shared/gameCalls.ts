@@ -490,7 +490,7 @@ const CALLS = {
     kithTable(kithDeps(deps), who, a),
   'kith.character': async (who: Caller, a: { gameId: string }, deps: CallDeps) =>
     kithCharacter(kithDeps(deps), who, a),
-  'kith.link': async (who: Caller, a: { gameId: string; link: string | null }, deps: CallDeps) =>
+  'kith.link': async (who: Caller, a: Parameters<typeof linkKith>[2], deps: CallDeps) =>
     linkKith(kithDeps(deps), who, a),
   'kith.answer': async (
     who: Caller,

@@ -292,12 +292,17 @@ export async function kithCharacter(
 export async function linkKith(
   deps: KithDeps,
   who: Caller,
-  a: { gameId: string; link: string | null },
+  a: { gameId: string; link: string | null; off?: true | undefined },
   now = Date.now()
 ): Promise<KithSide> {
   const seat = await member(deps.db, a.gameId, who)
   if (!mayBindChannel(seat)) throw new RoomRefusal(KITH_REFUSALS.notMediator)
   const link = (a.link ?? '').trim()
+  // A blank link alone (an older page's Unlink) only unlinks; `off` takes it off for good.
+  if (link === '' && a.off !== true) {
+    await deps.db.prepare('delete from kith_links where game_id = ?1').bind(a.gameId).run()
+    return { campaignId: null, table: null }
+  }
   if (link === '') {
     // Linked or not yet (Kith links it once its Mediator signs in there), it stays off.
     await deps.db.batch([

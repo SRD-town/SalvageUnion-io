@@ -134,7 +134,7 @@ function KithUnlink({
           tone: 'danger',
           failure: playKithCopy('unlinkDidNotLand'),
           onConfirm: async () => {
-            onUnlinked((await unlink({ gameId, link: null } as never)) as Side)
+            onUnlinked((await unlink({ gameId, link: null, off: true } as never)) as Side)
           },
         })
       }

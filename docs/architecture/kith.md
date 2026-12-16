@@ -16,7 +16,7 @@ by Kith's own provisioning (§6). A Game Kith itself asked for (`kith_provisions
 not asked back. It is asked after New Game answers (`waitUntil`), so New Game
 never waits on Kith. It is tried twice; a Game made while Kith is away stays
 off it until a later back-port run picks it up (Kith's `backport.py`). The Mediator can
-take a Game off Kith, linked or not yet linked (`kith.link` with no link, asked first); a
+take a Game off Kith, linked or not yet linked (`kith.link` with no link and `off`, asked first; no link alone only unlinks); a
 `kith_unlinked` row (`migrations/0019_kith_unlinked.sql`), kept with the Game,
 then keeps Kith from linking it again. A Game that ends
 drops its link.
