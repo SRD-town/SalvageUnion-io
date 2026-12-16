@@ -110,3 +110,18 @@
 .su-activity-note {
   margin: 0;
 }
+
+/*
+ * Play's dashboard (`st-live`) fills the frame below the bar itself, so the
+ * shell's own bottom padding would push it past the frame: the dashboard keeps
+ * Discord's bottom and side insets clear instead (the bar already clears the top).
+ */
+.su-activity-shell:has(st-live) {
+  padding-bottom: 0;
+}
+
+.su-activity-shell st-live {
+  --st-live-inset-bottom: var(--discord-safe-area-inset-bottom, 0px);
+  --st-live-inset-left: var(--discord-safe-area-inset-left, 0px);
+  --st-live-inset-right: var(--discord-safe-area-inset-right, 0px);
+}
