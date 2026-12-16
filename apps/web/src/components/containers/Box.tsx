@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { createElement } from 'react'
 import { borderWidth } from '../../design/tokens'
 import { cn } from '../../lib/cn'
 import { CompactFrame } from '../entity/forms/CompactFrame'
@@ -33,7 +34,11 @@ export type BoxProps = {
    * so the sheet's content carries the weight.
    */
   frame?: 'compact' | 'hairline'
-  /** The landmark: `section` (named by `label`), an `article`, or a plain `div`. Not with `select`, whose root is the radio. */
+  /**
+   * The landmark: `section` (a region, named by `label`), an `article`, or
+   * none (`div`). The root is the kit's `st-box`, so the landmark is its role.
+   * Not with `select`, whose root is the radio.
+   */
   as?: 'section' | 'article' | 'div'
   /** Names a `section`, or a `select` radio that has no `label` of its own. */
   label?: string
@@ -72,7 +77,9 @@ export type BoxProps = {
 
 /**
  * BOX — the house container: the Compact's square 2px frame around a paper body
- * (ruleset §4.3), with an optional head band. It stands in the
+ * (ruleset §4.3), with an optional head band. Its root is the kit's box
+ * (`kithtown/ui`'s `st-box`, native): the host wears SU's classes and the
+ * element draws nothing, so its code never loads and the look is SU's own. It stands in the
  * Compact's own frame (`CompactFrame`), so it draws no entity markup of its own (EDL
  * hard rule R7). Its named
  * variants: `TitledBox` (the cut-out head: dialogs, briefs, notices), and on
@@ -85,7 +92,7 @@ export function Box({
   head,
   frameColor,
   frame: weight = 'compact',
-  as: Root = 'div',
+  as = 'div',
   label,
   role,
   body = 'padded',
@@ -141,14 +148,18 @@ export function Box({
       </SelectSurface>
     )
   }
-  return (
-    <Root
-      aria-label={Root === 'section' ? label : undefined}
-      role={role}
-      className={cn(ROW_ROOT, 'su-box', className)}
-      data-fill={fill || undefined}
-    >
-      {frame}
-    </Root>
+  return createElement(
+    'st-box',
+    {
+      native: '',
+      role: role ?? LANDMARK[as === 'section' && !label ? 'div' : as],
+      'aria-label': as === 'section' ? label : undefined,
+      class: cn(ROW_ROOT, 'su-box', className),
+      'data-fill': fill || undefined,
+    },
+    frame
   )
 }
+
+/** The role each `as` landmark had as its own element: a section is a region only when named. */
+const LANDMARK = { section: 'region', article: 'article', div: undefined } as const

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { Box } from '../Box'
 
 describe('Box', () => {
@@ -41,7 +41,24 @@ describe('Box', () => {
     const frame = container.querySelector<HTMLElement>('.su-entity-compact__frame')
     expect(frame?.style.borderWidth).toBe('1px')
     expect(frame?.getAttribute('style') ?? '').not.toContain('--tone')
-    expect(container.querySelector('section[aria-label="Identity"]')).not.toBeNull()
+    expect(screen.getByRole('region', { name: 'Identity' })).toBeTruthy()
+  })
+
+  test("its root is the kit's box, native, wearing SU's classes", () => {
+    const { container } = render(
+      <Box as="article" className="extra">
+        Body
+      </Box>
+    )
+    const root = container.firstElementChild
+    expect(root?.tagName).toBe('ST-BOX')
+    expect(root?.hasAttribute('native')).toBe(true)
+    expect(root?.getAttribute('role')).toBe('article')
+    expect(root?.classList.contains('su-box')).toBe(true)
+    expect(root?.classList.contains('extra')).toBe(true)
+    // An unnamed section is no region, as a bare <section> is none.
+    const unnamed = render(<Box as="section">Body</Box>).container.firstElementChild
+    expect(unnamed?.hasAttribute('role')).toBe(false)
   })
 
   test('closes on its head with no body', () => {

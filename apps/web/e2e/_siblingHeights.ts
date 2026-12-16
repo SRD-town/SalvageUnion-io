@@ -106,7 +106,7 @@ function scan({
       h: r.height - top - bottom,
     }
   }
-  const column = (el: Element) => el.closest('section[aria-label]')
+  const column = (el: Element) => el.closest(':is(section, [role="region"])[aria-label]')
   const sameLine = (a: Box, b: Box) => {
     if (column(a.el) !== column(b.el)) return false
     const overlap = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)
