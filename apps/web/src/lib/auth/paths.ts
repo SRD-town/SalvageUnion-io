@@ -12,6 +12,8 @@ export const AUTH_PATHS = {
   testSignIn: '/auth/test-sign-in',
   /** `POST`: deletes everything the account holds, then its sign-in and every session. */
   deleteAccount: '/auth/delete-account',
+  /** `GET`: everything the account holds, as one JSON download (`AccountExport` under `data`). */
+  exportAccount: '/auth/export-account',
   /**
    * The Discord Activity's sign-in (`src/activity/`): `GET` answers the
    * application's client id; `POST {code}` trades the code the Embedded App

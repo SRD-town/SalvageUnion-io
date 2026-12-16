@@ -9,13 +9,13 @@
  *   - `errors`: `POST /__errors` → a browser error report, logged for
  *     Workers Issues (`errorReports.ts`).
  *   - `auth`: `/auth/*` → sign-in, sign-out, who is signed in, and account
- *     deletion (`./auth/`).
+ *     export and deletion (`./auth/`).
  *   - `app`: `/build`, `/play` and below → the app (`./app.ts`); a file it
  *     does not have is a miss.
  *   - `rooms`: `/__rooms/*` → each room kind's schema version (`health`), a
  *     member's socket to a Game's room, the signed-in player's socket to
  *     their account room (`./roomRoutes.ts`), one Games call by its name
- *     (`call`, `./gameCalls.ts`), and the player's profile, export and
+ *     (`call`, `./gameCalls.ts`), and the player's profile and
  *     feedback, an admin's metrics, and the build floor (`./accountRoutes.ts`).
  *   - `shared`: `/__shared/*` → public sheets, previews, Homebrew's standing
  *     and moderation, and crew patterns, from the shared database
@@ -29,13 +29,14 @@
  */
 
 import { d1Sql } from 'kithtown/worker/d1'
+import { buildAccountCopy } from '../messages/build-account'
 import {
   accountSocketPath,
   gameOfSocketPath,
   ROOMS_CALL_PATH,
   ROOMS_HEALTH_PATH,
 } from '../rooms/routes'
-import { isAccountPath, serveAccount } from './accountRoutes'
+import { accountExportOf, isAccountPath, serveAccount } from './accountRoutes'
 import { serveApp } from './app'
 import { handleAuth } from './auth/index'
 import type { Env } from './env'
@@ -54,7 +55,7 @@ import { isSharedPath, serveShared } from './sharedRoutes'
 
 type Serve = (request: Request, env: Env) => Promise<Response>
 
-/** Sign-in: Discord's OAuth, the session, and account deletion. */
+/** Sign-in: Discord's OAuth, the session, and account export and deletion. */
 async function auth(request: Request, env: Env): Promise<Response> {
   const res = await handleAuth(request, {
     sql: d1Sql(env.SHARED),
@@ -70,6 +71,7 @@ async function auth(request: Request, env: Env): Promise<Response> {
         game: (gameId) => rooms().GameRoom.getByName(gameId) as unknown as GameRoomStub,
         account: (discordId) => rooms().AccountRoom.getByName(discordId),
       }),
+    exportAccount: (who) => accountExportOf(env, who).catch(exportFailed),
     testAuth: env.TEST_AUTH === 'true',
   })
   if (res?.status === 503 && request.method === 'GET' && isPage(request)) {
@@ -78,6 +80,19 @@ async function auth(request: Request, env: Env): Promise<Response> {
   // A write path opened as a page (an old link to sign-out) is the site's miss, not a bare 405.
   if (res === null || (res.status === 405 && isPage(request))) return serveMiss(request, env)
   return res
+}
+
+/**
+ * The export could not be gathered (a room or the database away): words the
+ * player reads where the download was, not a 500 saved as a broken file.
+ */
+function exportFailed(error: unknown): Response {
+  console.error('exporting an account failed', error)
+  // 409, as a refused deletion answers: a 503 here would be read as sign-in being down.
+  return Response.json(
+    { errorMessage: buildAccountCopy('dataNotGathered') },
+    { status: 409, headers: { 'cache-control': 'no-store' } }
+  )
 }
 
 /** A navigation, not a script's fetch: it wants a page to read. */

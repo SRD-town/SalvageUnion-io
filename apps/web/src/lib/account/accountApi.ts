@@ -1,6 +1,6 @@
 /**
  * The account's reads and writes, on the Worker's routes (`ACCOUNT_PATHS`,
- * `worker/accountRoutes.ts`): who is signed in, their profile and export,
+ * `worker/accountRoutes.ts`): who is signed in, their profile,
  * their feedback, an admin's metrics, and the build floor.
  *
  * A read is fetched once per signed-in player and shared by every component
@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import { RoomDeclined } from '../../replica/roomSocket'
 import { ACCOUNT_PATHS } from '../../rooms/routes'
-import type { AccountExport, Me } from '../../worker/accountRoutes'
+import type { Me } from '../../worker/accountRoutes'
 import type { MetricsRead } from '../../worker/shared/signals'
 import { useMyPerson } from '../auth/session'
 
@@ -119,11 +119,6 @@ export function useUpdateProfile(): (patch: ProfilePatch) => Promise<void> {
     await ask(ACCOUNT_PATHS.profile, { body: patch })
     reload(ACCOUNT_PATHS.me)
   }, [])
-}
-
-/** Everything the player owns, for download. */
-export function useAccountExport(): AccountExport | undefined {
-  return useWorkerRead<AccountExport>(ACCOUNT_PATHS.export, true)
 }
 
 /** "Suggest or report". */

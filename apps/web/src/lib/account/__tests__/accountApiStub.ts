@@ -5,13 +5,11 @@
  * `accountFailures` names it. Reset both in `afterEach` (`resetAccountApi`).
  */
 
-import type { AccountExport } from '../../../worker/accountRoutes'
 import type { AdminMetrics, MeAnswer } from '../accountApi'
 
 export const accountAnswers: {
   /** A test's player needs only the fields its screen reads. */
   me?: Partial<NonNullable<MeAnswer>> | null
-  exported?: AccountExport
   metrics?: AdminMetrics
 } = {}
 
@@ -51,7 +49,6 @@ export function accountApiStub() {
       accountReads.me += 1
       return accountAnswers.me as MeAnswer | undefined
     },
-    useAccountExport: () => accountAnswers.exported,
     useAdminMetrics: () => accountAnswers.metrics,
     useUpdateProfile: () => write('updateProfile'),
     useSubmitFeedback: () => write('submitFeedback'),

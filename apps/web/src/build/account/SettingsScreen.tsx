@@ -12,8 +12,8 @@ import {
   Text,
   tokens,
 } from '../../components/index'
-import { useAccountExport, useMe, useUpdateProfile } from '../../lib/account/accountApi'
-import { deleteAccount } from '../../lib/auth/session'
+import { useMe, useUpdateProfile } from '../../lib/account/accountApi'
+import { deleteAccount, exportAccount } from '../../lib/auth/session'
 import { useServerAction } from '../../lib/connection/useServerAction'
 import { PAGE_MEASURE } from '../../lib/pageMeasure'
 import { buildAccountCopy } from '../../messages/build-account'
@@ -53,14 +53,15 @@ const GROW = { flex: '1 1 12rem', maxWidth: '24rem', minWidth: 0 } satisfies CSS
 /** The Training Bay's action type: uppercase display face at page-action height. */
 const ACTION = 'su-shelves-action'
 
-function download(filename: string, data: unknown): void {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
+/** Save `file` as `filename`, from the page: the export is fetched first, so a refusal is said, never saved. */
+function saveFile(filename: string, file: Blob): void {
+  const url = URL.createObjectURL(file)
   const a = document.createElement('a')
   a.href = url
   a.download = filename
   a.click()
-  URL.revokeObjectURL(url)
+  // Later, not at once: some browsers drop a download whose address is already gone.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
 type SectionProps = { id: string; title: string; children: ReactNode }
@@ -76,9 +77,11 @@ function Section({ id, title, children }: SectionProps) {
 
 function SignedInAccount() {
   const me = useMe()
-  const exported = useAccountExport()
   const save = useServerAction(useUpdateProfile(), {
     failure: buildAccountCopy('displayNameNotSaved'),
+  })
+  const exported = useServerAction(exportAccount, {
+    failure: buildAccountCopy('dataNotGathered'),
   })
   const erase = useServerAction(deleteAccount, {
     failure: buildAccountCopy('accountNotDeleted'),
@@ -149,14 +152,20 @@ function SignedInAccount() {
           {buildAccountCopy('everythingYouOwnCrewmatesCharacters')}
         </Text>
         <Cluster gap={8}>
+          {/* Sign-in's export (`GET /auth/export-account`), fetched then saved. */}
           <Button
             className={ACTION}
-            disabled={exported === undefined}
-            onClick={() => exported && download('salvageunion-account-export.json', exported)}
+            disabled={exported.pending}
+            onClick={() =>
+              void exported.run().then((answer) => {
+                if (answer.ok) saveFile('salvageunion-account-export.json', answer.value)
+              })
+            }
           >
             {buildAccountCopy('downloadMyData')}
           </Button>
         </Cluster>
+        <FieldError>{exported.error}</FieldError>
       </Section>
 
       <Section id="settings-delete" title={buildAccountCopy('deleteAccount')}>

@@ -10,6 +10,7 @@
  */
 
 import { useSyncExternalStore } from 'react'
+import { buildAccountCopy } from '../../messages/build-account'
 import { RoomDeclined } from '../../replica/roomSocket'
 import { appPath } from '../appBase'
 import { localStore } from '../safeLocalStorage'
@@ -150,6 +151,26 @@ export async function deleteAccount(): Promise<void> {
   }
   endedOnPurpose = true
   settle(null)
+}
+
+/**
+ * Everything the account holds, as the Worker's export file
+ * (`GET /auth/export-account`). A refusal throws its words, so
+ * `useServerAction` says them and no error lands in a saved file.
+ */
+export async function exportAccount(): Promise<Blob> {
+  const res = await fetch(AUTH_PATHS.exportAccount, { credentials: 'same-origin' })
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { errorMessage?: string }
+    if (res.status === 409 && body.errorMessage) throw new RoomDeclined(body.errorMessage)
+    // The sign-in lapsed: the page signs out, and the player is told to sign in, not to wait.
+    if (res.status === 401) {
+      await sessionLapsed()
+      throw new RoomDeclined(buildAccountCopy('signInToDownload'))
+    }
+    throw new Error(`account export answered ${res.status}: ${body.errorMessage ?? ''}`)
+  }
+  return res.blob()
 }
 
 /** The test seam's client half (`TestAuthBridge`); the Worker refuses it without `TEST_AUTH`. */

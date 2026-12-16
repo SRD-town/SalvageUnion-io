@@ -27,16 +27,14 @@ export function accountSocketPath(): string {
 
 /**
  * The signed-in player's account, answered by the Worker from their session
- * (`worker/accountRoutes.ts`): who they are, their profile, their export and
- * their feedback; an admin's metrics; and the build floor, for anyone.
+ * (`worker/accountRoutes.ts`): who they are, their profile and their
+ * feedback (their export is sign-in's, `AUTH_PATHS.exportAccount`); an admin's metrics; and the build floor, for anyone.
  */
 export const ACCOUNT_PATHS = {
   /** `GET`: `{ _id, discordId, displayName, avatarUrl, email }`, or `null` signed out. */
   me: `${ROOMS_PATH}/account/me`,
   /** `POST { displayName?, avatarUrl? }`: the name and avatar overrides. */
   profile: `${ROOMS_PATH}/account/profile`,
-  /** `GET`: everything the player owns, for download. */
-  export: `${ROOMS_PATH}/account/export`,
   /** `POST { kind, text, page? }`: "Suggest or report". */
   feedback: `${ROOMS_PATH}/account/feedback`,
   /** `GET`: the usage metrics for an admin, `null` for anyone else. */
