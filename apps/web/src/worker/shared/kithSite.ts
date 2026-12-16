@@ -261,3 +261,114 @@ export async function provision(
     .run()
   return { gameId, url: gameUrl(gameId) }
 }
+
+/** A Game made here alone, and the Kith table Kith has made for it since. */
+export type AdoptInput = {
+  /** Its Mediator's (or, with none, its Organiser's) Discord id: whoever Kith made the table for. */
+  discordId: string
+  gameId: string
+  kithCampaignId: string
+}
+
+/**
+ * Whether `?2` runs Game `?1` for Kith: its Mediator, or its Organiser when it
+ * has none. That Organiser is who Kith made the table for, so the Game is
+ * theirs to link here, but not its channel to bind: only a Mediator binds one,
+ * as a link by hand needs (`mayBindChannel`).
+ */
+const RUNS = `exists (select 1 from memberships m where m.game_id = ?1 and m.discord_id = ?2
+  and (m.mediator = 1 or (m.organizer = 1
+    and not exists (select 1 from memberships x where x.game_id = ?1 and x.mediator = 1))))`
+
+type Adoption = { game_id: string; kith_campaign_id: string; bound: number }
+
+/**
+ * Link a Game made here alone to the Kith table Kith made for it from this
+ * site's own record (Kith's back-port: [kith.md §7](../../../../../docs/architecture/kith.md)).
+ * Kith asks once its Mediator first signs in to Kith, so nothing shows here
+ * before they have. Only for a Game they run (`RUNS`), and never over a link
+ * already made: a Game linked to another table keeps it, and Kith is told why.
+ * Done once (`kith_adoptions`, one per Game and per table): asked again, it
+ * answers as it stands, so an unlink or unbind since holds.
+ */
+export async function adopt(
+  raw: AdoptInput,
+  deps: KithSiteDeps,
+  now: number = Date.now()
+): Promise<Provisioned> {
+  const { discordId, gameId, kithCampaignId } = raw ?? {}
+  if (typeof discordId !== 'string' || !DISCORD_ID.test(discordId))
+    throw new ProvisionRefusal('Not a Discord account')
+  if (typeof kithCampaignId !== 'string' || !KITH_CAMPAIGN_ID.test(kithCampaignId))
+    throw new ProvisionRefusal('Not a Kith table')
+  if (typeof gameId !== 'string' || gameId === '') throw new ProvisionRefusal('Not a Game')
+  const adoption = () =>
+    deps.db
+      .prepare(
+        'select game_id, kith_campaign_id, bound from kith_adoptions where game_id = ?1 or kith_campaign_id = ?2'
+      )
+      .bind(gameId, kithCampaignId)
+      .all<Adoption>()
+      .then((rows) => rows.results)
+  /** The adoption standing for this Game and table, or why it can't be. */
+  const standing = (rows: Adoption[]) => {
+    if (rows.some((r) => r.game_id !== gameId))
+      throw new ProvisionRefusal('That Kith table is another Game’s')
+    if (rows.some((r) => r.kith_campaign_id !== kithCampaignId))
+      throw new ProvisionRefusal('That Game was linked to another Kith table')
+    return rows.length > 0
+  }
+  const before = await adoption()
+  const done = () =>
+    deps.db.prepare('update kith_adoptions set bound = 1 where game_id = ?1').bind(gameId).run()
+  if (standing(before)) {
+    // Done, channel and all: answered as it stands, so an unlink or unbind since holds.
+    if (before.every((r) => r.bound === 1)) return { gameId, url: gameUrl(gameId) }
+  } else {
+    const linked = await deps.db
+      .prepare('select kith_campaign_id from kith_links where game_id = ?1')
+      .bind(gameId)
+      .first<{ kith_campaign_id: string }>()
+    if (linked !== null && linked.kith_campaign_id !== kithCampaignId)
+      throw new ProvisionRefusal('That Game is linked to another Kith table')
+    // Claimed and linked in one batch, both only while they run it and it has no other
+    // link: a Game ending at the same moment (its rows gone in one batch too) leaves neither.
+    await deps.db.batch([
+      deps.db
+        .prepare(
+          `insert into kith_adoptions (game_id, kith_campaign_id, discord_id, adopted_at, bound)
+           select ?1, ?3, ?2, ?4, ?5 where ${RUNS}
+             and not exists (select 1 from kith_links where game_id = ?1 and kith_campaign_id != ?3)
+           on conflict do nothing`
+        )
+        // A link they made by hand to this table bound its own channel already.
+        .bind(gameId, discordId, kithCampaignId, now, linked === null ? 0 : 1),
+      deps.db
+        .prepare(
+          `insert into kith_links (game_id, kith_campaign_id, linked_at)
+           select ?1, ?3, ?4 where ${RUNS}
+             and exists (select 1 from kith_adoptions where game_id = ?1 and kith_campaign_id = ?3)
+           on conflict (game_id) do nothing`
+        )
+        .bind(gameId, discordId, kithCampaignId, now),
+    ])
+    const claimed = await adoption()
+    if (!standing(claimed)) throw new ProvisionRefusal('They no longer run that Game')
+    if (claimed.every((r) => r.bound === 1)) return { gameId, url: gameUrl(gameId) }
+  }
+  // Linked here (now, or by a call cut off before its channel): bound into a gap, by a
+  // Mediator, as a link by hand binds it, unless they unlinked it since.
+  const state = await deps.db
+    .prepare(
+      `select (select kith_campaign_id from kith_links where game_id = ?1) as link,
+         exists (select 1 from memberships where game_id = ?1 and discord_id = ?2 and mediator = 1) as mediator`
+    )
+    .bind(gameId, discordId)
+    .first<{ link: string | null; mediator: number }>()
+  if (state?.link === kithCampaignId && state.mediator) {
+    const kithDeps = { db: deps.db, game: deps.game as never, kith: deps.kith, bot: deps.bot }
+    await bindLinkedChannel(kithDeps, { discordId }, gameId, kithCampaignId)
+  }
+  await done()
+  return { gameId, url: gameUrl(gameId) }
+}

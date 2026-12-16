@@ -13,8 +13,8 @@ import type { GameRoomStub } from './roomStubs'
 import { rooms } from './roomStubs'
 import type { SharedDb } from './shared/db'
 import type { CallDeps } from './shared/gameCalls'
-import type { Provisioned, ProvisionInput } from './shared/kithSite'
-import { ProvisionRefusal, provision } from './shared/kithSite'
+import type { AdoptInput, Provisioned, ProvisionInput } from './shared/kithSite'
+import { adopt, ProvisionRefusal, provision } from './shared/kithSite'
 
 type KithSiteEnv = { SHARED: SharedDb; BOT?: BotRelay; KITH?: KithBinding }
 
@@ -28,25 +28,46 @@ export class KithSite extends WorkerEntrypoint<KithSiteEnv, { caller?: string }>
    * or find them. A refusal comes back as words for the Mediator; anything else
    * is logged here and reaches Kith as a bare failure, its text kept back.
    */
-  async provision(input: ProvisionInput): Promise<KithSiteAnswer> {
-    // A binding made for something else is a mistake in its set-up, not a Mediator's refusal.
-    if (this.ctx.props?.caller !== 'kith') throw new Error('not_kith')
-    try {
-      const made = await provision(input, {
-        db: this.env.SHARED,
-        sql: d1Sql(this.env.SHARED as never),
-        game: (gameId) => rooms().GameRoom.getByName(gameId) as unknown as GameRoomStub,
-        account: (discordId) =>
-          rooms().AccountRoom.getByName(discordId) as unknown as ReturnType<CallDeps['account']>,
-        bot: this.env.BOT,
-        kith: this.env.KITH,
-        newId: () => crypto.randomUUID(),
-      })
-      return { ok: true, ...made }
-    } catch (error) {
-      if (error instanceof ProvisionRefusal) return { ok: false, refusal: error.message }
-      console.error('Kith’s provision failed', error)
-      throw new Error('provision_failed')
-    }
+  provision(input: ProvisionInput): Promise<KithSiteAnswer> {
+    return answer(this.ctx.props, 'provision', () => provision(input, depsOf(this.env)))
+  }
+
+  /**
+   * Link a Game made here alone to the Kith table Kith made for it (Kith's
+   * back-port), once its Mediator has signed in to Kith. Answered as `provision` is.
+   */
+  adopt(input: AdoptInput): Promise<KithSiteAnswer> {
+    return answer(this.ctx.props, 'adopt', () => adopt(input, depsOf(this.env)))
+  }
+}
+
+/** What provisioning reaches here. Outside the class: RPC answers every method on it. */
+function depsOf(env: KithSiteEnv) {
+  return {
+    db: env.SHARED,
+    sql: d1Sql(env.SHARED as never),
+    game: (gameId: string) => rooms().GameRoom.getByName(gameId) as unknown as GameRoomStub,
+    account: (discordId: string) =>
+      rooms().AccountRoom.getByName(discordId) as unknown as ReturnType<CallDeps['account']>,
+    bot: env.BOT,
+    kith: env.KITH,
+    newId: () => crypto.randomUUID(),
+  }
+}
+
+/** One of Kith's calls, answered: a refusal in words, anything else logged and kept back. */
+async function answer(
+  props: { caller?: string } | undefined,
+  call: string,
+  work: () => Promise<Provisioned>
+): Promise<KithSiteAnswer> {
+  // A binding made for something else is a mistake in its set-up, not a Mediator's refusal.
+  if (props?.caller !== 'kith') throw new Error('not_kith')
+  try {
+    return { ok: true, ...(await work()) }
+  } catch (error) {
+    if (error instanceof ProvisionRefusal) return { ok: false, refusal: error.message }
+    console.error(`Kith’s ${call} failed`, error)
+    throw new Error(`${call}_failed`)
   }
 }
