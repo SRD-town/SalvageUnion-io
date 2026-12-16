@@ -44,7 +44,7 @@ import type { SharedDb } from './db'
 import { CALL_ARGS } from './gameCallArgs'
 import { gameOfInvite, gamesOf, memberAccountNames, membershipOf } from './games'
 import type { KithIntent } from './kith'
-import { answerKith, kithCharacter, kithTable, linkKith, noteKithRemoval } from './kith'
+import { answerKith, kithCharacter, kithTable, linkKith, noteKithRemoval, seatOnKith } from './kith'
 import { bindablePlaces, bindHere, bindPicked, launchAnswer } from './launchBinding'
 import { bringBack } from './rejoin'
 
@@ -68,6 +68,8 @@ export type CallDeps = {
   newId(): string
   /** Kith seating (`KithSite.seat`): a join that never clears a removal made here. */
   fromKith?: true
+  /** The request's `waitUntil`: work that outlives the answer (a seat on Kith). */
+  waitUntil?: (work: Promise<unknown>) => void
 }
 
 type Caller = { discordId: string; accountId: string }
@@ -350,7 +352,10 @@ const CALLS = {
     if (kind === 'joined')
       await bringBack(room, deps.account(who.discordId), gameId, who.discordId, deps.newId)
     const done = await republished(room, { kind, gameId })
-    if (deps.fromKith !== true) await noteKithRemoval(deps.db, gameId, who.discordId, false)
+    if (deps.fromKith !== true) {
+      await noteKithRemoval(deps.db, gameId, who.discordId, false)
+      await seatOnKith(deps, gameId, who.discordId)
+    }
     return done
   },
 
