@@ -10,10 +10,12 @@ import { isDiscordId } from 'kithtown/worker/auth'
 import { siteGateway } from 'kithtown/worker/kith'
 import type { SharedDb } from './db'
 
-/** Kith's own no to a seat (`PUT /campaigns/{id}/seat`): not found, or ended, full or removed. */
+/**
+ * Kith's own no to a seat (`PUT /campaigns/{id}/seat`): ended, full or removed. A 404 is not
+ * kept: Kith answers it too when it could not check the seat with this site. */
 function refused(error: unknown): boolean {
   if (!(error instanceof KithError)) return false
-  return error.status === 409 || (error.status === 404 && error.code === 'not_found')
+  return error.status === 409
 }
 
 /**
@@ -163,7 +165,7 @@ export async function seatAt(
     try {
       await siteGateway(kith, discordId).seat(kithCampaignId)
     } catch (error) {
-      // Kith's own no (no such table to seat at, ended, full, removed) stands.
+      // Kith's own no (ended, full, removed) stands.
       if (refused(error)) await keepSeatAnswer(db, gameId, discordId, kithCampaignId)
       throw error
     }
@@ -175,6 +177,9 @@ export async function seatAt(
   }
 }
 
+/** Kith's read of one campaign, `GET /v1/campaigns/{id}`. */
+const CAMPAIGN_READ = /^\/v1\/campaigns\/[^/]+$/
+
 /**
  * `kith`, noting whether Kith answered a 404 (a table it won't show this
  * viewer), which `kithTableOf` answers as null just as it does Kith away.
@@ -185,7 +190,9 @@ export function notingHidden(kith: KithBinding): { binding: KithBinding; hidden:
     binding: {
       fetch: async (request) => {
         const response = await kith.fetch(request)
-        if (response.status === 404) hidden = true
+        // The campaign's own read: not its sessions, nor anything else Kith may not have.
+        if (response.status === 404 && CAMPAIGN_READ.test(new URL(request.url).pathname))
+          hidden = true
         return response
       },
     },
