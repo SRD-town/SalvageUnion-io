@@ -585,7 +585,7 @@ describe("Discord's channels", () => {
  * runs, with its Discord channel and one session to come; the player has a
  * seat there. It records each write it was sent.
  */
-function fakeKith() {
+function fakeKith({ seatedOnKith }: { seatedOnKith?: Set<string> } = {}) {
   const writes: { viewer: string | null; method: string; path: string; body: unknown }[] = []
   const entry = {
     sessionId: 's-1',
@@ -613,8 +613,17 @@ function fakeKith() {
           return Response.json({ campaignId: 'hollow' }, { status: 201 })
         if (path === '/sessions/s-1/rsvp') entry.myIntent = body.intent ?? null
         if (path === '/homes/hollow/character') Object.assign(seat, body)
+        if (path === '/campaigns/hollow/seat' && viewer !== null) seatedOnKith?.add(viewer)
         return Response.json({ ok: true })
       }
+      // With `seatedOnKith`, a members-only table: shown to its seats and whoever runs it.
+      if (
+        seatedOnKith !== undefined &&
+        path.startsWith('/campaigns/hollow') &&
+        viewer !== ORG.discordId &&
+        (viewer === null || !seatedOnKith.has(viewer))
+      )
+        return Response.json({ error: { code: 'not_found', message: 'No.' } }, { status: 404 })
       if (path === '/campaigns/hollow')
         return Response.json({
           id: 'hollow',
@@ -716,6 +725,68 @@ describe('a Game run on Kith (ADR-070)', () => {
     expect(await call('kith.table', { gameId })).toEqual({ campaignId: null, table: null })
     await call('kith.link', { gameId, link: 'hollow' })
     expect(await call('kith.table', { gameId })).toMatchObject({ campaignId: 'hollow' })
+  })
+
+  test('a player Kith.town has not seated yet is seated there as they open the Game', async () => {
+    // Joined before a seat here was a seat on Kith.town: the table is hidden from them there.
+    const RILEY = { discordId: '333333333333333333', accountId: 'a-riley' }
+    const seatedOnKith = new Set<string>()
+    const kith = fakeKith({ seatedOnKith })
+    const w = world({ kith: kith.binding, bot: KITH_BOT as never })
+    const gameId = (await w.call('games.create', { name: 'Tenacity', mediator: true })) as string
+    const code = (await w.call('invites.link', { gameId })) as string
+    await w.call('invites.redeem', { code }, RILEY)
+    await w.call('kith.link', { gameId, link: 'hollow' })
+    expect(seatedOnKith.has(RILEY.discordId)).toBe(false)
+    // The Mediator sees the section, and so does the player, seated on Kith.town on the way.
+    expect(await w.call('kith.table', { gameId })).toMatchObject({ table: { runs: true } })
+    expect(await w.call('kith.table', { gameId }, RILEY)).toMatchObject({
+      campaignId: 'hollow',
+      table: { name: 'The Hollow Crown', runs: false },
+    })
+    expect(kith.writes.filter((x) => x.path === '/campaigns/hollow/seat')).toEqual([
+      { viewer: RILEY.discordId, method: 'PUT', path: '/campaigns/hollow/seat', body: {} },
+    ])
+    // Seated once: the next read asks nothing more.
+    await w.call('kith.table', { gameId }, RILEY)
+    expect(kith.writes.filter((x) => x.path === '/campaigns/hollow/seat')).toHaveLength(1)
+    // They leave the table on Kith.town (their record there stays): opening the Game never
+    // seats them there again; only leaving the Game and joining it again would.
+    seatedOnKith.delete(RILEY.discordId)
+    expect(await w.call('kith.table', { gameId }, RILEY)).toMatchObject({ table: null })
+    expect(kith.writes.filter((x) => x.path === '/campaigns/hollow/seat')).toHaveLength(1)
+  })
+
+  test('Kith.town away seats nobody: the player’s read waits on one call, not two', async () => {
+    const RILEY = { discordId: '333333333333333333', accountId: 'a-riley' }
+    const kith = fakeKith({ seatedOnKith: new Set() })
+    let up = true
+    const whileAway: string[] = []
+    const w = world({
+      kith: {
+        fetch: (request: Request) => {
+          if (up) return kith.binding.fetch(request)
+          whileAway.push(`${request.method} ${new URL(request.url).pathname}`)
+          return Promise.resolve(new Response('Bad gateway', { status: 502 }))
+        },
+      } as never,
+      bot: KITH_BOT as never,
+    })
+    const gameId = (await w.call('games.create', { name: 'Tenacity', mediator: true })) as string
+    const code = (await w.call('invites.link', { gameId })) as string
+    await w.call('invites.redeem', { code }, RILEY)
+    await w.call('kith.link', { gameId, link: 'hollow' })
+    up = false
+    expect(await w.call('kith.table', { gameId }, RILEY)).toEqual({
+      campaignId: 'hollow',
+      table: null,
+    })
+    expect(whileAway.filter((x) => x.startsWith('PUT'))).toEqual([])
+    // Back: the seat Kith never answered is asked again.
+    up = true
+    expect(await w.call('kith.table', { gameId }, RILEY)).toMatchObject({
+      table: { name: 'The Hollow Crown' },
+    })
   })
 
   test('a channel the Mediator picked by hand stays the Game’s', async () => {

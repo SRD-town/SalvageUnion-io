@@ -90,4 +90,13 @@ checks this site's word before seating on Kith a player who joined here.
 The other way round, a player who joins by the Game's own invite is seated at
 the linked Kith table too (`seatOnKith`: `client.seat`, kept alive past the
 answer by the request's `waitUntil`; best effort, only from the Game Kith
-reads, never for an account with no Discord).
+reads, never for an account with no Discord). A player Kith.town still hides
+the table from (they joined before seats crossed over, or that seat missed) is
+seated as they open the Game (`kith.table`), when Kith answered "no such
+table" rather than not at all. Kith's answer to each seat is kept per Kith
+table (`kith_seat_asks`), so opening the Game asks only where none is kept: a
+player who left the table on Kith.town is never put back by a page view, and
+one Kith refused is not asked on every view. A join here always asks, and
+clears what was kept before. Rows from before `kith_seat_asks` existed are
+none: a player seated at their join who left the Kith table before then is
+seated once more the next time they open the Game.
