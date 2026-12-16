@@ -72,10 +72,11 @@ import { overSlots, slotCount } from '../sheet/mechSlots.model'
 import { usePrinting } from '../sheet/printing.model'
 import { FoldEmptyRelated } from '../sheet/relatedUnitsFold.model'
 import { cargoBreakToast } from '../sheet/ruleBreakToast.model'
+import { useSheetTab } from '../sheet/sheetTab.model'
 import { SHEET_VITALS, vitalName } from '../sheet/sheetVitals.model'
 import { useShownSheet } from '../sheet/useShownSheet'
 import { Cost } from './Cost'
-import { Dash, DashColumn, DashGroup } from './Dash'
+import { Dash, DashColumn, DashGroup, DashStory } from './Dash'
 import { ITEM_COLUMNS, itemRows, stackedRows } from './itemRows'
 import { RowRules } from './RowRules'
 import { unloadLot } from './unloadLot.model'
@@ -211,6 +212,7 @@ export function MechDash({
   partners,
   phone,
 }: MechDashProps) {
+  const tab = useSheetTab()
   const { capacity, cargo } = model
   const vitals = mechVitalRows({ mech, model, actions, writes: live || edit, edit })
   // An item's EP is spent from its row (r5 C9), in a write that names it, with
@@ -397,7 +399,7 @@ export function MechDash({
     <div className="su-mast-id">
       <div className="su-mast-id__about">
         <p className={cn('su-mast-id__label', CAPS)}>{buildSheetCopy('about')}</p>
-        <Prose text={mech.description} lines={phone ? 3 : 5} />
+        <Prose text={mech.description} lines={tab === 'story' ? 'all' : phone ? 3 : 5} />
       </div>
     </div>
   ) : undefined
@@ -458,20 +460,25 @@ export function MechDash({
       )}
     </DashColumn>
   )
+  const strip = (
+    <Strip
+      compact={lead}
+      label={buildSheetCopy('unitVitals', { name: mech.name })}
+      art={phone && !edit ? undefined : art}
+      vitals={vitals}
+      figures={figures}
+      foot={foot}
+      identity={tab === 'story' ? undefined : identity}
+      traits={traitLines}
+      edit={edit}
+    />
+  )
+  // The Story page: the strip, then the unit's words in full.
+  if (tab === 'story') return <DashStory strip={strip} lines={traitLines} about={identity} />
   return (
     <>
       {lead && <Dash>{build}</Dash>}
-      <Strip
-        compact={lead}
-        label={buildSheetCopy('unitVitals', { name: mech.name })}
-        art={phone && !edit ? undefined : art}
-        vitals={vitals}
-        figures={figures}
-        foot={foot}
-        identity={identity}
-        traits={traitLines}
-        edit={edit}
-      />
+      {strip}
       <Dash>
         {!lead && build}
         <DashColumn label={buildSheetCopy('whatCarries', { name: mech.name })}>

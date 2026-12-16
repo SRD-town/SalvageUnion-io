@@ -56,6 +56,7 @@ import { typeNameOnArrival } from './nameOnArrival.model'
 import { PilotLiveSheet } from './PilotLiveSheet'
 import { usePrinting } from './printing.model'
 import { SheetFallback } from './SheetFallback'
+import { SheetLog } from './SheetLog'
 import { SheetModeToggle } from './SheetModeToggle'
 import { sheetDeleteItem } from './sheetDelete.model'
 import { useSheetMode } from './sheetMode.model'
@@ -66,9 +67,6 @@ import type { OwnerOf } from './unitOwners.model'
 
 // Each opens from the ⋯ menu, so each is a chunk of its own, fetched on the
 // first opening (`useOpenedOnce`): a sheet nobody opens them on never carries them.
-const ChangeLogDrawer = lazy(() =>
-  import('./ChangeLogDrawer').then((m) => ({ default: m.ChangeLogDrawer }))
-)
 const SavePatternDialog = lazy(() =>
   import('../mech/Pattern/SavePatternDialog').then((m) => ({ default: m.SavePatternDialog }))
 )
@@ -195,7 +193,6 @@ export function Sheet({
   const [shareOpen, setShareOpen] = useState(false)
   const [savePatternOpen, setSavePatternOpen] = useState(false)
   const [moving, setMoving] = useState<MoveSubject | null>(null)
-  const changeLogMounted = useOpenedOnce(changeLogOpen)
   const savePatternMounted = useOpenedOnce(savePatternOpen)
   const go = useGo()
   // An Undo stays with its sheet (r3 B3): leaving takes the sheet's lines down.
@@ -544,26 +541,26 @@ export function Sheet({
       />
     )
 
+  // The Change Log, as its drawer and as the sheet's Log page (where the viewer may write).
+  const log = {
+    entityType: kind,
+    entityId: id,
+    defaults,
+    onRestore: writesBlocked ? undefined : undo.reverse,
+  }
+
   return (
     <>
-      {sheetView}
+      <SheetLog
+        log={readOnlyProp ? null : log}
+        name={shownName}
+        open={changeLogOpen}
+        onOpenChange={setChangeLogOpen}
+      >
+        {sheetView}
+      </SheetLog>
       {!readOnlyProp && (
         <>
-          {changeLogMounted && (
-            <Suspense fallback={null}>
-              <ChangeLogDrawer
-                entityType={kind}
-                entityId={id}
-                entityName={shownName}
-                open={changeLogOpen}
-                onOpenChange={setChangeLogOpen}
-                defaults={defaults}
-                onRestore={
-                  writesBlocked ? undefined : (change, did) => void undo.reverse(change, did)
-                }
-              />
-            </Suspense>
-          )}
           {/*
             Mounted here, beside the Change Log, for the same reason: the dialog
             must outlive the control that opens it. Its contents (and the

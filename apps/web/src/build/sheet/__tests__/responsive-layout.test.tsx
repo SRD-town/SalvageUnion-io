@@ -126,9 +126,10 @@ describe('Sheet responsive layout — single entity', () => {
       />
     )
     expect(container.querySelector('.su-sheet--mech')).toBeTruthy()
-    // The bar rides a sticky anchor with no height: nothing above the band at rest.
+    // The bar is the shared sheet layout's (st-sheet's sticky, zero-height bar slot).
     const bar = container.querySelector<HTMLElement>('section[aria-label="Sheet controls"]')
-    expect(bar?.parentElement?.style.position).toBe('sticky')
+    expect(bar?.getAttribute('slot')).toBe('bar')
+    expect(bar?.parentElement?.localName).toBe('st-sheet')
   })
 
   test('pilot-only Sheet renders the pilot-toned shell with a sticky bar', () => {
@@ -141,9 +142,10 @@ describe('Sheet responsive layout — single entity', () => {
       />
     )
     expect(container.querySelector('.su-sheet--pilot')).toBeTruthy()
-    // The bar rides a sticky anchor with no height: nothing above the band at rest.
+    // The bar is the shared sheet layout's (st-sheet's sticky, zero-height bar slot).
     const bar = container.querySelector<HTMLElement>('section[aria-label="Sheet controls"]')
-    expect(bar?.parentElement?.style.position).toBe('sticky')
+    expect(bar?.getAttribute('slot')).toBe('bar')
+    expect(bar?.parentElement?.localName).toBe('st-sheet')
   })
 })
 

@@ -33,5 +33,9 @@ await import('kithtown/ui/dialog')
 // `toast.ts` loads the toaster with its first post, and a new toast region
 // settles before it is posted to; here it is loaded, and posts go in at once.
 await import('kithtown/ui/toaster')
+// The kit's `st-sheet` sets `compact` by measuring where its stats row is, and
+// happy-dom has no layout, so it would clear it at once. A plain stand-in takes
+// its tag (the kit skips a tag already defined): a test sets `compact` itself.
+customElements.define('st-sheet', class extends HTMLElement {})
 const { settleToasts } = await import('../src/components/containers/toast')
 settleToasts(0)

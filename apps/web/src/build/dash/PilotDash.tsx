@@ -67,9 +67,10 @@ import type { AbilityEntry, AbilityTreeGroup, PilotSheetModel } from '../sheet/p
 import { inventoryEmpty } from '../sheet/pilotSheet.model'
 import type { PilotSheetActions } from '../sheet/pilotSheetActions.model'
 import { ConditionStep, EquipmentDetails, SheetRemoveButton, UsesStep } from '../sheet/rowControls'
+import { useSheetTab } from '../sheet/sheetTab.model'
 import { unmadeChoiceChip } from '../wizard/pickColumns'
 import { Cost } from './Cost'
-import { Dash, DashColumn, DashGroup } from './Dash'
+import { Dash, DashColumn, DashGroup, DashStory } from './Dash'
 import { pilotVitalRows } from './pilotVitalRows.model'
 import { RowRules } from './RowRules'
 
@@ -169,6 +170,7 @@ export function PilotDash({
   linkedUnits,
   phone,
 }: PilotDashProps) {
+  const tab = useSheetTab()
   const writes = live || edit
   const vitals = pilotVitalRows({ pilot, model, actions, writes, edit })
   const used = pilot.usedAbilities ?? []
@@ -423,7 +425,7 @@ export function PilotDash({
       {pilot.description && (
         <div className="su-mast-id__about">
           <p className={cn('su-mast-id__label', CAPS)}>{buildSheetCopy('about')}</p>
-          <Prose text={pilot.description} lines={phone ? 3 : 5} />
+          <Prose text={pilot.description} lines={tab === 'story' ? 'all' : phone ? 3 : 5} />
         </div>
       )}
       {pilot.appearance.trim() !== '' && (
@@ -464,108 +466,114 @@ export function PilotDash({
         vitals={vitals}
         figures={figures}
         foot={foot}
-        identity={identity}
+        identity={tab === 'story' ? undefined : identity}
         traits={traitLines}
         edit={edit}
       />
-      {phone && linkedUnits}
-      <Dash>
-        <DashColumn wide label={buildSheetCopy('abilities')}>
-          {(takenAny || edit) && (
-            <DashGroup
-              title={buildSheetCopy('abilities')}
-              actions={manage('abilities', buildSheetCopy('manageAbilities'))}
-            >
-              {!takenAny && (
-                <p className="su-dash-quiet">{buildSheetCopy('noAbilitiesLearnedYet')}</p>
+      {tab === 'story' ? (
+        <DashStory lines={traitLines} about={identity} />
+      ) : (
+        <>
+          {phone && linkedUnits}
+          <Dash>
+            <DashColumn wide label={buildSheetCopy('abilities')}>
+              {(takenAny || edit) && (
+                <DashGroup
+                  title={buildSheetCopy('abilities')}
+                  actions={manage('abilities', buildSheetCopy('manageAbilities'))}
+                >
+                  {!takenAny && (
+                    <p className="su-dash-quiet">{buildSheetCopy('noAbilitiesLearnedYet')}</p>
+                  )}
+                  {/* The class's trees side by side, as the class page prints them (R48). */}
+                  {model.classTrees.length > 0 && (
+                    <div className="su-pilot-trees" data-form="track">
+                      {model.classTrees.map((group) => (
+                        <TreeTrack key={group.tree} group={group} render={renderAbility} />
+                      ))}
+                    </div>
+                  )}
+                  {model.unresolvedAbilities.length > 0 && (
+                    <Ledger
+                      open
+                      className="su-open--sub su-open--generic"
+                      as="h3"
+                      title={buildSheetCopy('unknownAbilities')}
+                      columns={ABILITY_COLUMNS}
+                      groups={[
+                        {
+                          key: 'unknown',
+                          rows: model.unresolvedAbilities.map((slug) => ({
+                            id: slug,
+                            name: slug,
+                            meta: buildSheetCopy('unknown'),
+                            cells: ['', ''],
+                            controls: edit ? (
+                              <SheetRemoveButton
+                                name={slug}
+                                onRemove={() => actions.toggleAbility(slug)}
+                              />
+                            ) : undefined,
+                          })),
+                        },
+                      ]}
+                    />
+                  )}
+                </DashGroup>
               )}
-              {/* The class's trees side by side, as the class page prints them (R48). */}
-              {model.classTrees.length > 0 && (
-                <div className="su-pilot-trees" data-form="track">
-                  {model.classTrees.map((group) => (
-                    <TreeTrack key={group.tree} group={group} render={renderAbility} />
-                  ))}
+            </DashColumn>
+            <DashColumn label={buildSheetCopy('whatCarries', { name: pilotLabel(pilot) })}>
+              {!phone && linkedUnits}
+              {(!empty || edit) && (
+                <div className="su-dash-group" data-sheet-carried="">
+                  <Ledger
+                    open
+                    as="h2"
+                    title={buildSheetCopy('inventory')}
+                    note={
+                      <SlotGrid
+                        size="mini"
+                        perRow={3}
+                        used={model.slotsUsed}
+                        cap={model.slotsCap}
+                        readOnly={!edit}
+                        label={buildSheetCopy('inventorySlotsFilled', {
+                          used: model.slotsUsed,
+                          cap: model.slotsCap,
+                        })}
+                      />
+                    }
+                    actions={manage('equipment', buildSheetCopy('manageEquipment'))}
+                    columns={GEAR_COLUMNS}
+                    groups={[{ key: 'gear', rows: gear }]}
+                    empty={buildSheetCopy('nothingCarried')}
+                  />
+                  {edit && (
+                    <GenericEntryAdder
+                      onAdd={(entry) =>
+                        actions.handleGenericInventoryChange([...model.genericInventory, entry])
+                      }
+                    />
+                  )}
                 </div>
               )}
-              {model.unresolvedAbilities.length > 0 && (
-                <Ledger
-                  open
-                  className="su-open--sub su-open--generic"
-                  as="h3"
-                  title={buildSheetCopy('unknownAbilities')}
-                  columns={ABILITY_COLUMNS}
-                  groups={[
-                    {
-                      key: 'unknown',
-                      rows: model.unresolvedAbilities.map((slug) => ({
-                        id: slug,
-                        name: slug,
-                        meta: buildSheetCopy('unknown'),
-                        cells: ['', ''],
-                        controls: edit ? (
-                          <SheetRemoveButton
-                            name={slug}
-                            onRemove={() => actions.toggleAbility(slug)}
-                          />
-                        ) : undefined,
-                      })),
-                    },
-                  ]}
-                />
-              )}
-            </DashGroup>
-          )}
-        </DashColumn>
-        <DashColumn label={buildSheetCopy('whatCarries', { name: pilotLabel(pilot) })}>
-          {!phone && linkedUnits}
-          {(!empty || edit) && (
-            <div className="su-dash-group" data-sheet-carried="">
-              <Ledger
-                open
-                as="h2"
-                title={buildSheetCopy('inventory')}
-                note={
-                  <SlotGrid
-                    size="mini"
-                    perRow={3}
-                    used={model.slotsUsed}
-                    cap={model.slotsCap}
-                    readOnly={!edit}
-                    label={buildSheetCopy('inventorySlotsFilled', {
-                      used: model.slotsUsed,
-                      cap: model.slotsCap,
-                    })}
+              {generic.length > 0 && (
+                // Every pilot's Generic Abilities are a table of the side column,
+                // under Inventory: a row each, header only, opening its rules in place.
+                <div className="su-dash-group">
+                  <Ledger
+                    open
+                    as="h2"
+                    title={buildSheetCopy('genericAbilities')}
+                    columns={ABILITY_COLUMNS}
+                    groups={[{ key: 'generic', rows: genericRows }]}
                   />
-                }
-                actions={manage('equipment', buildSheetCopy('manageEquipment'))}
-                columns={GEAR_COLUMNS}
-                groups={[{ key: 'gear', rows: gear }]}
-                empty={buildSheetCopy('nothingCarried')}
-              />
-              {edit && (
-                <GenericEntryAdder
-                  onAdd={(entry) =>
-                    actions.handleGenericInventoryChange([...model.genericInventory, entry])
-                  }
-                />
+                </div>
               )}
-            </div>
-          )}
-          {generic.length > 0 && (
-            // Every pilot's Generic Abilities are a table of the side column,
-            // under Inventory: a row each, header only, opening its rules in place.
-            <div className="su-dash-group">
-              <Ledger
-                open
-                as="h2"
-                title={buildSheetCopy('genericAbilities')}
-                columns={ABILITY_COLUMNS}
-                groups={[{ key: 'generic', rows: genericRows }]}
-              />
-            </div>
-          )}
-        </DashColumn>
-      </Dash>
+            </DashColumn>
+          </Dash>
+        </>
+      )}
     </>
   )
 }

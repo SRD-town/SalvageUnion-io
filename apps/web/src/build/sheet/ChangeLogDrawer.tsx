@@ -33,9 +33,16 @@ import {
 import { buildSheetCopy } from '../../messages/build-sheet'
 import { useSync } from '../../replica/syncContext'
 import { useEntityLog } from '../../replica/useEntityLog'
+import { DashGroup } from '../dash/Dash'
 import type { LogChange, LogDefaults, LogLine, Reversal } from './changeLog.model'
 import { lineText, logChanges, reversal, reversible, splitJustNow } from './changeLog.model'
 import { logStory } from './changeStory.model'
+
+/** The log's own props (its drawer adds the open state and the unit's name). */
+export type ChangeLogProps = Pick<
+  ChangeLogDrawerProps,
+  'entityType' | 'entityId' | 'onRestore' | 'defaults'
+>
 
 type ChangeLogDrawerProps = {
   entityType: EntityRef['type']
@@ -129,12 +136,7 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
   return null
 }
 
-function ChangeLogEntries({
-  entityType,
-  entityId,
-  onRestore,
-  defaults,
-}: Pick<ChangeLogDrawerProps, 'entityType' | 'entityId' | 'onRestore' | 'defaults'>) {
+function ChangeLogEntries({ entityType, entityId, onRestore, defaults }: ChangeLogProps) {
   const entries = useEntityLog(entityType, entityId)
   // What the log held when the dialog opened: later changes go above it, under
   // "Just now", and these keep their place (r4 E2).
@@ -230,6 +232,38 @@ function ChangeLogEntries({
   )
 }
 
+type ChangeLogPanelProps = Omit<ChangeLogDrawerProps, 'open' | 'onOpenChange' | 'entityName'>
+
+/** The Change Log's entries, or why they wait for a connection: the drawer's body and the Log page's. */
+function ChangeLogBody({ entityType, entityId, onRestore, defaults }: ChangeLogPanelProps) {
+  const { status } = useSync()
+  // Whether the entries MOUNT: they read the unit's room, so they render only on a live connection, as the Share dialog's
+  // live panel does.
+  return (
+    <div className="su-sheet-changelog-body" style={BODY}>
+      {status === 'live' ? (
+        <ChangeLogEntries
+          entityType={entityType}
+          entityId={entityId}
+          onRestore={onRestore}
+          defaults={defaults}
+        />
+      ) : (
+        <Text variant="note">{buildSheetCopy('theChangeLogIsKept')}</Text>
+      )}
+    </div>
+  )
+}
+
+/** The Change Log as the sheet's Log page (`?tab=log`), the same entries as the drawer's. */
+export function ChangeLogPanel(props: ChangeLogPanelProps) {
+  return (
+    <DashGroup title={buildSheetCopy('changeLog')}>
+      <ChangeLogBody {...props} />
+    </DashGroup>
+  )
+}
+
 export function ChangeLogDrawer({
   entityType,
   entityId,
@@ -239,11 +273,6 @@ export function ChangeLogDrawer({
   onRestore,
   defaults,
 }: ChangeLogDrawerProps) {
-  const { status } = useSync()
-  // Whether the entries MOUNT: they read the unit's room, so they render only on a live connection, as the Share dialog's
-  // live panel does.
-  const live = status === 'live'
-
   return (
     <ModalShell
       open={open}
@@ -254,18 +283,12 @@ export function ChangeLogDrawer({
       width="default"
       description={buildSheetCopy('changeHistoryFor', { entityName })}
     >
-      <div className="su-sheet-changelog-body" style={BODY}>
-        {live ? (
-          <ChangeLogEntries
-            entityType={entityType}
-            entityId={entityId}
-            onRestore={onRestore}
-            defaults={defaults}
-          />
-        ) : (
-          <Text variant="note">{buildSheetCopy('theChangeLogIsKept')}</Text>
-        )}
-      </div>
+      <ChangeLogBody
+        entityType={entityType}
+        entityId={entityId}
+        onRestore={onRestore}
+        defaults={defaults}
+      />
     </ModalShell>
   )
 }

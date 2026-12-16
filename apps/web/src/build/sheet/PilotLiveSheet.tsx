@@ -89,6 +89,7 @@ export function PilotLiveSheet({
   return (
     <LiveSheet
       variant="pilot"
+      pages
       name={callsign}
       nameAside={realName}
       strip={strip}
