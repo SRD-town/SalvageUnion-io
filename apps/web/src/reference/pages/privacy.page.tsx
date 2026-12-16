@@ -27,7 +27,7 @@ const LAST_UPDATED = '16 December 2026'
 /** What every Kith.town family site says the same way: who runs it, email, rights and the rest. */
 const BASICS = privacyBasics({
   site: 'SalvageUnion.io',
-  contact: 'privacy@salvageunion.io',
+  contact: 'admin@salvageunion.io',
   signIn: 'kith',
 })
 
@@ -203,8 +203,8 @@ function page(): PageResult {
             </p>
             <p style={AFTER_LIST}>
               {pagesCopy('sitePrivacyOutlast')}{' '}
-              <InlineRef href="mailto:privacy@salvageunion.io" style={BOLD}>
-                {pagesCopy('privacySalvageunionIo')}
+              <InlineRef href="mailto:admin@salvageunion.io" style={BOLD}>
+                {pagesCopy('contactSalvageunionIo')}
               </InlineRef>
               .
             </p>

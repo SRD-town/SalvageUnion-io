@@ -61,7 +61,7 @@ describe('the site’s trust links', () => {
     expect(description.length).toBeLessThanOrEqual(META_DESCRIPTION_MAX)
     const hrefs = anchors(site).map((tag) => /href="([^"]*)"/.exec(tag)?.[1])
     expect(hrefs).toContain('/bot/privacy/')
-    expect(hrefs).toContain('mailto:privacy@salvageunion.io')
+    expect(hrefs).toContain('mailto:admin@salvageunion.io')
     // Discord's developer portal names the bot's policy by this address.
     expect(first('/bot/privacy')).toContain('Salvage Union Bot — Privacy Policy')
   })
