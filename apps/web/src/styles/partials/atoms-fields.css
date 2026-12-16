@@ -6,9 +6,12 @@
 /* The kit's checkbox and radio (kithtown/ui st-checkbox and st-radio,
    native) hold every Checkbox's box and Radio's input: laid out as if SU's own
    input stood in the page. The kit's st-field is a Field's own box (its
-   inline style draws it). */
+   inline style draws it). The kit's st-select holds every Select, laid out as
+   the select alone; with a chevron it is the chevron's positioned wrapper
+   (its inline style draws it). */
 st-checkbox[native],
-st-radio[native] {
+st-radio[native],
+st-select[native]:not([data-chevron]) {
   display: contents;
 }
 

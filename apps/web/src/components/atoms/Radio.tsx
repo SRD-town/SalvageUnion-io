@@ -111,7 +111,7 @@ export function Radio({
     >
       {createElement(
         'st-radio',
-        { native: '' },
+        { native: true },
         <input
           type="radio"
           className={INPUT_FOCUS}

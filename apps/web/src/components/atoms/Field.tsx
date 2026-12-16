@@ -258,7 +258,7 @@ function KitField({
   style: CSSProperties
   children: ReactNode
 }) {
-  return createElement('st-field', { native: '', class: className, style }, children)
+  return createElement('st-field', { native: true, class: className, style }, children)
 }
 
 /**
@@ -571,6 +571,10 @@ const CHEVRON = {
  * native disclosure affordance. Its skin is `.su-text-input` + `.su-select`, all of
  * it a class, so compact call-sites can override the padding via `className`;
  * `chevron` swaps the native arrow for the styled faux-select one.
+ *
+ * It sits in the kit's select (`kithtown/ui`'s `st-select`, native), whose code
+ * never loads: the select keeps SU's classes and works without script. The host
+ * is `display: contents`, or with `chevron` the chevron's positioned wrapper.
  */
 export function Select({ className, chevron = false, ref, ...props }: SelectProps) {
   const select = (
@@ -585,11 +589,11 @@ export function Select({ className, chevron = false, ref, ...props }: SelectProp
       {...props}
     />
   )
-  if (!chevron) return select
-  return (
-    <span style={CHEVRON_WRAP}>
-      {select}
-      <ChevronDown aria-hidden="true" size={iconSize.compact} style={CHEVRON} />
-    </span>
+  if (!chevron) return createElement('st-select', { native: true }, select)
+  return createElement(
+    'st-select',
+    { native: true, 'data-chevron': '', style: CHEVRON_WRAP },
+    select,
+    <ChevronDown key="chevron" aria-hidden="true" size={iconSize.compact} style={CHEVRON} />
   )
 }
