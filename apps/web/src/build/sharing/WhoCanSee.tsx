@@ -2,51 +2,33 @@
  * WhoCanSee — the one "Who can see it" control, for every kind a player can
  * share: pilot, mech, crawler, built NPC and mech pattern.
  *
- * Three stacked radios in the same words everywhere — Only me, My Game's crew,
- * Public (`lib/sharing/visibility.ts`). The chosen answer may open onto what
- * goes with it (`details`): Public's link, QR and Reference switch, inside its
- * own frame. An answer the thing
- * cannot take where it is now stays on screen, disabled, with the reason in
- * its hint: a choice that silently vanished would read as one that does not
- * exist.
+ * The kit's `st-share` (kithtown/ui), drawn in SU's look by `.su-share`
+ * (styles/partials/share.css): three stacked answers in the same words
+ * everywhere — Only me, My Game's crew, Public (`lib/sharing/visibility.ts`).
+ * While Public is chosen and there is a `url`, its frame opens onto the link,
+ * its copy button, the QR (`qr`) and what goes with it (`aside`). An answer the
+ * thing cannot take where it is now stays on screen, disabled, with the
+ * reason in its hint: a choice that silently vanished would read as one that
+ * does not exist.
  *
- * Presentational: it holds no state and writes nothing. `ShareSettings` wires it
- * to the server for a thing that exists; the Save as pattern page holds the
- * choice until it saves.
+ * Controlled: a press asks `onChange` for the answer and the control shows
+ * `value` (the caller shows the pressed one while its write is in flight),
+ * set before paint on every render.
+ * The element (and Lit under it) loads when the control first mounts, never on
+ * the app's way in (`app-bundle-budget.e2e.ts`); it upgrades in place.
+ *
+ * Presentational: it holds no state and writes nothing. `ShareSettings` wires
+ * it to the server.
  */
 
-import type { CSSProperties, ReactNode } from 'react'
-import { Radio } from '../../components/app'
-import { Eyebrow, tokens } from '../../components/index'
+import type { ShareChoice, StShareChangeEvent } from 'kithtown/ui/share'
+import type { ReactNode } from 'react'
+import { createElement, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { FieldError } from '../../components/app'
 import type { Visibility, VisibilityChoice } from '../../lib/sharing/visibility'
 import { buildSharingCopy } from '../../messages/build-sharing'
-
-const FIELDSET = {
-  border: 0,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: tokens.space[8],
-  margin: 0,
-  minWidth: 0,
-  padding: 0,
-} satisfies CSSProperties
-
-/** A chosen answer with details: the checked row's frame, drawn around both. */
-const OPEN_FRAME = {
-  borderColor: tokens.color.ink,
-  borderRadius: tokens.radius.card,
-  borderStyle: 'solid',
-  borderWidth: tokens.borderWidth.entityCompact,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: tokens.space[12],
-  padding: `calc(${tokens.space[8]} - (${tokens.borderWidth.entityCompact} - ${tokens.borderWidth.chrome}))`,
-} satisfies CSSProperties
-
-const LEGEND = {
-  marginBottom: tokens.space[8],
-  padding: 0,
-} satisfies CSSProperties
+import { atomsCopy } from '../../messages/components-atoms'
 
 type WhoCanSeeProps = {
   /** The radio group's name: unique on the page. */
@@ -57,52 +39,110 @@ type WhoCanSeeProps = {
   onChange: (next: Visibility) => void
   /** Every answer is locked, e.g. while a write is in flight. */
   disabled?: boolean
-  /** Below the answers: the Save as pattern page's Game picker. */
+  /** The public link, opened under Public while it is the answer. */
+  url?: string
+  /** Left of the link: its QR. */
+  qr?: ReactNode
+  /** Above the link, right of the QR. */
+  aside?: ReactNode
+  /** Injectable clipboard writer for testing. */
+  clipboardWriter?: (text: string) => Promise<void>
+  /** Below the answers: a pattern's Game picker. */
   children?: ReactNode
-  /** What opens inside an answer's frame while it is the chosen one. */
-  details?: Partial<Record<Visibility, ReactNode>>
 }
+
+type ShareHost = HTMLElement & {
+  choices?: readonly ShareChoice[]
+  value?: string
+  disabled?: boolean
+  url?: string | undefined
+  writeText?: ((text: string) => Promise<void>) | undefined
+}
+
+/** The words the element says, in SU's catalogue. */
+const WORDS = {
+  legend: buildSharingCopy('whoCanSeeIt'),
+  'url-label': buildSharingCopy('publicLink'),
+  'copy-label': buildSharingCopy('copyPublicLink'),
+  'copy-text': buildSharingCopy('copy'),
+  'copied-text': atomsCopy('copied'),
+  'copy-failed': buildSharingCopy('couldNotCopy'),
+}
+
+/** A slot's wrapper adds no box of its own. */
+const SLOT = { display: 'contents' }
 
 export function WhoCanSee({
   name,
   choices,
   value,
   onChange,
-  disabled,
+  disabled = false,
+  url,
+  qr,
+  aside,
+  clipboardWriter,
   children,
-  details,
 }: WhoCanSeeProps) {
-  return (
-    <fieldset style={FIELDSET} disabled={disabled || value === null}>
-      <Eyebrow as="legend" tone="ink" style={LEGEND}>
-        {buildSharingCopy('whoCanSeeIt')}
-      </Eyebrow>
-      {choices.map((choice) => {
-        const open = value === choice.value ? details?.[choice.value] : undefined
-        const radio = (
-          <Radio
-            key={choice.value}
-            stacked
-            bare={open != null}
-            name={name}
-            value={choice.value}
-            checked={value === choice.value}
-            onChange={() => onChange(choice.value)}
-            disabled={choice.disabled}
-            label={choice.label}
-            description={choice.description}
-          />
-        )
-        return open == null ? (
-          radio
-        ) : (
-          <div key={choice.value} style={OPEN_FRAME}>
-            {radio}
-            {open}
-          </div>
-        )
-      })}
-      {children}
-    </fieldset>
+  const host = useRef<ShareHost>(null)
+  const asked = useRef(onChange)
+  asked.current = onChange
+
+  // A chunk that will not load (a deploy replaced it, or offline) says so,
+  // rather than leaving an empty control.
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    import('kithtown/ui/share').catch(() => setFailed(true))
+  }, [])
+
+  useEffect(() => {
+    const node = host.current
+    if (!node) return
+    const press = (event: Event) => {
+      // Not cancelled: the pressed answer stays while the caller's render
+      // runs at once (flushSync), so it never flickers back; that render then
+      // sets `value` to whatever the caller shows (below).
+      const next = (event as StShareChangeEvent).detail.value
+      flushSync(() => asked.current(next))
+    }
+    node.addEventListener('st-change', press)
+    return () => node.removeEventListener('st-change', press)
+  }, [])
+
+  // Every render, before paint: the element shows the caller's `value`, also
+  // when it moved itself and the caller's answer did not change.
+  useLayoutEffect(() => {
+    const node = host.current
+    if (!node) return
+    node.choices = choices.map(({ value: answer, label, description, disabled: off }) => ({
+      value: answer,
+      label,
+      description,
+      disabled: off,
+    }))
+    node.value = value ?? ''
+    node.disabled = disabled
+    node.url = url
+    node.writeText = clipboardWriter
+  })
+
+  // Only while the link shows: the QR's encoder loads with its tile, and an
+  // unslotted tile would still be fetched.
+  const linked = value === 'link' && Boolean(url)
+  if (failed) return <FieldError>{buildSharingCopy('shareCouldNotLoad')}</FieldError>
+  return createElement(
+    'st-share',
+    { ref: host, className: 'su-share', name, ...WORDS },
+    children,
+    !linked || qr == null ? null : (
+      <div slot="qr" style={SLOT}>
+        {qr}
+      </div>
+    ),
+    !linked || aside == null ? null : (
+      <div slot="aside" style={SLOT}>
+        {aside}
+      </div>
+    )
   )
 }

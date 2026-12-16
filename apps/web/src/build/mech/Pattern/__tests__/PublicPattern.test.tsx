@@ -3,6 +3,7 @@
  * book's pattern page, plainly homebrew, and buildable by a signed-in reader.
  */
 
+import 'kithtown/ui/share'
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { acceptingRooms, roomActs } from '../../../../../test/roomsStub'
@@ -430,10 +431,12 @@ describe('signed in', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Share Tow Rig' }))
     })
-    expect(screen.getByRole('group', { name: /who can see it/i })).toBeTruthy()
+    // The answers are the kit's st-share, in its shadow root.
+    const share = document.querySelector('st-share')
+    expect(share?.shadowRoot?.querySelector('legend')?.textContent).toMatch(/who can see it/i)
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('radio', { name: /^Public/ }))
+      share?.shadowRoot?.querySelector<HTMLInputElement>('input[value="link"]')?.click()
     })
 
     expect(roomActs).toEqual([

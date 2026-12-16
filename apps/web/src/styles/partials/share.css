@@ -1,0 +1,128 @@
+/* ══ Who can see it (`build/sharing/WhoCanSee.tsx`) ══════════════════════════
+ *
+ * The kit's `st-share` in SU's look: an eyebrow legend, each answer a framed
+ * paper row like `Radio stacked` (`.su-choice`), the chosen one's frame 2px,
+ * and Public's frame drawn around its row and the link, the row bare inside.
+ * The address reads as a muted caption; Copy is a compact Button.
+ */
+.su-share {
+  --st-tap: 0;
+}
+
+.su-share::part(group) {
+  gap: var(--space-8);
+}
+
+.su-share::part(legend) {
+  margin-block-end: var(--space-8);
+  color: var(--color-ink);
+  font-family: var(--font-cond);
+  font-size: var(--text-badge);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-caps-snug);
+  text-transform: uppercase; /* design-tokens-ignore(hand-caps): a part in the kit element's shadow root takes no capsLabel class; this is capsLabel's recipe */
+}
+
+.su-share::part(choice) {
+  gap: var(--space-8);
+  padding: var(--space-8);
+  border: var(--bw-chrome) solid var(--color-ink);
+  border-radius: var(--radius-card);
+  background-color: var(--color-paper);
+}
+
+@media (hover: hover) {
+  .su-share::part(choice):hover {
+    background-color: var(--color-ink-8);
+  }
+}
+
+.su-share::part(choice checked) {
+  border-width: var(--bw-entity-compact);
+  padding: calc(var(--space-8) - (var(--bw-entity-compact) - var(--bw-chrome)));
+}
+
+.su-share::part(choice open),
+.su-share::part(choice open):hover {
+  padding: 0;
+  border-width: 0;
+  background-color: transparent;
+}
+
+.su-share::part(dot) {
+  inline-size: auto;
+  block-size: auto;
+  margin-block-start: var(--space-2);
+  accent-color: var(--color-ink);
+}
+
+.su-share::part(dot):focus-visible {
+  outline: 3px solid transparent;
+  box-shadow: var(--focus-ring-shadow);
+}
+
+.su-share::part(label) {
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-bold);
+  line-height: calc(1.25 / 0.875);
+}
+
+.su-share::part(description) {
+  color: var(--color-wk-muted);
+  font-family: var(--font-body);
+  font-size: var(--text-chip);
+  line-height: calc(1 / 0.75);
+}
+
+.su-share::part(frame) {
+  gap: var(--space-12);
+  padding: calc(var(--space-8) - (var(--bw-entity-compact) - var(--bw-chrome)));
+  border: var(--bw-entity-compact) solid var(--color-ink);
+  border-radius: var(--radius-card);
+}
+
+.su-share::part(link) {
+  gap: var(--space-12);
+}
+
+.su-share::part(url) {
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-wk-muted);
+  font-size: var(--text-chip);
+}
+
+.su-share::part(copy) {
+  block-size: var(--size-compact);
+  min-block-size: 0;
+  padding: 0 var(--space-12);
+  border: var(--bw-chrome) solid var(--color-ink);
+  border-radius: var(--radius-card);
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-cond);
+  font-size: var(--text-chip);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-caps-snug);
+  text-transform: uppercase; /* design-tokens-ignore(hand-caps): a part in the kit element's shadow root takes no capsLabel class; this is capsLabel's recipe */
+}
+
+@media (hover: hover) {
+  .su-share::part(copy):hover {
+    background-color: var(--color-ink-8);
+  }
+}
+
+.su-share::part(copy):focus-visible {
+  outline: 3px solid transparent;
+  box-shadow: var(--focus-ring-shadow);
+}
+
+.su-share::part(error) {
+  color: var(--color-status-bad);
+  font-size: var(--text-chip);
+}
