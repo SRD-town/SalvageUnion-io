@@ -63,3 +63,17 @@ told why. It is done once (`kith_adoptions`, one per Game and per table), so
 an unlink since holds. Only its Mediator links it (a Game whose Organiser
 stood in for a missing Mediator made them its Mediator when the role was
 retired, ADR-030 §3).
+
+8. **Seated from Kith.** A player who joins the Kith table (its invite link,
+or the Mediator seating them there) is seated here too: Kith calls
+`KithSite.seat`, which finds or makes their account and joins them through
+the Game's own invite link, as `invites.redeem` does (minting it as its
+Mediator would, if the Game has none yet). A member is left as they are;
+nothing linked, or more than one Game linked to the table, is refused in
+words. The Game's roster stays the one written here, and a removal made here
+holds: a player the Mediator removed (`kith_seat_removals`) is refused until
+the Game's own invite brings them back, and deleting their account here does
+not clear it (the row is the Game's, dropped when the Game ends). Kith seats only into the Game whose
+Mediator it checked runs the table (`gm`). `KithSite.seated` tells
+Kith whether someone plays in the linked Game, and who mediates it, so Kith
+checks this site's word before seating on Kith a player who joined here.

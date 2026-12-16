@@ -329,3 +329,31 @@ export async function answerKith(
   const after = await tableOf(client, campaignId)
   return { campaignId, table: after ?? { ...table, next: { ...table.next, myIntent: a.intent } } }
 }
+
+/**
+ * The Mediator removed someone here (`removed`), or they came back by the
+ * Game's own link: Kith seats nobody the Mediator took off (`KithSite.seat`).
+ * Best effort, after the act it follows: a miss never undoes the removal or the join.
+ */
+export async function noteKithRemoval(
+  db: SharedDb,
+  gameId: string,
+  discordId: string,
+  removed: boolean
+): Promise<void> {
+  const write = removed
+    ? db
+        .prepare(
+          `insert into kith_seat_removals (game_id, discord_id, removed_at) values (?1, ?2, ?3)
+           on conflict (game_id, discord_id) do update set removed_at = excluded.removed_at`
+        )
+        .bind(gameId, discordId, Date.now())
+    : db
+        .prepare('delete from kith_seat_removals where game_id = ?1 and discord_id = ?2')
+        .bind(gameId, discordId)
+  try {
+    await write.run()
+  } catch (error) {
+    console.warn(`[kith] seat removal for ${gameId} not ${removed ? 'noted' : 'cleared'}`, error)
+  }
+}

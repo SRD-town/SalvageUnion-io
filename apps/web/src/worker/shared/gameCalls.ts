@@ -44,7 +44,7 @@ import type { SharedDb } from './db'
 import { CALL_ARGS } from './gameCallArgs'
 import { gameOfInvite, gamesOf, memberAccountNames, membershipOf } from './games'
 import type { KithIntent } from './kith'
-import { answerKith, kithCharacter, kithTable, linkKith } from './kith'
+import { answerKith, kithCharacter, kithTable, linkKith, noteKithRemoval } from './kith'
 import { bindablePlaces, bindHere, bindPicked, launchAnswer } from './launchBinding'
 import { bringBack } from './rejoin'
 
@@ -66,6 +66,8 @@ export type CallDeps = {
   /** Kith's gateway (`wrangler.jsonc` `KITH`, ADR-070); unbound, a Game plays on without Kith. */
   kith?: KithBinding | undefined
   newId(): string
+  /** Kith seating (`KithSite.seat`): a join that never clears a removal made here. */
+  fromKith?: true
 }
 
 type Caller = { discordId: string; accountId: string }
@@ -279,6 +281,8 @@ const CALLS = {
     const room = deps.game(a.gameId)
     const answer = await room.dismiss(who.discordId, a.userId ?? who.discordId)
     if (!answer.ok) throw new RoomRefusal(answer.refusal)
+    if (a.userId !== undefined && a.userId !== who.discordId)
+      await noteKithRemoval(deps.db, a.gameId, a.userId, true)
     return republished(room, null)
   },
   /**
@@ -345,7 +349,9 @@ const CALLS = {
     // Back after a removal: what it took comes back too (r6 C7).
     if (kind === 'joined')
       await bringBack(room, deps.account(who.discordId), gameId, who.discordId, deps.newId)
-    return republished(room, { kind, gameId })
+    const done = await republished(room, { kind, gameId })
+    if (deps.fromKith !== true) await noteKithRemoval(deps.db, gameId, who.discordId, false)
+    return done
   },
 
   'templates.list': async () => templateList(),

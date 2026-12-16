@@ -14,8 +14,8 @@ import { rooms } from './roomStubs'
 import { accountByDiscordId } from './shared/accounts'
 import type { SharedDb } from './shared/db'
 import type { CallDeps } from './shared/gameCalls'
-import type { AdoptInput, Provisioned, ProvisionInput } from './shared/kithSite'
-import { adopt, ProvisionRefusal, provision } from './shared/kithSite'
+import type { AdoptInput, Provisioned, ProvisionInput, SeatInput } from './shared/kithSite'
+import { adopt, ProvisionRefusal, provision, seat, seated } from './shared/kithSite'
 
 type KithSiteEnv = { SHARED: SharedDb; BOT?: BotRelay; KITH?: KithBinding }
 
@@ -59,6 +59,26 @@ export class KithSite extends WorkerEntrypoint<KithSiteEnv, { caller?: string }>
         ? await accountByDiscordId(this.env.SHARED, input.discordId)
         : null
     return { held: found !== null, url: ACCOUNT_PAGE }
+  }
+
+  /**
+   * Seat a player who joined the Kith table in the Game here linked to it, as
+   * its own invite link seats them. Answered as `provision` is.
+   */
+  seat(input: SeatInput): Promise<KithSiteAnswer> {
+    return answer(this.ctx.props, 'seat', () => seat(input, depsOf(this.env)))
+  }
+
+  /**
+   * Whether somebody plays here in the Game linked to a Kith table, and its
+   * Mediator's Discord id: Kith's check before it seats them there for joining here.
+   */
+  seated(input: { discordId: string; kithCampaignId: string }): Promise<{
+    seated: boolean
+    gm: string | null
+  }> {
+    if (this.ctx.props?.caller !== 'kith') throw new Error('not_kith')
+    return seated(this.env.SHARED, input)
   }
 }
 
