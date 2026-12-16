@@ -41,3 +41,19 @@ describe('KithSite', () => {
     }
   })
 })
+
+describe('KithSite.adopt', () => {
+  it('refuses a binding that does not name Kith', async () => {
+    const site = new KithSite({ props: {} } as never, { SHARED: testDb() } as never)
+    await expect(
+      site.adopt({ discordId: '111111111111111111', gameId: 'g', kithCampaignId: 'k' })
+    ).rejects.toThrow('not_kith')
+  })
+
+  it('answers a refusal in words', async () => {
+    const site = new KithSite({ props: { caller: 'kith' } } as never, { SHARED: testDb() } as never)
+    expect(
+      await site.adopt({ discordId: '111111111111111111', gameId: 'g', kithCampaignId: 'k' })
+    ).toEqual({ ok: false, refusal: 'They no longer run that Game' })
+  })
+})

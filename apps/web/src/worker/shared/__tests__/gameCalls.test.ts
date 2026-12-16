@@ -16,7 +16,7 @@ import type { CallDeps } from '../gameCalls'
 import { gameCall } from '../gameCalls'
 import { invitePreview } from '../games'
 import type { ProvisionInput } from '../kithSite'
-import { ProvisionRefusal, provision } from '../kithSite'
+import { adopt, ProvisionRefusal, provision } from '../kithSite'
 import { RoomPublisher } from '../roomRows'
 import { publish, signedIn, testDb } from './d1'
 
@@ -1058,5 +1058,115 @@ describe('a Kith table made here too (ADR-070 §6)', () => {
     )
     const accounts = await db.prepare('select count(*) as n from accounts').first<{ n: number }>()
     expect(accounts?.n).toBe(2)
+  })
+})
+
+describe('a Game made here alone, linked to the Kith table back-ported for it (ADR-070 §6)', () => {
+  const kithWorld = () => {
+    const w = world()
+    const deps = { ...w.deps, sql: d1Sql(w.db as never) }
+    return { ...w, deps }
+  }
+  const ME = { discordId: '111111111111111111', accountId: 'a-me' }
+  const linkOf = (db: ReturnType<typeof world>['db'], gameId: string) =>
+    db
+      .prepare('select kith_campaign_id from kith_links where game_id = ?1')
+      .bind(gameId)
+      .first<{ kith_campaign_id: string }>()
+
+  test('links a Game its Organiser runs, and answers its address; again answers the same', async () => {
+    const { db, deps, call } = kithWorld()
+    const gameId = (await call('games.create', { name: 'Alone' }, ME)) as string
+    const input = { discordId: ME.discordId, gameId, kithCampaignId: 'alone' }
+    expect(await adopt(input, deps, 7)).toEqual({
+      gameId,
+      url: `https://salvageunion.io/campaigns/${gameId}`,
+    })
+    expect(await adopt(input, deps)).toEqual(await adopt(input, deps))
+    expect((await linkOf(db, gameId))?.kith_campaign_id).toBe('alone')
+  })
+
+  test('refuses someone who only plays in the Game, or is not in it', async () => {
+    const { db, deps, call } = kithWorld()
+    const gameId = (await call('games.create', { name: 'Alone' }, ME)) as string
+    await db
+      .prepare('insert into memberships (game_id, discord_id) values (?1, ?2)')
+      .bind(gameId, '222222222222222222')
+      .run()
+    for (const discordId of ['222222222222222222', '333333333333333333'])
+      await expect(adopt({ discordId, gameId, kithCampaignId: 'alone' }, deps)).rejects.toThrow(
+        'They no longer run that Game'
+      )
+    expect(await linkOf(db, gameId)).toBeNull()
+  })
+
+  test('never moves a Game linked to another Kith table', async () => {
+    const { db, deps, call } = kithWorld()
+    const gameId = (await call('games.create', { name: 'Alone' }, ME)) as string
+    await db.prepare("insert into kith_links values (?1, 'theirs', 1)").bind(gameId).run()
+    await expect(
+      adopt({ discordId: ME.discordId, gameId, kithCampaignId: 'alone' }, deps)
+    ).rejects.toThrow('That Game is linked to another Kith table')
+    expect((await linkOf(db, gameId))?.kith_campaign_id).toBe('theirs')
+    const claimed = await db
+      .prepare('select count(*) as n from kith_adoptions')
+      .first<{ n: number }>()
+    expect(claimed?.n).toBe(0)
+  })
+
+  test('refuses an Organiser while the Game has a Mediator: only a Mediator binds its channel', async () => {
+    const { db, deps, call } = kithWorld()
+    const gameId = (await call('games.create', { name: 'Alone' }, ME)) as string
+    await db
+      .prepare('insert into memberships (game_id, discord_id, mediator) values (?1, ?2, 1)')
+      .bind(gameId, '222222222222222222')
+      .run()
+    await expect(
+      adopt({ discordId: ME.discordId, gameId, kithCampaignId: 'alone' }, deps)
+    ).rejects.toThrow('They no longer run that Game')
+    expect(await linkOf(db, gameId)).toBeNull()
+  })
+
+  test('is done once: an unlink since holds, and the table is no other Game’s', async () => {
+    const { db, deps, call } = kithWorld()
+    const gameId = (await call('games.create', { name: 'Alone' }, ME)) as string
+    const input = { discordId: ME.discordId, gameId, kithCampaignId: 'alone' }
+    await adopt(input, deps)
+    await db.prepare('delete from kith_links where game_id = ?1').bind(gameId).run()
+    expect((await adopt(input, deps)).gameId).toBe(gameId)
+    expect(await linkOf(db, gameId)).toBeNull()
+    const other = (await call('games.create', { name: 'Other' }, ME)) as string
+    await expect(adopt({ ...input, gameId: other }, deps)).rejects.toThrow(
+      'That Kith table is another Game’s'
+    )
+  })
+
+  test('an Organiser with no Mediator links it, and a Game that ends lets go of it', async () => {
+    const { db, deps, call } = kithWorld()
+    const gameId = (await call('games.create', { name: 'Alone' }, ME)) as string
+    await adopt({ discordId: ME.discordId, gameId, kithCampaignId: 'alone' }, deps)
+    expect((await linkOf(db, gameId))?.kith_campaign_id).toBe('alone')
+    await publish(db, `game:${gameId}`, { roster: { gameId, game: null } })
+    const left = await db.prepare('select count(*) as n from kith_adoptions').first<{ n: number }>()
+    expect(left?.n).toBe(0)
+  })
+
+  test('a call cut off before its channel is finished when asked again', async () => {
+    const { db, deps, call } = kithWorld()
+    const gameId = (await call('games.create', { name: 'Alone' }, ME)) as string
+    const input = { discordId: ME.discordId, gameId, kithCampaignId: 'alone' }
+    await adopt(input, deps)
+    await db.prepare('update kith_adoptions set bound = 0').run()
+    expect((await adopt(input, deps)).gameId).toBe(gameId)
+    const row = await db.prepare('select bound from kith_adoptions').first<{ bound: number }>()
+    expect(row?.bound).toBe(1)
+  })
+
+  test('refuses what is not a Discord id, a Kith table or a Game', async () => {
+    const { deps } = kithWorld()
+    const ok = { discordId: '111111111111111111', gameId: 'g', kithCampaignId: 'alone' }
+    await expect(adopt({ ...ok, discordId: 'nope' }, deps)).rejects.toThrow('Not a Discord account')
+    await expect(adopt({ ...ok, kithCampaignId: 'a b' }, deps)).rejects.toThrow('Not a Kith table')
+    await expect(adopt({ ...ok, gameId: '' }, deps)).rejects.toThrow('Not a Game')
   })
 })

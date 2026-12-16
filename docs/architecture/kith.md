@@ -52,3 +52,13 @@ new one; the one they left stays linked for those still in it. What is "made"
 and whose is read from the shared rows, so for the moment a Game takes to
 publish its end it can still be answered, as the Games list shows it. A Game they linked to that table themselves, as its Mediator or
 Organiser, is answered as it is. A Mediator can still make a Game here alone.
+
+7. **Brought onto Kith.** Kith keeps a table for every Game made here before it
+(its back-port), in the Mediator's own circle, and links nothing until they
+first sign in to Kith. Then it calls `KithSite.adopt` with the Game: if they
+still run it (its Mediator, or its Organiser when it has none), the Game is
+linked to that table (the channel bound into a gap as above) and its address
+answered; a Game already linked to another table keeps that link, and Kith is
+told why. It is done once (`kith_adoptions`, one per Game and per table), so
+an unlink since holds. An Organiser of a Game with no Mediator links it, but
+only a Mediator's channel is bound.
