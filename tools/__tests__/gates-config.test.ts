@@ -18,8 +18,8 @@ describe('selection', () => {
     expect(ids([])).toEqual(CHECKS.filter((c) => c.profiles.join() !== 'nightly').map((c) => c.id))
   })
 
-  test('nightly runs only the checks too slow for a PR', () => {
-    expect(ids(['--profile=nightly'])).toEqual(['test-order'])
+  test("nightly runs only the checks too slow, or too dependent on others' services, for a PR", () => {
+    expect(ids(['--profile=nightly'])).toEqual(['activity-mappings-live', 'test-order'])
     for (const p of ['full', 'fast', 'pre-push', 'ci'])
       expect(ids([`--profile=${p}`])).not.toContain('test-order')
   })
@@ -110,7 +110,8 @@ describe('registry', () => {
   test('every command points at something that exists', async () => {
     const root = join(import.meta.dir, '..', '..')
     for (const c of CHECKS) {
-      const script = c.cmd.find((part) => /\.(ts|sh)$/.test(part))
+      // A gate given as a function (`run`) has no command of its own.
+      const script = c.cmd?.find((part) => /\.(ts|sh)$/.test(part))
       if (!script) continue
       expect({
         id: c.id,

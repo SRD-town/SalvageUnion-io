@@ -13,7 +13,7 @@
  *   - `POST /auth/sign-out` → the session closed.
  *   - `GET /auth/activity` → the Discord application's client id, for the
  *     Activity's Embedded App SDK; `POST /auth/activity {code}` → that SDK's
- *     code traded for a session and Discord's access token (`ActivityToken`).
+ *     code traded for a session and Discord's access token (`{ accessToken }`).
  *   - `POST /auth/test-sign-in` → the test seam, only where `TEST_AUTH` is
  *     exactly `'true'` (never production's `wrangler.jsonc`); no route elsewhere.
  *

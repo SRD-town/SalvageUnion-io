@@ -9,25 +9,18 @@
  * site bar. Every other visit gets the home page.
  */
 
+import { serveActivityLaunch } from 'kithtown/worker/activity'
 import { APP_BASE } from '../lib/appBase'
 import { hideUnionBar } from './shellMeta'
 
 type Assets = { fetch(request: Request): Promise<Response> }
 
-/** Whether a request to the root is Discord's launch of the Activity. */
-function isActivityLaunch(url: URL): boolean {
-  return url.searchParams.has('frame_id') && url.searchParams.has('instance_id')
-}
-
-/** The root's answer: the app's shell for Discord's launch, else the home page. */
+/** The root's answer: the app's shell for Discord's launch (the kit's), else the home page. */
 export async function serveRoot(request: Request, assets: Assets): Promise<Response> {
-  const url = new URL(request.url)
-  if (!isActivityLaunch(url)) return assets.fetch(request)
-  const shell = await assets.fetch(new Request(new URL(`${APP_BASE}/`, url), request))
-  if (!shell.ok) return shell
-  const headers = new Headers(shell.headers)
-  // The body changes length; the runtime recomputes it.
-  headers.delete('content-length')
-  headers.delete('etag')
-  return new Response(hideUnionBar(await shell.text()), { status: shell.status, headers })
+  return (
+    (await serveActivityLaunch(request, assets, {
+      appPath: `${APP_BASE}/`,
+      rewrite: hideUnionBar,
+    })) ?? assets.fetch(request)
+  )
 }

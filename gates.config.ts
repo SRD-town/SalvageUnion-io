@@ -8,7 +8,8 @@
  * Profiles: `full` everything but the nightly-only checks; `fast` the inner
  * loop (no suite, no network, no regeneration); `pre-push` fast plus
  * generated-file drift; `ci` everything but the suite, which CI's own
- * `coverage` job runs; `nightly` the checks too slow for a PR.
+ * `coverage` job runs; `nightly` the checks too slow for a PR, or that
+ * reach a service outside this repo (Discord's Activity proxy).
  *
  * Order is launch order, so the long-running checks start first.
  * `generated` REWRITES committed files to diff them, so it runs first and
@@ -235,6 +236,24 @@ export const CHECKS: readonly CheckSpec[] = [
     // the nightly run catches a new advisory against the unchanged one.
     areas: ['deps'],
     profiles: ['full', 'ci'],
+  },
+  {
+    id: 'activity-mappings',
+    guards:
+      "the Discord Activity's checked-in URL Mappings are well formed and map only this site's hosts, never a preview build",
+    fix: 'fix apps/web/src/activity/mappings.ts, and the portal with it; `bun tools/check-activity-mappings.ts` reruns it',
+    cmd: ['bun', 'tools/check-activity-mappings.ts'],
+    areas: ['code'],
+    profiles: ALL,
+  },
+  {
+    id: 'activity-mappings-live',
+    guards:
+      "the Discord portal's URL Mappings still match the checked-in list: each probe through the Activity's proxy answers what its target answers",
+    fix: 'make the portal match apps/web/src/activity/mappings.ts (the failure prints its address); `bun tools/check-activity-mappings.ts --live` reruns it',
+    cmd: ['bun', 'tools/check-activity-mappings.ts', '--live'],
+    areas: ['code'],
+    profiles: ['nightly'],
   },
   {
     id: 'test-order',

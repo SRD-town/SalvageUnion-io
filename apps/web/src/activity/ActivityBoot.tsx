@@ -1,6 +1,6 @@
 /**
- * The Discord Activity's first moment: the SDK's sign-in, then the app itself
- * as the Activity (`activityStore`). While Discord signs the player in, a
+ * The Discord Activity's first moment: the SDK's sign-in (the kit's
+ * `startActivity`), then the app itself as the Activity (`activityStore`). While Discord signs the player in, a
  * splash on the Activity's own ground says so; a sign-in that stops says why.
  * Once in, the app renders under the Activity's shell (`ActivityShell`, from
  * the root route), on a router that never changes the frame's address, so the
@@ -11,15 +11,15 @@
  * can be asked for.
  */
 
-import type { DiscordSDK } from '@discord/embedded-app-sdk'
+import type { ActivitySdk } from 'kithtown/worker/activity/browser'
+import { startActivity } from 'kithtown/worker/activity/browser'
 import type { CSSProperties, ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { testAuthBridgeEnabled } from '../build/account/testAuthSeam.model'
 import { capsLabel } from '../components/atoms/capsLabel'
 import { font, space } from '../design/tokens'
+import { AUTH_PATHS } from '../lib/auth/paths'
 import { activityCopy } from '../messages/activity'
-import type { SdkUser } from './activitySession'
-import { activityClientId, layoutModeOf, personOf, signInActivity } from './activitySession'
 import { activityStore, useActivity } from './activityStore'
 
 /**
@@ -98,52 +98,22 @@ export function ActivityBoot({
       }
       return
     }
-    let sdk: DiscordSDK | null = null
-    const onPeople = ({ participants }: { participants: SdkUser[] }) =>
-      activityStore.update({ people: participants.map(personOf) })
-    const onLayout = ({ layout_mode }: { layout_mode: number }) =>
-      activityStore.update({ layout: layoutModeOf(layout_mode) })
-    void (async () => {
-      try {
-        const clientId = await activityClientId()
-        if (clientId === null) {
-          setPhase({ kind: 'stopped', reason: activityCopy('unset') })
-          return
-        }
+    return startActivity({
+      store: activityStore,
+      path: AUTH_PATHS.activity,
+      loadSdk: async (clientId) => {
         const { DiscordSDK } = await import('@discord/embedded-app-sdk')
-        const signedIn = new DiscordSDK(clientId)
-        sdk = signedIn
-        const me = await signInActivity(signedIn, clientId)
-        activityStore.start({
-          me,
-          people: [me],
-          layout: 'focused',
-          channelId: signedIn.channelId ?? null,
-          instanceId: signedIn.instanceId,
-          openOutside: (url) => {
-            signedIn.commands.openExternalLink({ url }).catch((err: unknown) => {
-              // The player said no to leaving, or Discord refused: either
-              // way the frame stays where it is, and the refusal is reported.
-              console.error('Activity link refused', err)
-            })
-          },
-        })
-        const { participants } = await signedIn.commands.getActivityInstanceConnectedParticipants()
-        onPeople({ participants })
-        await signedIn.subscribe('ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE', onPeople)
-        await signedIn.subscribe('ACTIVITY_LAYOUT_MODE_UPDATE', onLayout)
-      } catch (err) {
-        console.error('Activity sign-in failed', err)
-        setPhase({
-          kind: 'stopped',
-          reason: err instanceof Error && err.message ? err.message : activityCopy('wentWrong'),
-        })
-      }
-    })()
-    return () => {
-      void sdk?.unsubscribe('ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE', onPeople)
-      void sdk?.unsubscribe('ACTIVITY_LAYOUT_MODE_UPDATE', onLayout)
-    }
+        // The SDK's class, read through the slice the kit drives.
+        const sdk: ActivitySdk = new DiscordSDK(clientId)
+        return sdk
+      },
+      words: {
+        unset: activityCopy('unset'),
+        refused: activityCopy('refused'),
+        wentWrong: activityCopy('wentWrong'),
+      },
+      onStopped: (reason) => setPhase({ kind: 'stopped', reason }),
+    })
   }, [standIn])
 
   if (activity !== null) return app
