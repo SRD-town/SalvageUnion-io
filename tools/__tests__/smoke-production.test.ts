@@ -35,8 +35,10 @@ describe('smoke-production wiring', () => {
     expect(nightly).toContain('run: bash tools/smoke-production.sh')
     expect(jobs['production-smoke']?.if).toBeUndefined()
     expect(nightly).toMatch(/needs: \[[^\]]*\bproduction-smoke\b[^\]]*\]/)
-    // Anything but `success` is broken, so a skipped smoke still opens the issue.
-    expect(nightly).toContain("results.filter(([, result]) => result !== 'success')")
+    // The shared nightly-report judges every needed job: anything but
+    // `success` is broken, so a skipped smoke still opens the issue.
+    expect(nightly).toContain('uses: jrvs-works/ci/nightly-report@v1')
+    expect(nightly).toMatch(/results: \$\{\{ toJSON\(needs\) \}\}/)
   })
 })
 
