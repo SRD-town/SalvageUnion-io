@@ -4,7 +4,8 @@
  * and what the site asks the bot's `Relay` to post.
  *
  * ONE declaration, two readers, so a change to an answer is a compile error
- * on both sides. It imports nothing but `entityKinds`: every file the bot
+ * on both sides. It imports nothing but `entityKinds` and the kit's relay
+ * types (`kithtown/bot/relay`, a leaf with no dependencies): every file the bot
  * imports is type-checked under the bot's settings, and a leaf costs the bot
  * next to nothing at runtime (`entityKinds` loads only `kithtown`, which
  * has no dependencies and no side effects).
@@ -14,6 +15,7 @@
  * than its own types.
  */
 
+import type { RelayBinding } from 'kithtown/bot/relay'
 import type { SheetTable } from './entityKinds'
 
 /**
@@ -232,10 +234,12 @@ export type UnbindChannelResult = { unbound: ChannelBindingSummary | null }
 
 /**
  * The reverse door: the site asking the bot to post, over its `BOT` service
- * binding to the bot's `Relay` (`apps/discord-bot/src/worker/relay.ts`). A
- * binding's `fetch` takes a whole URL; only its path is read (`relayUrl`).
+ * binding to the bot's `Relay` (`apps/discord-bot/src/worker/relay.ts`). The
+ * kit's relay (`kithtown/bot/relay`) carries the stop sign, the alert and the
+ * events, and declares their wire; the paths below are this game's own
+ * additions to it: the roll card, and reading channels with the bot token.
  */
-export type BotRelay = { fetch(input: string, init?: RequestInit): Promise<Response> }
+export type BotRelay = RelayBinding
 
 /**
  * Where a channel sits (ADR-068 §6): the site asks the bot, which holds the
@@ -279,9 +283,6 @@ export type PlacesAnswer = {
   servers: { guildId: string; name: string; channels: BindableChannel[] }[]
 }
 
-/** A relay path as a binding's `fetch` takes it. */
-export const relayUrl = (path: string): string => `https://relay${path}`
-
 /**
  * A roll (`channelBindings.postRoll`). The bot holds the token and the roll
  * card (`buildPostedRollMessage`), so the posted message is exactly the card
@@ -289,10 +290,10 @@ export const relayUrl = (path: string): string => `https://relay${path}`
  */
 export const BOT_RELAY_POST_ROLL_PATH = '/relay/post-roll'
 
-/** A roll as the card replays it (the table and its die, two on a columns table), and where. */
 /** The longest `label` a roll card prints; longer is cut. */
 export const ROLL_LABEL_MAX = 80
 
+/** A roll as the card replays it (the table and its die, two on a columns table), and where. */
 export type PostRollRelayRequest = {
   tableName: string
   rolls: number[]
@@ -304,58 +305,6 @@ export type PostRollRelayRequest = {
   /** The roller's Discord id: the only person whose `Roll again` works. */
   ownerDiscordId?: string
 }
-
-/**
- * The Worker's answer. A failure carries Discord's HTTP status when Discord
- * answered (null when the card could not be built or Discord was unreachable)
- * and a sentence fit to show the roller.
- */
-export type PostRollRelayResponse =
-  | { ok: true; messageId: string }
-  | { ok: false; status: number | null; message: string }
-
-/**
- * The same door for a Stop Sign (`worker/shared/stopSign.ts`): a Game room
- * tells its bound channel that the game is paused. The message is the bot's
- * own fixed words, so nothing a player typed reaches Discord this way. It
- * answers as the roll relay does.
- */
-export const BOT_RELAY_POST_STOP_PATH = '/relay/post-stop'
-
-/** Where the Stop Sign posts. */
-export type PostStopRelayRequest = { channelId: string }
-
-/**
- * The same door for the Mediator's alert to the table (Tell the table,
- * `changeLog.broadcast`): its words, as the crew's Feeds show them, posted to
- * the bound channel. The bot pings nobody with them (`toWire`). It answers as
- * the roll relay does.
- */
-export const BOT_RELAY_POST_ALERT_PATH = '/relay/post-alert'
-
-/** The alert's channel and words. */
-export type PostAlertRelayRequest = { channelId: string; message: string }
-
-/** The longest alert the relay posts; longer is cut, with an ellipsis. */
-export const ALERT_POST_MAX = 2000
-
-/**
- * The same door for the table's events (`rooms/game/events.ts`): what members
- * did in the Game (vitals, actions, boarding, assignments, joining, the group
- * session, proposals), one line each, a burst posted as one message. A roll,
- * an alert and the Stop Sign keep their own posts, and a private event is
- * never sent. It answers as the roll relay does.
- */
-export const BOT_RELAY_POST_EVENTS_PATH = '/relay/post-events'
-
-/** The events' channel and their lines, oldest first. */
-export type PostEventsRelayRequest = { channelId: string; lines: string[] }
-
-/** The most lines one events post carries; a longer burst says how many more. */
-export const EVENTS_POST_MAX_LINES = 12
-
-/** The longest line an events post carries; longer is cut, with an ellipsis. */
-export const EVENT_LINE_MAX = 200
 
 /**
  * Whether a roll is one the card can replay: a named table and one die (two on

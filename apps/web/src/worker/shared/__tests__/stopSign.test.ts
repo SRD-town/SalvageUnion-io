@@ -1,5 +1,5 @@
 import { describe, expect, spyOn, test } from 'bun:test'
-import { BOT_RELAY_POST_ALERT_PATH, BOT_RELAY_POST_STOP_PATH } from 'game-domain/botWire'
+import { RELAY_POST_ALERT_PATH, RELAY_POST_STOP_PATH } from 'kithtown/bot/relay'
 import { postStopSign, postTableAlert } from '../stopSign'
 import { testDb } from './d1'
 
@@ -33,7 +33,7 @@ describe('posting the Stop Sign', () => {
     const { calls, BOT } = relay(ok)
     await postStopSign({ SHARED: bound(), BOT }, 'g-1')
     expect(calls).toHaveLength(1)
-    expect(new URL(calls[0]?.url ?? '').pathname).toBe(BOT_RELAY_POST_STOP_PATH)
+    expect(new URL(calls[0]?.url ?? '').pathname).toBe(RELAY_POST_STOP_PATH)
     expect(JSON.parse(String(calls[0]?.init?.body))).toEqual({ channelId: 'c-1' })
   })
 
@@ -100,8 +100,8 @@ describe('posting the Mediator’s alert', () => {
     await postTableAlert({ SHARED: db, BOT }, 'g-2', 'Dust storm', ['d-med'])
     await postTableAlert({ SHARED: db, BOT }, 'g-2', 'Dust storm')
     expect(calls.map((c) => new URL(c.url).pathname)).toEqual([
-      BOT_RELAY_POST_ALERT_PATH,
-      BOT_RELAY_POST_ALERT_PATH,
+      RELAY_POST_ALERT_PATH,
+      RELAY_POST_ALERT_PATH,
     ])
     expect(calls.map((c) => JSON.parse(String(c.init?.body)))).toEqual([
       { channelId: 'c-1', message: 'Dust storm' },

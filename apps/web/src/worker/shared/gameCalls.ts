@@ -18,18 +18,14 @@
  * shared rows again before answering, so the next list reads them.
  */
 
-import type { BotRelay } from 'game-domain/botWire'
-import {
-  BOT_RELAY_POST_ROLL_PATH,
-  isPostableRoll,
-  ROLL_LABEL_MAX,
-  relayUrl,
-} from 'game-domain/botWire'
+import type { BotRelay, PostRollRelayRequest } from 'game-domain/botWire'
+import { BOT_RELAY_POST_ROLL_PATH, isPostableRoll, ROLL_LABEL_MAX } from 'game-domain/botWire'
 import type { EntityKind } from 'game-domain/entityKinds'
 import type { PostRollResult } from 'game-domain/games/discord'
 import { mayBindChannel } from 'game-domain/games/discord'
 import { pilotLabelOf } from 'game-domain/pilotLabel'
 import type { GamePlan } from 'game-domain/schemas/gamePlan'
+import { relayClient } from 'kithtown/bot/relay'
 import type { KithBinding } from 'kithtown/client'
 import type { GameActAnswer, GameActArgs, GameActName, GameActResult } from '../../rooms/game/acts'
 import type { GameRead, Profile } from '../../rooms/game/roster'
@@ -524,7 +520,7 @@ const CALLS = {
     }
     const roller = await rollerName(who, gameId, a.pilotId, deps)
     const isDiscord = !who.discordId.startsWith('test:')
-    const request = {
+    const request: PostRollRelayRequest = {
       channelId,
       tableName,
       rolls,
@@ -534,28 +530,10 @@ const CALLS = {
         : {}),
       ...(isDiscord ? { ownerDiscordId: who.discordId } : {}),
     }
-    try {
-      const response = await bot.fetch(relayUrl(BOT_RELAY_POST_ROLL_PATH), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(request),
-        signal: AbortSignal.timeout(10_000),
-      })
-      const answer = (await response.json().catch(() => null)) as
-        | { ok: true; messageId: string }
-        | { ok: false; message: string }
-        | null
-      if (answer?.ok === true) return { kind: 'posted', channelId, messageId: answer.messageId }
-      const message = answer?.ok === false ? answer.message : 'The bot did not answer.'
-      console.warn(`[gameCalls] postRoll to ${channelId} failed (${response.status}): ${message}`)
-      return { kind: 'failed', channelId, message }
-    } catch (error) {
-      console.warn(
-        `[gameCalls] postRoll to ${channelId} failed: the bot could not be reached`,
-        error
-      )
-      return { kind: 'failed', channelId, message: 'The bot could not be reached.' }
-    }
+    const answer = await relayClient(bot).post(BOT_RELAY_POST_ROLL_PATH, request)
+    if (answer.ok) return { kind: 'posted', channelId, messageId: answer.messageId }
+    console.warn(`[gameCalls] postRoll to ${channelId} failed: ${answer.message}`)
+    return { kind: 'failed', channelId, message: answer.message }
   },
 } satisfies Record<
   string,

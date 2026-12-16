@@ -1,8 +1,12 @@
 /**
- * The relay: the site Worker asking the bot to post a Play roll into a bound
- * channel (`channelBindings.postRoll`, wire shapes in `game-domain/botWire`),
- * a Stop Sign (`handlePostStop`), the Mediator's alert to the table
- * (`handlePostAlert`) or the table's events (`handlePostEvents`).
+ * The relay: the site Worker asking the bot to post into a bound channel, over
+ * its `BOT` service binding. The kit's relay (`kithtown/bot/relay`) carries
+ * the posts every game's bot shares, set in this bot's containers: a Stop Sign
+ * (`stopSignContainer`), the Mediator's alert to the table
+ * (`tableAlertContainer`) and the table's events (`tableEventsContainer`).
+ * This game adds a Play roll (`channelBindings.postRoll`, wire shapes in
+ * `game-domain/botWire`) and two reads with the token: a channel's place and
+ * the places a person may bind.
  *
  * The bot is the one place holding both the bot token and the roll card, so
  * the site sends the roll and the bot renders it with `buildPostedRollMessage`:
@@ -18,25 +22,17 @@
  */
 
 import { WorkerEntrypoint } from 'cloudflare:workers'
-import { DiscordAPIError, HTTPError, RateLimitError } from '@discordjs/rest'
+import { DiscordAPIError, HTTPError } from '@discordjs/rest'
 import { Routes } from 'discord-api-types/v10'
-import type {
-  ChannelPlace,
-  PostAlertRelayRequest,
-  PostEventsRelayRequest,
-  PostRollRelayRequest,
-  PostRollRelayResponse,
-  PostStopRelayRequest,
-} from 'game-domain/botWire'
+import type { ChannelPlace, PostRollRelayRequest } from 'game-domain/botWire'
 import {
   BOT_RELAY_CHANNEL_PATH,
   BOT_RELAY_PLACES_PATH,
-  BOT_RELAY_POST_ALERT_PATH,
-  BOT_RELAY_POST_EVENTS_PATH,
   BOT_RELAY_POST_ROLL_PATH,
-  BOT_RELAY_POST_STOP_PATH,
   isPostableRoll,
 } from 'game-domain/botWire'
+import type { RelayDesign, RelayMessage, RelayRoute } from 'kithtown/bot/relay'
+import { createRelay, isChannelId, relayAnswer } from 'kithtown/bot/relay'
 import { buildPostedRollMessage } from '../commands/roll'
 import { v2Reply } from '../container'
 import { encodeRollResult } from '../customId'
@@ -45,17 +41,23 @@ import { stopSignContainer } from '../stopSignContainer'
 import { tableAlertContainer } from '../tableAlertContainer'
 import { tableEventsContainer } from '../tableEventsContainer'
 import type { MessagePayload } from '../wire'
-import { toWire } from '../wire'
 import { oneShotRest } from './oneShotRest'
 import { handlePlaces } from './places'
 
-function answer(body: PostRollRelayResponse | { error: string }, status: number): Response {
-  return Response.json(body, { status })
+/** A built message as the relay posts it: only the keys Discord reads (`toWire` adds the rest). */
+function relayMessage(payload: MessagePayload): RelayMessage {
+  return {
+    ...(typeof payload.content === 'string' ? { content: payload.content } : {}),
+    ...(payload.components !== undefined ? { components: payload.components } : {}),
+    ...(payload.flags !== undefined ? { flags: payload.flags } : {}),
+  }
 }
 
-/** A Discord channel id: a snowflake, digits only. */
-function isChannelId(channelId: unknown): channelId is string {
-  return typeof channelId === 'string' && /^\d{1,25}$/.test(channelId)
+/** This bot's design for the kit's posts: its own containers. */
+const design: RelayDesign = {
+  stop: () => v2Reply(stopSignContainer()),
+  alert: ({ message }) => v2Reply(tableAlertContainer(message)),
+  events: ({ lines }) => v2Reply(tableEventsContainer(lines)),
 }
 
 /** A request body is a roll the card can replay, or null. */
@@ -77,61 +79,12 @@ function parseRequest(body: unknown): PostRollRelayRequest | null {
   }
 }
 
-/** Discord's refusal, worded for the roller. */
-function discordFailure(status: number, code: number | string | null): string {
-  if (status === 404 || code === 10003) return 'The bound channel no longer exists.'
-  if (status === 403 || code === 50001 || code === 50013) {
-    return 'The bot cannot post in the bound channel: add it to the server and let it send messages there.'
-  }
-  if (status === 429) return 'Discord is rate-limiting the bot; try again in a moment.'
-  return `Discord refused the post (${status}).`
-}
-
-/**
- * Post one message to a channel with the bot token, answering with its id or
- * Discord's refusal in words. One attempt: whoever asked is waiting on Play,
- * and a retry belongs to them.
- */
-async function postToChannel(
-  env: Env,
-  channelId: string,
-  payload: MessagePayload,
-  fn: string
-): Promise<Response> {
-  const rest = oneShotRest(env.DISCORD_TOKEN)
-  try {
-    const posted = (await rest.post(Routes.channelMessages(channelId), {
-      body: toWire(payload),
-    })) as { id?: string }
-    return answer({ ok: true, messageId: posted.id ?? '' }, 200)
-  } catch (error) {
-    if (error instanceof DiscordAPIError) {
-      return answer(
-        { ok: false, status: error.status, message: discordFailure(error.status, error.code) },
-        200
-      )
-    }
-    if (error instanceof HTTPError) {
-      return answer(
-        { ok: false, status: error.status, message: discordFailure(error.status, null) },
-        200
-      )
-    }
-    if (error instanceof RateLimitError) {
-      return answer({ ok: false, status: 429, message: discordFailure(429, null) }, 200)
-    }
-    reportError(error, { fn })
-    return answer({ ok: false, status: null, message: 'Discord could not be reached.' }, 200)
-  }
-}
-
-/** Handle `POST BOT_RELAY_POST_ROLL_PATH`. */
-async function handlePostRoll(request: Request, env: Env): Promise<Response> {
-  const parsed = parseRequest(await request.json().catch(() => null))
+/** `POST BOT_RELAY_POST_ROLL_PATH`: the roll card, posted. */
+const postRoll: RelayRoute = async (body, post) => {
+  const parsed = parseRequest(body)
   if (parsed === null) {
-    return answer({ ok: false, status: null, message: 'That roll cannot be posted.' }, 400)
+    return relayAnswer({ ok: false, status: null, message: 'That roll cannot be posted.' }, 400)
   }
-
   const message = buildPostedRollMessage(
     encodeRollResult(parsed.tableName, parsed.rolls),
     parsed.roller,
@@ -139,46 +92,9 @@ async function handlePostRoll(request: Request, env: Env): Promise<Response> {
     parsed.label
   )
   if ('error' in message) {
-    return answer({ ok: false, status: null, message: message.error }, 422)
+    return relayAnswer({ ok: false, status: null, message: message.error }, 422)
   }
-  return postToChannel(env, parsed.channelId, message, 'handlePostRoll')
-}
-
-/** Handle `POST BOT_RELAY_POST_STOP_PATH`: the Stop Sign's fixed post (`stopSignContainer`). */
-async function handlePostStop(request: Request, env: Env): Promise<Response> {
-  const body = (await request.json().catch(() => null)) as Partial<PostStopRelayRequest> | null
-  const channelId = body !== null && typeof body === 'object' ? body.channelId : undefined
-  if (!isChannelId(channelId)) {
-    return answer({ ok: false, status: null, message: 'That channel cannot be posted to.' }, 400)
-  }
-  return postToChannel(env, channelId, v2Reply(stopSignContainer()), 'handlePostStop')
-}
-
-/** Handle `POST BOT_RELAY_POST_ALERT_PATH`: the Mediator's words (`tableAlertContainer`). */
-async function handlePostAlert(request: Request, env: Env): Promise<Response> {
-  const body = (await request.json().catch(() => null)) as Partial<PostAlertRelayRequest> | null
-  const channelId = body !== null && typeof body === 'object' ? body.channelId : undefined
-  const message = body !== null && typeof body === 'object' ? body.message : undefined
-  if (!isChannelId(channelId) || typeof message !== 'string' || message.trim().length === 0) {
-    return answer({ ok: false, status: null, message: 'That alert cannot be posted.' }, 400)
-  }
-  return postToChannel(env, channelId, v2Reply(tableAlertContainer(message)), 'handlePostAlert')
-}
-
-/** Handle `POST BOT_RELAY_POST_EVENTS_PATH`: the table's events (`tableEventsContainer`). */
-async function handlePostEvents(request: Request, env: Env): Promise<Response> {
-  const body = (await request.json().catch(() => null)) as Partial<PostEventsRelayRequest> | null
-  const channelId = body !== null && typeof body === 'object' ? body.channelId : undefined
-  const lines = body !== null && typeof body === 'object' ? body.lines : undefined
-  if (
-    !isChannelId(channelId) ||
-    !Array.isArray(lines) ||
-    !lines.every((line) => typeof line === 'string') ||
-    lines.every((line) => line.trim().length === 0)
-  ) {
-    return answer({ ok: false, status: null, message: 'Those events cannot be posted.' }, 400)
-  }
-  return postToChannel(env, channelId, v2Reply(tableEventsContainer(lines)), 'handlePostEvents')
+  return relayAnswer(await post(parsed.channelId, relayMessage(message)))
 }
 
 /**
@@ -251,14 +167,11 @@ export class Relay extends WorkerEntrypoint<Env> {
       return handleChannel(request, this.env)
     if (request.method === 'POST' && pathname === BOT_RELAY_PLACES_PATH)
       return handlePlaces(request, this.env)
-    if (request.method === 'POST' && pathname === BOT_RELAY_POST_ROLL_PATH)
-      return handlePostRoll(request, this.env)
-    if (request.method === 'POST' && pathname === BOT_RELAY_POST_STOP_PATH)
-      return handlePostStop(request, this.env)
-    if (request.method === 'POST' && pathname === BOT_RELAY_POST_ALERT_PATH)
-      return handlePostAlert(request, this.env)
-    if (request.method === 'POST' && pathname === BOT_RELAY_POST_EVENTS_PATH)
-      return handlePostEvents(request, this.env)
-    return Promise.resolve(answer({ error: 'not found' }, 404))
+    return createRelay({
+      token: this.env.DISCORD_TOKEN,
+      design,
+      routes: { [BOT_RELAY_POST_ROLL_PATH]: postRoll },
+      onError: (error) => reportError(error, { fn: 'Relay' }),
+    })(request)
   }
 }

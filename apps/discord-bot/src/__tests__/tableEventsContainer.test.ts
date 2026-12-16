@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { EVENTS_POST_MAX_LINES } from 'game-domain/botWire'
+import { EVENTS_POST_MAX_LINES, eventLines } from 'kithtown/bot/relay'
 import { tableEventsContainer } from '../tableEventsContainer'
 
 /** The table's events as the bound channel prints them (`/relay/post-events`). */
 const text = (lines: string[]) => {
-  const block = tableEventsContainer(lines).blocks[0]
+  const block = tableEventsContainer(eventLines(lines)).blocks[0]
   return block?.kind === 'text' ? block.content : ''
 }
 

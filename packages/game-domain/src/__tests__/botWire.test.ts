@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { BOT_RELAY_POST_ROLL_PATH, isPostableRoll, relayUrl } from '../botWire'
+import { isPostableRoll } from '../botWire'
 
 describe('isPostableRoll', () => {
   it('takes a named table and one or two whole d20s', () => {
@@ -21,11 +21,5 @@ describe('isPostableRoll', () => {
     expect(isPostableRoll('Core Mechanic', [21])).toBe(false)
     expect(isPostableRoll('Core Mechanic', [3.5])).toBe(false)
     expect(isPostableRoll('Core Mechanic', ['14'])).toBe(false)
-  })
-})
-
-describe('relayUrl', () => {
-  it('names a relay path as a binding fetch takes it', () => {
-    expect(new URL(relayUrl(BOT_RELAY_POST_ROLL_PATH)).pathname).toBe('/relay/post-roll')
   })
 })
