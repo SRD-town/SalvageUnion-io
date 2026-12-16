@@ -11,7 +11,10 @@ import { siteGateway } from 'kithtown/worker/kith'
 import type { SharedDb } from './db'
 
 /** Kith's own no to a seat (`PUT /campaigns/{id}/seat`): not found, or ended, full or removed. */
-const REFUSED: ReadonlySet<number> = new Set([404, 409])
+function refused(error: unknown): boolean {
+  if (!(error instanceof KithError)) return false
+  return error.status === 409 || (error.status === 404 && error.code === 'not_found')
+}
 
 /**
  * The Mediator removed someone here (`removed`), or they came back by the
@@ -142,7 +145,13 @@ export async function seatAt(
     const kithCampaignId = link.kith_campaign_id
     const game = await gameFor(db, kithCampaignId)
     if (game === null || game === 'ambiguous' || game.gameId !== gameId) return false
-    if (unasked) {
+    if (!unasked) {
+      // A join asks afresh: an answer kept from an earlier seat no longer stands.
+      await db
+        .prepare('delete from kith_seat_asks where game_id = ?1 and discord_id = ?2')
+        .bind(gameId, discordId)
+        .run()
+    } else {
       const kept = await db
         .prepare(
           'select 1 from kith_seat_asks where game_id = ?1 and discord_id = ?2 and kith_campaign_id = ?3'
@@ -154,9 +163,8 @@ export async function seatAt(
     try {
       await siteGateway(kith, discordId).seat(kithCampaignId)
     } catch (error) {
-      // Kith's own no (no such seat to give, ended, full, removed) stands.
-      if (error instanceof KithError && REFUSED.has(error.status))
-        await keepSeatAnswer(db, gameId, discordId, kithCampaignId)
+      // Kith's own no (no such table to seat at, ended, full, removed) stands.
+      if (refused(error)) await keepSeatAnswer(db, gameId, discordId, kithCampaignId)
       throw error
     }
     await keepSeatAnswer(db, gameId, discordId, kithCampaignId)

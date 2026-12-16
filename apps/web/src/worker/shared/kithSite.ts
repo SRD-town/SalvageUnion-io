@@ -413,7 +413,11 @@ export async function seat(
     .bind(game.gameId, discordId)
     .first()
   // Kith seated them there: opening the Game never asks it again for this table (`seatAt`).
-  const seatedThere = () => keepSeatAnswer(deps.db, game.gameId, discordId, kithCampaignId, now)
+  // Best effort: the seat here stands whether or not its answer is kept.
+  const seatedThere = () =>
+    keepSeatAnswer(deps.db, game.gameId, discordId, kithCampaignId, now).catch((error) =>
+      console.warn(`[kith] seat answer for ${game.gameId} not kept`, error)
+    )
   if (member !== null) {
     await seatedThere()
     return answer

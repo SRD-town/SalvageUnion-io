@@ -96,4 +96,7 @@ seated as they open the Game (`kith.table`), when Kith answered "no such
 table" rather than not at all. Kith's answer to each seat is kept per Kith
 table (`kith_seat_asks`), so opening the Game asks only where none is kept: a
 player who left the table on Kith.town is never put back by a page view, and
-one Kith refused is not asked on every view. A join here always asks.
+one Kith refused is not asked on every view. A join here always asks, and
+clears what was kept before. Rows from before `kith_seat_asks` existed are
+none: a player seated at their join who left the Kith table before then is
+seated once more the next time they open the Game.
