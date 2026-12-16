@@ -91,3 +91,28 @@ describe('KithSite.account', () => {
     })
   })
 })
+
+describe('KithSite.seat and seated', () => {
+  const SEAT = {
+    discordId: '111111111111111111',
+    name: 'Riley',
+    avatarUrl: null,
+    kithCampaignId: 'k',
+    gm: '2',
+  }
+
+  it('refuse a binding that does not name Kith', async () => {
+    const site = new KithSite({ props: {} } as never, { SHARED: testDb() } as never)
+    await expect(site.seat(SEAT)).rejects.toThrow('not_kith')
+    expect(() => site.seated(SEAT)).toThrow('not_kith')
+  })
+
+  it('answer in words, and say who is seated', async () => {
+    const site = new KithSite({ props: { caller: 'kith' } } as never, { SHARED: testDb() } as never)
+    expect(await site.seat(SEAT)).toEqual({
+      ok: false,
+      refusal: 'No Game here is linked to that Kith table',
+    })
+    expect(await site.seated(SEAT)).toEqual({ seated: false, gm: null })
+  })
+})
