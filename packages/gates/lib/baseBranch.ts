@@ -1,7 +1,8 @@
 /**
  * The branch this one merges into, for anything that measures "the branch":
- * the session status hook (`.claude/hooks/session-status.sh`) and the PR
- * base in docs/agents/open-pr.md.
+ * the PR base in docs/agents/open-pr.md. (The kithtown plugin's
+ * session-status hook resolves its own, from `$KITHTOWN_BASE`, the PR and
+ * the upstream.)
  *
  * Diffing against `origin/main` was right while every branch came off main.
  * A branch cut from another branch (a release branch, a stacked PR's parent)

@@ -179,49 +179,6 @@
   "enabledMcpjsonServers": [
     "context7"
   ],
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-generated.sh"
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/typecheck.sh",
-            "statusMessage": "Typechecking the repo..."
-          }
-        ]
-      }
-    ],
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-start.sh",
-            "statusMessage": "Preparing the repo toolchain...",
-            "timeout": 600
-          },
-          {
-            "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-status.sh",
-            "statusMessage": "Checking branch, PR and nightly status...",
-            "timeout": 10
-          }
-        ]
-      }
-    ]
-  },
   "extraKnownMarketplaces": {
     "kithtown": {
       "source": {

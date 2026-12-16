@@ -1,0 +1,12 @@
+# Binaries the kithtown plugin's session-start hook may fetch: one
+# `<artifact> <sha256>` per line. A fetched zip runs only when its sha256 is
+# the one recorded here: the version is a pointer, the hash is the artifact.
+# BUMPING packageManager: add the new Bun's four lines from the release's
+# SHASUMS256.txt (tools/__tests__/claude-hooks.test.ts fails without them).
+bun-1.4.2-linux-x64 36368faef7527875d5ffa52e53cd48021741f2a83eb6208a8dd64068d422a913
+bun-1.4.2-linux-aarch64 54328bbc2d9c8e0c9f892c544d66c57a83b84139e34909e5ee81758f1ac8fda7
+bun-1.4.2-darwin-x64 80520d7e17526308c9185d261679ac6d27798d3803a0e9f7ff9121ab8affb012
+bun-1.4.2-darwin-aarch64 90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f
+# The 1Password CLI, installed when OP_SERVICE_ACCOUNT_TOKEN is set (its Linux zips).
+op-2.30.3-amd64 a16307ebcecb40fd091d7a6ff4f0c380c3c0897c4f4616de2c5d285e57d5ee28
+op-2.30.3-arm64 39bd361b2cd4819ea757583624eeda33f6062ba5ccfc2b90ad0764aed94cd1c4
