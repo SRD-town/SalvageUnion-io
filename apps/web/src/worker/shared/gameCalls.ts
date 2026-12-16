@@ -354,7 +354,8 @@ const CALLS = {
     const done = await republished(room, { kind, gameId })
     if (deps.fromKith !== true) {
       await noteKithRemoval(deps.db, gameId, who.discordId, false)
-      await seatOnKith(deps, gameId, who.discordId)
+      // A new player only: a member (the Mediator too) opening the link again sends nothing.
+      if (kind === 'joined') await seatOnKith(deps, gameId, who.discordId)
     }
     return done
   },
