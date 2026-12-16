@@ -69,7 +69,7 @@ jobs:
         id: filter
         with:
           filters: |
-            # tools/check-workflows.ts (path-filters) holds this list against
+            # tools/workflowPathFilters.ts (the `workflows` gate's path-filters) holds this list against
             # every app's workspace dependencies and `file:` overrides.
             shared: &shared
               - 'packages/salvageunion-reference/**'
@@ -388,7 +388,7 @@ jobs:
   # ---------------------------------------------------------------------------
   # The single required check. Fails if any job failed or was cancelled; a
   # path-filtered skip passes. EVERY job above must be in `needs:` —
-  # tools/check-workflows.ts (aggregator) enforces it. CodeQL and the PR title
+  # The `workflows` gate (aggregator, gates.config.ts) enforces it. CodeQL and the PR title
   # are required separately (ARCHITECTURE.md#repo-settings).
   # ---------------------------------------------------------------------------
   quality-checks:

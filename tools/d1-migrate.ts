@@ -17,7 +17,7 @@
  * Applying is forward only and idempotent: wrangler records each file it ran
  * in the database's `d1_migrations` table. So a merged migration is never
  * edited, and the old Worker (and a rollback) runs on the new schema:
- * `tools/check-migrations.ts` holds both (docs/ARCHITECTURE.md#deploy).
+ * The `migrations` gate (gates.config.ts) holds both (docs/ARCHITECTURE.md#deploy).
  *
  * Usage: bun tools/d1-migrate.ts <database_name>
  */

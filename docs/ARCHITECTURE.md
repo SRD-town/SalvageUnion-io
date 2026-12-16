@@ -88,7 +88,7 @@ An Area's headline names the ADRs folded into it; its detail is the spec doc it 
     Actions are allowlisted and SHA-pinned (zizmor); ruleset and Environments drift-checked nightly; no merge queue.
 28. **Deploy** <a id="deploy"></a>
     `deploy.yml`, the shared Deploy from jrvs-works/ci, once CI is green on `main`, per Worker (ADR-033 §4): `tools/workers-builds.ts` builds, migrates D1, deploys, smokes. Roll back in the dashboard.
-    D1 migrates before the Worker ships and never back, so a migration is expand-only: a drop or rename lands once no deployed Worker reads it (`check-migrations.ts`).
+    D1 migrates before the Worker ships and never back, so a migration is expand-only: a drop or rename lands once no deployed Worker reads it (the `migrations` gate).
 29. **Preview deploys** <a id="previews"></a>
     Off by default: a PR labelled `preview` gets a su-srd Preview named for its branch (its own rooms), rebuilt on each green head.
     Previews share the D1 `su-shared-preview`.
@@ -111,7 +111,7 @@ An Area's headline names the ADRs folded into it; its detail is the spec doc it 
     The account is shared with RANDSUM; re-derive from `apps/*/wrangler.jsonc`, `wrangler deployments list`.
 36. **Error tracking** · ADR-049 <a id="errors"></a>
     Workers Issues, no SDK, browser stacks minified; browsers post to `/__errors`.
-    `tools/check-observability.ts` guards it.
+    the `observability` gate guards it.
 37. **Identifiers** <a id="identifiers"></a>
     The deleted Convex project was `alex-jarvis:susrd` (production `exuberant-porpoise-183`); its last export is `su-archive/convex/`.
     Repo `kith-town/SalvageUnion-io`, branch `main`; the deployed commit is the release (ADR-041).

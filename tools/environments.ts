@@ -3,7 +3,7 @@
  * GitHub Environments, declared once — `bun tools/environments.ts`.
  *
  * The declaration below is the one source for which Environments the repo has,
- * which branches each admits and which secrets it must hold. `check-workflows.ts`
+ * which branches each admits and which secrets it must hold. the `workflows` gate (gates.config.ts)
  * (`secrets-env`) reads it statically on every PR; this script compares it
  * against the live repository settings and, with `--apply`, makes the settings
  * that are safe to automate match it.
@@ -36,7 +36,7 @@
  *     non-empty value can only be a repository- or organisation-level copy);
  *   - the `main` branch ruleset carries exactly `MAIN_RULESET` (tools/mainRuleset.ts): its target,
  *     its bypass actors, its rule types, its required status contexts (strict,
- *     each from GitHub Actions) and its code-scanning gate. `check-workflows.ts`
+ *     each from GitHub Actions) and its code-scanning gate. the `workflows` gate (gates.config.ts)
  *     (`aggregator`) reads the same declaration to know which workflows the
  *     ruleset waits on. The ruleset is owner-applied; `--apply` never edits it.
  *

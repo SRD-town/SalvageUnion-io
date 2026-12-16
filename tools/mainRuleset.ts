@@ -1,6 +1,6 @@
 /**
  * The `main` branch ruleset, declared once. `tools/environments.ts` compares
- * the live ruleset against it; `check-workflows.ts` reads which workflows it
+ * the live ruleset against it; the `workflows` gate (gates.config.ts) reads which workflows it
  * waits on. The ruleset is owner-applied; nothing here edits it.
  */
 

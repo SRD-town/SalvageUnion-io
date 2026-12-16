@@ -41,7 +41,7 @@ describe('gitignoredMatcher', () => {
     expect(ignored('.profiles/cpu.md')).toBe(true)
     expect(ignored('rules/extracted/a.txt')).toBe(true)
     expect(ignored('apps/web/coverage/lcov.info')).toBe(true)
-    expect(ignored('tools/check-doc-drift.ts')).toBe(false)
+    expect(ignored('tools/docRules.ts')).toBe(false)
     expect(ignored('rulesets/a.md')).toBe(false)
   })
 

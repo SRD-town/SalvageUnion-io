@@ -1,12 +1,16 @@
 /**
- * The `path-filters` invariant of `tools/check-workflows.ts` (its header says
- * what it holds), kept in its own module.
+ * The `path-filters` invariant, SalvageUnion.io's own addition to the kit's
+ * `workflows` gate (gates.config.ts): every `workspace:*` dependency of an app
+ * is covered by the ci.yml filter group gating that app's build job. `CI
+ * Success` treats a skipped job as a pass, so an uncovered dependency merges
+ * with its build never having run. The root `package.json` reaches every
+ * `*shared` group through the `manifest` step's output, and a `file:`
+ * override's directory is in the `shared` group.
  */
 
-import type { Yaml } from 'gates/lib/workflowYaml'
-import { isObject, stepsOf } from 'gates/lib/workflowYaml'
+import type { WorkflowVerdict as CheckResult, WorkflowContext, Yaml } from 'kithtown/gates'
+import { isObject, stepsOf } from 'kithtown/gates'
 import { WORKERS } from './check-workers'
-import type { CheckResult, WorkflowContext } from './check-workflows'
 
 const CI = '.github/workflows/ci.yml'
 

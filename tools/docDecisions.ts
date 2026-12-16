@@ -1,12 +1,12 @@
 /**
  * The numbered entries of a markdown doc, and the `decisions` check over
  * docs/ARCHITECTURE.md: every ADR an entry, folded into one Area, or retired.
- * `tools/check-doc-drift.ts` runs it with the other doc-drift checks.
+ * `tools/docRules.ts` runs it in the `doc-drift` gate.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { CheckResult } from './check-doc-drift'
+import type { CheckResult } from './docRules'
 
 const read = (root: string, relPath: string): string => readFileSync(join(root, relPath), 'utf-8')
 

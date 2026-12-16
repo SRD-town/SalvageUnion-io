@@ -1,5 +1,5 @@
 /**
- * The numbers doc-drift holds the docs to (`tools/check-doc-drift.ts`): a
+ * The numbers doc-drift holds the docs to (the `doc-drift` gate in gates.config.ts): a
  * PR that resizes a doc or a session changes this file, not the checks.
  */
 

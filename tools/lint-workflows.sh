@@ -11,7 +11,7 @@
 # and dangerous triggers. Its config is `.github/zizmor.yml`.
 #
 # WHY A SCRIPT AND NOT `go run` / `pipx run`: this repo refuses to execute a
-# fetched tool it cannot pin (tools/check-workflows.ts, pinning). A version
+# fetched tool it cannot pin (the `workflows` gate's pinning, gates.config.ts). A version
 # string alone is a pointer; the hash below is the artifact. Both tools are fetched
 # once per version into a user cache and reused, so a local re-run is instant.
 #

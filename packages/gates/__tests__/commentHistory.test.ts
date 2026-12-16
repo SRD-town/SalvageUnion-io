@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import { checkCommentHistory, historyHits, isCommentSource } from '../lib/commentHistory'
 
 /**
- * The `history` check of `tools/check-doc-drift.ts` reads code comments for
+ * The `history` check of the `doc-drift` gate (tools/docRules.ts) reads code comments for
  * phrases that narrate how the code got here. These pin what each phrase
  * catches, what it leaves alone, and that only comments are read.
  */
