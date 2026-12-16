@@ -133,7 +133,7 @@ describe('the account’s routes', () => {
     await publishGame(db, 'g-1', {
       name: 'Reclamation',
       mediatedBy: null,
-      members: [{ discordId: 'd-1', mediator: false, organizer: true }],
+      members: [{ discordId: 'd-1', mediator: false }],
     })
     const acts: unknown[] = []
     namespaces.GameRoom = {
@@ -163,7 +163,7 @@ describe('the account’s routes', () => {
     await publishGame(db, 'g-1', {
       name: 'Reclamation',
       mediatedBy: null,
-      members: [{ discordId: 'd-1', mediator: false, organizer: true }],
+      members: [{ discordId: 'd-1', mediator: false }],
     })
     const acts: unknown[] = []
     namespaces.GameRoom = {
@@ -213,13 +213,13 @@ describe('the account’s routes', () => {
       .run()
     const mine = (await (await call(ACCOUNT_PATHS.export, PLAYER)).json()) as AccountExport
     expect(mine.pilots).toEqual([{ id: 'p1' }])
-    expect(mine.games).toEqual([{ gameId: 'g-1', mediator: true, organizer: false }])
+    expect(mine.games).toEqual([{ gameId: 'g-1', mediator: true }])
     // A Game the room noted whose publish has not landed is the player's too.
     noted = ['g-2']
     const both = (await (await call(ACCOUNT_PATHS.export, PLAYER)).json()) as AccountExport
     expect(both.games).toEqual([
-      { gameId: 'g-2', mediator: false, organizer: false },
-      { gameId: 'g-1', mediator: true, organizer: false },
+      { gameId: 'g-2', mediator: false },
+      { gameId: 'g-1', mediator: true },
     ])
     expect(mine.homebrewReports).toEqual([])
   })

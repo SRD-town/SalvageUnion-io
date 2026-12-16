@@ -72,14 +72,14 @@ describe('the totals', () => {
       name: 'Together',
       mediatedBy: null,
       members: [
-        { discordId: 'u-1', mediator: true, organizer: true },
-        { discordId: 'u-2', mediator: false, organizer: false },
+        { discordId: 'u-1', mediator: true },
+        { discordId: 'u-2', mediator: false },
       ],
     })
     await publishGame(db, 'g-2', {
       name: 'Alone',
       mediatedBy: null,
-      members: [{ discordId: 'u-1', mediator: true, organizer: true }],
+      members: [{ discordId: 'u-1', mediator: true }],
       // A unit moved into a Game still counts.
       units: { pilots: 1, mechs: 0, crawlers: 2, npcs: 0 },
     })

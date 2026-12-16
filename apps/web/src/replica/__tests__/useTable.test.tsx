@@ -126,7 +126,6 @@ describe('namedMembers', () => {
   const member = (userId: string, displayName: string) => ({
     userId,
     mediator: false,
-    organizer: false,
     joinedAt: 0,
     displayName,
   })

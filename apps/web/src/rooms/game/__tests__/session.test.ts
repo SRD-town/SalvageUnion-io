@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { runAct } from '../acts'
 import { SESSION_ENDS_IDLE_MS } from '../session'
-import { AT, MEDIATOR, ORGANIZER, PLAYER, STRANGER, table } from './harness'
+import { AT, CREATOR, MEDIATOR, PLAYER, STRANGER, table } from './harness'
 
 describe('the group session', () => {
   test('the Mediator starts it once and ends it; every member reads it', () => {
@@ -20,7 +20,7 @@ describe('the group session', () => {
   test('only the table runner starts or ends it', () => {
     const { room } = table()
     expect(() => room.session.start(PLAYER, AT)).toThrow()
-    expect(() => room.session.start(ORGANIZER, AT)).toThrow()
+    expect(() => room.session.start(CREATOR, AT)).toThrow()
     room.session.start(MEDIATOR, AT)
     expect(() => room.session.end(PLAYER)).toThrow()
     expect(room.session.session(PLAYER).live).toBe(true)
@@ -28,7 +28,7 @@ describe('the group session', () => {
 
   test('with nobody mediating, the Organiser runs it', () => {
     const { room } = table('g2', { mediator: false })
-    expect(room.session.start(ORGANIZER, AT)).toBe(true)
+    expect(room.session.start(CREATOR, AT)).toBe(true)
     expect(room.session.session(PLAYER).live).toBe(true)
   })
 

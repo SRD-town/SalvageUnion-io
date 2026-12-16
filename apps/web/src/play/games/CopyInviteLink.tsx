@@ -1,5 +1,5 @@
 /**
- * The Game's invite URL, the Organizer's, on the Game page: the link itself
+ * The Game's invite URL, the Mediator's, on the Game page: the link itself
  * as text, "Copy invite link", "Share invite link" on a phone, and "Reset
  * link", in the Invite link section (r8 C7).
  *
@@ -145,7 +145,7 @@ function ConnectedInviteLink({
   )
 }
 
-/** The Organiser's invite link: on show, Copy, Share on a phone, and Reset. Connected only. */
+/** The Mediator's invite link: on show, Copy, Share on a phone, and Reset. Connected only. */
 export function InviteLink(props: InviteLinkProps) {
   const { status } = useSync()
   if (status !== 'live') return null

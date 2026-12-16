@@ -133,13 +133,13 @@ const ME = { _id: 'u-me' }
 
 /** The Game's members, as its socket serves them (`games.members`): whose each unit is. */
 const MEMBERS = [
-  { userId: 'u-me', displayName: 'Jrvs', mediator: true, organizer: true, joinedAt: 0 },
-  { userId: 'u-them', displayName: 'Mara', mediator: false, organizer: false, joinedAt: 0 },
+  { userId: 'u-me', displayName: 'Jrvs', mediator: true, joinedAt: 0 },
+  { userId: 'u-them', displayName: 'Mara', mediator: false, joinedAt: 0 },
 ]
 
 /** The Game as `games.get` serves it; `tableRunner` is who keeps its crawler. */
 function runsTable(tableRunner: boolean) {
-  return { _id: GAME, name: 'Tenacity', mediator: tableRunner, organizer: false, tableRunner }
+  return { _id: GAME, name: 'Tenacity', mediator: tableRunner, tableRunner }
 }
 
 async function view(kind: 'pilot' | 'mech' | 'crawler', id: string) {

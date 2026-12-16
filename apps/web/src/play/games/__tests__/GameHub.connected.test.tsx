@@ -10,7 +10,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
  *    (Import, Export, the Games select) and no container of its own
  *
  *  - every member gets their answer queue and The
- *    Game; only the Organizer gets the admin (the invite link, Hand over,
+ *    Game; only the Mediator gets the admin (the invite link, Hand over,
  *    ending the game) — the server refuses the rest
  *  - only the Mediator's Mediate opens Play's Mediator screen, and only they
  *    get Proposals you sent; the instruments themselves live in Play
@@ -126,7 +126,6 @@ const GAME = {
   name: 'Union Crawler #430',
   templateOrigin: undefined,
   mediator: false,
-  organizer: false,
   tableRunner: false,
   memberCount: 2,
   crawlerName: 'Hamlet',
@@ -140,8 +139,8 @@ function answers(over: QueryAnswers = {}): QueryAnswers {
     'games.get': GAME,
     'account.me': { _id: 'u1', displayName: 'Ash' },
     'games.members': [
-      { userId: 'u1', displayName: 'Ash', mediator: false, organizer: false, joinedAt: 1 },
-      { userId: 'u2', displayName: 'Beefcake', mediator: false, organizer: false, joinedAt: 2 },
+      { userId: 'u1', displayName: 'Ash', mediator: false, joinedAt: 1 },
+      { userId: 'u2', displayName: 'Beefcake', mediator: false, joinedAt: 2 },
     ],
     'games.listing': { pilots: [], mechs: [], crawlers: [], softLinks: [] },
     'crew.vitals': undefined,
@@ -239,7 +238,7 @@ describe('a Manage page in Play (ADR-052 §5, §7)', () => {
   })
 
   test('the sections are Slabs (solid stamps), level 2 under the page’s h1', async () => {
-    await renderHub({ 'games.get': { ...GAME, organizer: true } }, 'crew')
+    await renderHub({ 'games.get': { ...GAME, mediator: true } }, 'crew')
     for (const name of ['Crew', 'Invite link', 'The Game']) {
       expect(heading(name)).toBeTruthy()
     }
@@ -267,14 +266,14 @@ describe('the sections under the roster', () => {
     expect(pilots.compareDocumentPosition(game) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  test('a plain member gets none of the Organizer’s admin', async () => {
+  test('a plain member gets none of the Mediator’s admin', async () => {
     await renderHub()
 
-    // The server refuses a non-Organizer's invites.link and setMediator
+    // The server refuses a non-Mediator's invites.link and setMediator
     // outright, so offering either would be a control that only ever errors.
     expect(heading('Invite link')).toBeNull()
     expect(screen.queryByRole('button', { name: /Hand over|Appoint/ })).toBeNull()
-    // What a member may do is leave: the menu holds that and nothing of the Organiser's.
+    // What a member may do is leave: the menu holds that and nothing of the Mediator's.
     await openGameMenu()
     expect(screen.getByRole('menuitem', { name: 'Leave this Game…' })).toBeTruthy()
     expect(screen.queryByRole('menuitem', { name: 'Delete this Game…' })).toBeNull()
@@ -301,10 +300,10 @@ describe('the sections under the roster', () => {
   // r7 C2 (LG7-02, LG7-20): Members name a Pilot as Crew does, and Remove names both.
   test('Members name a Pilot by callsign, and Remove names the person and their Pilot', async () => {
     await renderHub({
-      'games.get': { ...GAME, organizer: true },
+      'games.get': { ...GAME, mediator: true },
       'games.members': [
-        { userId: 'u1', displayName: 'Ash', mediator: false, organizer: true, joinedAt: 1 },
-        { userId: 'u2', displayName: 'Sam', mediator: false, organizer: false, joinedAt: 2 },
+        { userId: 'u1', displayName: 'Ash', mediator: true, joinedAt: 1 },
+        { userId: 'u2', displayName: 'Sam', mediator: false, joinedAt: 2 },
       ],
       'games.listing': {
         pilots: [
@@ -324,15 +323,15 @@ describe('the sections under the roster', () => {
     expect(dialog.getByRole('button', { name: 'Remove Sam (Pumpkin)' })).toBeTruthy()
   })
 
-  test('the Organiser removes a member, and renames and describes the Game (MD-11, MD-12)', async () => {
+  test('the Mediator removes a member, and renames and describes the Game (MD-11, MD-12)', async () => {
     await renderHub({
-      'games.get': { ...GAME, organizer: true },
+      'games.get': { ...GAME, mediator: true },
       'games.members': [
-        { userId: 'u1', displayName: 'Ash', mediator: false, organizer: true, joinedAt: 1 },
-        { userId: 'u2', displayName: 'Beefcake', mediator: false, organizer: false, joinedAt: 2 },
+        { userId: 'u1', displayName: 'Ash', mediator: true, joinedAt: 1 },
+        { userId: 'u2', displayName: 'Beefcake', mediator: false, joinedAt: 2 },
       ],
     })
-    // Nobody removes the Organiser, themselves included.
+    // Nobody removes the Mediator, themselves included.
     expect(screen.queryByRole('button', { name: 'Remove Ash from this Game' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Remove Beefcake from this Game' }))
     await act(async () => {
@@ -340,7 +339,7 @@ describe('the sections under the roster', () => {
         within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove Beefcake' })
       )
     })
-    // LG4-04: the link is the whole table's, and stays unless the Organiser ticks the box.
+    // LG4-04: the link is the whole table's, and stays unless the Mediator ticks the box.
     expect(mutations).toEqual([
       { name: 'games.removeMember', args: { gameId: 'g1', userId: 'u2' } },
     ])
@@ -392,17 +391,15 @@ describe('the sections under the roster', () => {
     ])
   })
 
-  test('the Organizer gets the invite link, who mediates, and ending the game', async () => {
-    await renderHub({ 'games.get': { ...GAME, organizer: true } }, 'crew')
+  test('the Mediator gets the invite link, Hand over, and ending the game', async () => {
+    await renderHub({ 'games.get': { ...GAME, mediator: true } }, 'crew')
 
     // The buttons are `CopyInviteLink`'s and `ResetInviteLink`'s, mounted only when Connected.
     expect(heading('Invite link')).toBeTruthy()
     // Its buttons alone: no copy explaining them.
     expect(screen.queryByText(/joins as a player/)).toBeNull()
-    // Nobody mediates yet, so the Organizer appoints — themselves or anyone.
-    // This is the ONLY way the Mediator flag is ever set.
-    expect(screen.getByText('Nobody yet')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Appoint' })).toBeTruthy()
+    // Handing the table over is the only way the Mediator flag moves.
+    expect(screen.getByRole('button', { name: 'Hand over' })).toBeTruthy()
     await openGameMenu()
     expect(screen.getByRole('menuitem', { name: 'Delete this Game…' })).toBeTruthy()
     // Each member is a small social card in the page's sidebar (R50): their
@@ -418,10 +415,8 @@ describe('the sections under the roster', () => {
 
   test('alone at the table, Hand over rests and says why; a nameless viewer is You', async () => {
     await renderHub({
-      'games.get': { ...GAME, organizer: true, mediator: true },
-      'games.members': [
-        { userId: 'u1', displayName: null, mediator: true, organizer: true, joinedAt: 1 },
-      ],
+      'games.get': { ...GAME, mediator: true },
+      'games.members': [{ userId: 'u1', displayName: null, mediator: true, joinedAt: 1 }],
     })
     const members = screen.getByRole('list', { name: 'Members' })
     expect(within(members).getByText('You')).toBeTruthy()
@@ -445,9 +440,9 @@ describe('the sections under the roster', () => {
     expect(screen.queryByRole('button', { name: 'Start session' })).toBeNull()
   })
 
-  test('the Organiser renames the Game in place, on its band (r6 C9)', async () => {
+  test('the Mediator renames the Game in place, on its band (r6 C9)', async () => {
     await renderHub({
-      'games.get': { ...GAME, organizer: true, mediator: true },
+      'games.get': { ...GAME, mediator: true },
     })
     // The heading is the name alone, its Rename beside it (r8 C4, LG8-22).
     expect(screen.getByRole('heading', { level: 1, name: GAME.name })).toBeTruthy()
@@ -471,11 +466,11 @@ describe('the sections under the roster', () => {
 
   test('members with no name go by their joining order, never one word for all (r6 C11)', async () => {
     await renderHub({
-      'games.get': { ...GAME, organizer: true, mediator: true },
+      'games.get': { ...GAME, mediator: true },
       'games.members': [
-        { userId: 'u1', displayName: 'Ash', mediator: true, organizer: true, joinedAt: 1 },
-        { userId: 'u2', displayName: null, mediator: false, organizer: false, joinedAt: 2 },
-        { userId: 'u3', displayName: null, mediator: false, organizer: false, joinedAt: 3 },
+        { userId: 'u1', displayName: 'Ash', mediator: true, joinedAt: 1 },
+        { userId: 'u2', displayName: null, mediator: false, joinedAt: 2 },
+        { userId: 'u3', displayName: null, mediator: false, joinedAt: 3 },
       ],
     })
     const members = screen.getByRole('list', { name: 'Members' })
@@ -484,12 +479,12 @@ describe('the sections under the roster', () => {
     expect(within(members).queryByText('Crewmate')).toBeNull()
   })
 
-  test('Hand over appoints the chosen member first, then stands the old Mediator down', async () => {
+  test('Hand over is one call: the room stands the old Mediator down with it', async () => {
     await renderHub({
-      'games.get': { ...GAME, organizer: true, mediator: true },
+      'games.get': { ...GAME, mediator: true },
       'games.members': [
-        { userId: 'u1', displayName: 'Ash', mediator: true, organizer: true, joinedAt: 1 },
-        { userId: 'u2', displayName: 'Beefcake', mediator: false, organizer: false, joinedAt: 2 },
+        { userId: 'u1', displayName: 'Ash', mediator: true, joinedAt: 1 },
+        { userId: 'u2', displayName: 'Beefcake', mediator: false, joinedAt: 2 },
       ],
     })
     expect(screen.getAllByText('Ash (you)').length).toBeGreaterThan(0)
@@ -504,33 +499,6 @@ describe('the sections under the roster', () => {
     })
     expect(mutations).toEqual([
       { name: 'games.setMediator', args: { gameId: 'g1', userId: 'u2', mediator: true } },
-      { name: 'games.setMediator', args: { gameId: 'g1', userId: 'u1', mediator: false } },
-    ])
-  })
-
-  // MD4-17: taking it back read as giving it away ("The new Mediator starts with empty notes").
-  test('choosing yourself is taking the table back, in its own words', async () => {
-    await renderHub({
-      'games.get': { ...GAME, organizer: true },
-      'games.members': [
-        { userId: 'u1', displayName: 'Ash', mediator: false, organizer: true, joinedAt: 1 },
-        { userId: 'u2', displayName: 'Beefcake', mediator: true, organizer: false, joinedAt: 2 },
-      ],
-    })
-    // The button names the act: the table can only come back to the viewer (r5 B14).
-    expect(screen.queryByRole('button', { name: 'Hand over' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Take back' }))
-    const dialog = within(screen.getByRole('alertdialog'))
-    expect(dialog.getAllByText('Take the table back?').length).toBeGreaterThan(0)
-    expect(dialog.getByText(/^Comes to you: the table/)).toBeTruthy()
-    expect(dialog.getByText(/you wrote before are yours to edit again/)).toBeTruthy()
-    expect(dialog.queryByText(/The new Mediator starts with empty notes/)).toBeNull()
-    await act(async () => {
-      fireEvent.click(dialog.getByRole('button', { name: 'Take it back' }))
-    })
-    expect(mutations).toEqual([
-      { name: 'games.setMediator', args: { gameId: 'g1', userId: 'u1', mediator: true } },
-      { name: 'games.setMediator', args: { gameId: 'g1', userId: 'u2', mediator: false } },
     ])
   })
 
@@ -558,7 +526,7 @@ describe('the sections under the roster', () => {
   })
 
   test('ending the game asks first, says where everything lands, and then shows your Games', async () => {
-    await renderHub({ 'games.get': { ...GAME, organizer: true } })
+    await renderHub({ 'games.get': { ...GAME, mediator: true } })
 
     await openGameMenu()
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete this Game…' }))
@@ -586,10 +554,10 @@ describe('the sections under the roster', () => {
   // LG4-03: the dialog said "their Pilots and Mechs go back", the Game's own with them.
   test('removing a player names what goes home and which of the Game’s own stay', async () => {
     await renderHub({
-      'games.get': { ...GAME, organizer: true, templateUnitIds: ['s-hotdog', 's-mazona'] },
+      'games.get': { ...GAME, mediator: true, templateUnitIds: ['s-hotdog', 's-mazona'] },
       'games.members': [
-        { userId: 'u1', displayName: 'Ash', mediator: false, organizer: true, joinedAt: 1 },
-        { userId: 'u2', displayName: 'Cy', mediator: false, organizer: false, joinedAt: 2 },
+        { userId: 'u1', displayName: 'Ash', mediator: true, joinedAt: 1 },
+        { userId: 'u2', displayName: 'Cy', mediator: false, joinedAt: 2 },
       ],
       'games.listing': {
         pilots: [
@@ -617,7 +585,7 @@ describe('the sections under the roster', () => {
   // MD4-10, MD4-11: the offer arrives unticked, and says where they go if it stays so.
   test('a template Game offers to take its untouched units, unticked, and says where they go', async () => {
     await renderHub({
-      'games.get': { ...GAME, organizer: true, templateUnits: { came: 13, untouched: 13 } },
+      'games.get': { ...GAME, mediator: true, templateUnits: { came: 13, untouched: 13 } },
     })
     await openGameMenu()
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete this Game…' }))
@@ -641,7 +609,7 @@ describe('the sections under the roster', () => {
 
   test('with one of them changed the offer is unticked and counts only the untouched', async () => {
     await renderHub({
-      'games.get': { ...GAME, organizer: true, templateUnits: { came: 13, untouched: 11 } },
+      'games.get': { ...GAME, mediator: true, templateUnits: { came: 13, untouched: 11 } },
     })
     await openGameMenu()
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete this Game…' }))
@@ -659,7 +627,7 @@ describe('the sections under the roster', () => {
   test('deleting says once how many units moved to your Training Bay', async () => {
     answer(
       answers({
-        'games.get': { ...GAME, organizer: true },
+        'games.get': { ...GAME, mediator: true },
         'games.listing': {
           pilots: [
             { _id: 's-a', appId: 's-a', ownerId: null, body: { callsign: 'A' } },
@@ -690,7 +658,7 @@ describe('the sections under the roster', () => {
   })
 
   test('a game with no crawler does not promise one', async () => {
-    await renderHub({ 'games.get': { ...GAME, organizer: true, crawlerName: null, pilotCount: 0 } })
+    await renderHub({ 'games.get': { ...GAME, mediator: true, crawlerName: null, pilotCount: 0 } })
     await openGameMenu()
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete this Game…' }))
 
@@ -706,8 +674,8 @@ describe('the seats, on the Pilots rows', () => {
   test('each pilot carries its HP and mech, and the Pilots head counts the seats', async () => {
     await renderHub({
       'games.members': [
-        { userId: 'u1', displayName: 'Ash', mediator: true, organizer: true, joinedAt: 1 },
-        { userId: 'u2', displayName: 'Beefcake', mediator: false, organizer: false, joinedAt: 2 },
+        { userId: 'u1', displayName: 'Ash', mediator: true, joinedAt: 1 },
+        { userId: 'u2', displayName: 'Beefcake', mediator: false, joinedAt: 2 },
       ],
       'games.listing': {
         pilots: [
@@ -815,8 +783,8 @@ describe('the Discord channel on the Game page', () => {
     expect(sidebar.queryByRole('button', { name: /Discord/ })).toBeNull()
   })
 
-  test('the Organiser who does not mediate is offered no control (ADR-068 §6)', async () => {
-    await renderLive({ 'games.get': { ...GAME, organizer: true } })
+  test('a player is offered no control (ADR-068 §6)', async () => {
+    await renderLive({ 'games.get': GAME })
     const sidebar = within(theRail())
     expect(sidebar.getByText('None bound: the Mediator connects one')).toBeTruthy()
     expect(sidebar.queryByRole('button', { name: /Discord/ })).toBeNull()
@@ -824,10 +792,10 @@ describe('the Discord channel on the Game page', () => {
 
   test('the Mediator is offered Set up there, and only there (r8 C4)', async () => {
     await renderLive({
-      'games.get': { ...GAME, mediator: true, organizer: true },
+      'games.get': { ...GAME, mediator: true },
       'games.members': [
-        { userId: 'u1', displayName: 'Ash', mediator: true, organizer: true, joinedAt: 1 },
-        { userId: 'u2', displayName: 'Beefcake', mediator: false, organizer: false, joinedAt: 2 },
+        { userId: 'u1', displayName: 'Ash', mediator: true, joinedAt: 1 },
+        { userId: 'u2', displayName: 'Beefcake', mediator: false, joinedAt: 2 },
       ],
     })
     const sidebar = within(theRail())
@@ -841,8 +809,8 @@ describe('the Discord channel on the Game page', () => {
 })
 
 describe('the Mediator on the Game page', () => {
-  test('a player, or an Organizer who does not mediate, gets no Mediator door', async () => {
-    await renderHub({ 'games.get': { ...GAME, organizer: true } })
+  test('a player gets no Mediator door', async () => {
+    await renderHub()
     expect(screen.queryByText('You mediate')).toBeNull()
     // Their way in is the player's Play button, not the Mediator's link.
     expect(screen.queryByRole('link', { name: 'Mediate' })).toBeNull()
@@ -959,13 +927,13 @@ describe('a game the viewer is not in', () => {
 describe('Play from the Game page', () => {
   /** A Game whose Mediator is Beefcake; the viewer, Ash, plays. */
   const MEDIATED = [
-    { userId: 'u1', displayName: 'Ash', mediator: false, organizer: false },
-    { userId: 'u2', displayName: 'Beefcake', mediator: true, organizer: true },
+    { userId: 'u1', displayName: 'Ash', mediator: false },
+    { userId: 'u2', displayName: 'Beefcake', mediator: true },
   ]
   /** The same table with Ash in the Mediator's chair instead. */
   const ASH_MEDIATES = [
-    { userId: 'u1', displayName: 'Ash', mediator: true, organizer: true },
-    { userId: 'u2', displayName: 'Beefcake', mediator: false, organizer: false },
+    { userId: 'u1', displayName: 'Ash', mediator: true },
+    { userId: 'u2', displayName: 'Beefcake', mediator: false },
   ]
   /** Beefcake's: listed, but never in Ash's browser. */
   const THEIRS = {
@@ -1056,7 +1024,7 @@ describe('Play from the Game page', () => {
 
   test('the Mediator’s is one Mediate link instead, opening Play’s Mediator screen', async () => {
     await renderHub({
-      'games.get': { ...GAME, mediator: true, organizer: true },
+      'games.get': { ...GAME, mediator: true },
       'games.members': ASH_MEDIATES,
       'mediator.amMediator': true,
     })
@@ -1382,8 +1350,8 @@ describe('the tabs on the band (the Kith.town family’s campaign layout)', () =
     expect(heading('Proposals you sent')).toBeNull()
   })
 
-  test('the crew and the Organizer’s invite are on Overview, where a new Game lands, and on Crew', async () => {
-    await renderHub({ 'games.get': { ...GAME, organizer: true } })
+  test('the crew and the Mediator’s invite are on Overview, where a new Game lands, and on Crew', async () => {
+    await renderHub({ 'games.get': { ...GAME, mediator: true } })
     expect(heading('Crew')).toBeTruthy()
     expect(heading('Invite link')).toBeTruthy()
   })

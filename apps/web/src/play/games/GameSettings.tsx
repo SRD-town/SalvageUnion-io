@@ -1,7 +1,7 @@
 /**
  * A Game's settings and its roster's two ways out (ADR-067 §3), asked from
- * The Game (`TheGame`): Game settings (the Organiser says what it is, which
- * its invite then shows), Remove a member (the Organiser's) and
+ * The Game (`TheGame`): Game settings (the Mediator says what it is, which
+ * its invite then shows), Remove a member (the Mediator's) and
  * Leave (a member's own). Whoever goes, their pilots and mechs return to
  * their Training Bay first: nothing is deleted (ADR-007).
  */
@@ -77,7 +77,7 @@ export function GameSettingsDialog({
  * removed player rejoins (LG8-13). Removing
  * someone offers to reset the invite link too, unticked as the words above it
  * say (LG4-04): the link is the whole table's, and resetting it strands
- * anyone who has not joined yet. The Organiser hears what happened; the
+ * anyone who has not joined yet. The Mediator hears what happened; the
  * removed player is told by `TableNotices`.
  */
 export function LeaveGameDialog({

@@ -18,8 +18,8 @@ async function table() {
     name: 'Reclamation',
     mediatedBy: 'Rosa',
     members: [
-      { discordId: 'rosa', mediator: true, organizer: false },
-      { discordId: 'tam', mediator: false, organizer: false },
+      { discordId: 'rosa', mediator: true },
+      { discordId: 'tam', mediator: false },
     ],
   })
   return db

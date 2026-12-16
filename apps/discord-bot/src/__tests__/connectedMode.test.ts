@@ -67,7 +67,7 @@ const OK_ME = {
   value: {
     ok: true,
     user: { userId: 'u1', displayName: 'alxjrvs', avatarUrl: null },
-    games: [{ gameId: 'g1', name: 'Tenacity', mediator: false, organizer: true }],
+    games: [{ gameId: 'g1', name: 'Tenacity', mediator: false }],
   },
 }
 

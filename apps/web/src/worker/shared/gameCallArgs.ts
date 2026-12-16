@@ -23,7 +23,6 @@ export const CALL_ARGS = {
   'games.create': z.object({
     name: z.string(),
     templateOrigin: z.string().optional(),
-    mediator: z.boolean().optional(),
   }),
   'games.destroy': GAME.extend({ dropTemplateUnits: z.boolean().optional() }),
   'games.setMediator': GAME.extend({ userId: z.string(), mediator: z.boolean() }),
@@ -42,7 +41,6 @@ export const CALL_ARGS = {
   'templates.createGame': z.object({
     templateId: z.string(),
     name: z.string().optional(),
-    mediator: z.boolean().optional(),
   }),
   'ownership.assign': GAME.extend({ entityId: z.string(), userId: z.string().optional() }),
   'ownership.unassign': GAME.extend({ entityId: z.string() }),

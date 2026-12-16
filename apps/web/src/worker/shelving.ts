@@ -2,7 +2,7 @@
  * Taking an unused pre-generated pilot off a Game's roster, and putting it
  * back (LG4-20, ADR-067 §3): `GameRoom.shelve` and `unshelve`, in their own
  * module so `rooms.ts` keeps its room. Nothing is deleted: the units move to
- * the Organiser's Training Bay by the handoff every move makes.
+ * the Mediator's Training Bay by the handoff every move makes.
  */
 import type { GameActAnswer } from '../rooms/game/acts'
 import type { GameRoomLogic } from '../rooms/game/gameRoomLogic'
@@ -11,7 +11,7 @@ import { answerOrRefuse } from '../rooms/refusal'
 import { accountHome } from './roomStubs'
 
 /**
- * The pilot, and the mech it came with, leave for the Organiser's Training
+ * The pilot, and the mech it came with, leave for the Mediator's Training
  * Bay as one departure, so the pair arrives still assigned. Answers the ids
  * that left, for the Undo; `told` runs once they have.
  */
@@ -34,7 +34,7 @@ export async function shelved(
   return going
 }
 
-/** Undo of `shelved`: the units come back from the Organiser's Training Bay, the Game's own again. */
+/** Undo of `shelved`: the units come back from the Mediator's Training Bay, the Game's own again. */
 export async function unshelved(
   logic: GameRoomLogic,
   gameId: string,

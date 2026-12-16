@@ -34,7 +34,6 @@ const { activityStore } = await import('../activityStore')
 
 const GAME = {
   templateOrigin: undefined,
-  organizer: false,
   tableRunner: false,
   _id: 'act-g1',
   name: 'Tenacity',

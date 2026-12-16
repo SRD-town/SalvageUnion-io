@@ -8,8 +8,8 @@ import type { RoleFlags } from './roles'
 /**
  * Whether this member may bind a Discord channel to the Game (`/su bind`, or
  * the Game's page), or unbind it: the Mediator, and nobody else (ADR-068 §6). A
- * channel is the table's, so neither a player nor the Organiser points the
- * whole Game's rolls somewhere.
+ * channel is the table's, so a player never points the whole Game's rolls
+ * somewhere.
  */
 export function mayBindChannel(member: RoleFlags): boolean {
   return member.mediator

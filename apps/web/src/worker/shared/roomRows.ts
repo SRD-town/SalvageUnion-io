@@ -235,7 +235,9 @@ function rosterStatements(db: SharedDb, roster: PublishedRoster, now: number): S
     ]
   }
   const member = db.prepare(
-    'insert into memberships (game_id, discord_id, mediator, organizer) values (?1, ?2, ?3, ?4)'
+    // `organizer` is the retired Organiser flag (ADR-030 §3): never read, it copies `mediator`
+    // so a Worker rolled back to the Organiser code still has someone to run each Game.
+    'insert into memberships (game_id, discord_id, mediator, organizer) values (?1, ?2, ?3, ?3)'
   )
   return [
     db
@@ -260,7 +262,7 @@ function rosterStatements(db: SharedDb, roster: PublishedRoster, now: number): S
         game.description ?? null
       ),
     ...clear,
-    ...game.members.map((m) => member.bind(gameId, m.discordId, bit(m.mediator), bit(m.organizer))),
+    ...game.members.map((m) => member.bind(gameId, m.discordId, bit(m.mediator))),
     ...(game.invite === null
       ? []
       : [

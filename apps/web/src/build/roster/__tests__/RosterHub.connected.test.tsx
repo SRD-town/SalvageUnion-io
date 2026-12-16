@@ -46,8 +46,8 @@ const { resetStores } = await import('../../../replica/__tests__/resetStores')
 const { forgetTableState, serveTableState } = await import('../../../replica/tableState')
 
 const GAMES = [
-  { _id: 'g1', name: 'Union Crawler #430', mediator: false, organizer: false, tableRunner: false },
-  { _id: 'g2', name: 'The Long Haul', mediator: true, organizer: true, tableRunner: true },
+  { _id: 'g1', name: 'Union Crawler #430', mediator: false, tableRunner: false },
+  { _id: 'g2', name: 'The Long Haul', mediator: true, tableRunner: true },
 ]
 
 const GAME_G1 = {

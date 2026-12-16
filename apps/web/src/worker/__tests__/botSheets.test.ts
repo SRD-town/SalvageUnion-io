@@ -61,7 +61,7 @@ async function table() {
   await publishGame(db, 'g-1', {
     name: 'Reclamation',
     mediatedBy: 'Rosa',
-    members: [{ discordId: 'd-rosa', mediator: true, organizer: true }],
+    members: [{ discordId: 'd-rosa', mediator: true }],
   })
   return db
 }

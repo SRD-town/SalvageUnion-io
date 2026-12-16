@@ -74,7 +74,6 @@ export function GameBand({
   actions,
   session,
   scene = '',
-  organizer = false,
   tabs,
 }: {
   gameId: string | null
@@ -88,8 +87,6 @@ export function GameBand({
   session?: GameSession | null
   /** The Scene conditions that are on, by name; empty with none (r4 A11). */
   scene?: string
-  /** The viewer organises this Game: its name is renamed in place (r6 C9). */
-  organizer?: boolean
   /**
    * The page's tab row (`GameTabs`). With it the tabs take the title's line,
    * right of the name, and the doors move up to the band's top-right corner.
@@ -155,13 +152,13 @@ export function GameBand({
       tone="play"
       measure={PAGE_MEASURE}
       id="game-band-heading"
-      // The Organiser's Rename stands in the title: the heading is the name alone (LG8-22).
-      titleLabel={organizer && gameId !== null ? name : undefined}
+      // The Mediator's Rename stands in the title: the heading is the name alone (LG8-22).
+      titleLabel={mediates ? name : undefined}
       asideAt="controls"
       aside={tabs ?? doors}
       corner={tabs === undefined ? undefined : doors}
     >
-      {gameId === null ? name : <GameTitle gameId={gameId} name={name} editable={organizer} />}
+      {gameId === null ? name : <GameTitle gameId={gameId} name={name} editable={mediates} />}
     </ChapterBand>
   )
 }

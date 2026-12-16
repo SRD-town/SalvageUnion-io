@@ -425,8 +425,8 @@ export class GameRoom extends Room {
   }
 
   /**
-   * End the Game (Organizer only): every unit goes to its holder's Training
-   * Bay, the rest to the Organizer's, each member's room drops the Game from
+   * End the Game (Mediator only): every unit goes to its holder's Training
+   * Bay, the rest to the Mediator's, each member's room drops the Game from
    * its list, then the room is wiped, the Opposition on its field with it.
    * A retry after a failed delivery delivers only what had not landed.
    * `dropTemplateUnits`: a template Game's untouched units end with it.
@@ -451,7 +451,7 @@ export class GameRoom extends Room {
   }
 
   /**
-   * A member leaves, or the Organiser removes them (ADR-067 §3): each pilot
+   * A member leaves, or the Mediator removes them (ADR-067 §3): each pilot
    * and mech they brought (one the Game came with stays, unassigned: `leaving`,
    * LG4-03) is handed back to their Training Bay first, by a player's own
    * handoff, so nothing is ever deleted; then the roster forgets them and their
@@ -476,7 +476,7 @@ export class GameRoom extends Room {
     )
     // The table is told of a removal, as it was of the joining (r3 A4); leaving is one's own.
     const told = actor === userId ? [] : [this.logic.events.removed(actor, userId, at)]
-    this.logic.roster.forgetMember(userId)
+    this.logic.forget(userId, at)
     await accountHome(userId).leftGame(this.gameId)
     this.dropStrangers()
     this.mirror(told)
@@ -494,7 +494,7 @@ export class GameRoom extends Room {
 
   /** A member deleted their account; a Game left with nobody is wiped. */
   async forget(userId: string): Promise<void> {
-    if (this.logic.roster.forgetMember(userId).empty) await this.wipe()
+    if (this.logic.forget(userId, Date.now()).empty) await this.wipe()
     this.dropStrangers()
   }
 

@@ -55,7 +55,7 @@ describe('account deletion over the rooms', () => {
     const members = await game('g-unlisted').act(stayer.discordId, 'members', undefined as never)
     expect(members).toMatchObject({
       ok: true,
-      value: [{ userId: stayer.discordId, organizer: true }],
+      value: [{ userId: stayer.discordId }],
     })
     expect(await account(leaver.discordId).gameIds()).toEqual([])
   })

@@ -3,7 +3,7 @@
  * the Game holds.
  *
  * - `game`: the one row naming it, its primary crawler (ADR-037), and when
- *   its Organizer began ending it.
+ *   its Mediator began ending it.
  * - `members`: the roster and roles (ADR-030 §3), with the name and avatar a
  *   roster shows, refreshed by the member's account room.
  * - `invites`: the Game's invite codes; the newest open one is its URL.
@@ -180,6 +180,18 @@ export const GAME_ROOM_SALVAGE_OFFERS: readonly string[] = [
         op_id text primary key,
         body text not null
       )`,
+]
+
+/**
+ * Step 9 of `GAME_ROOM` (Jrvs, Dec 16: a Game has a GM and players, nothing
+ * between): the Organiser role is retired. A Game nobody mediates makes its
+ * Organiser its Mediator, who already ran its table; a Game with a Mediator
+ * keeps them, and its Organiser plays on in their seat. The `organizer`
+ * column stays, as every column does, and nothing reads it again.
+ */
+export const GAME_ROOM_ONE_GM: readonly string[] = [
+  `update members set mediator = 1
+     where organizer = 1 and not exists (select 1 from members where mediator = 1)`,
 ]
 
 /**

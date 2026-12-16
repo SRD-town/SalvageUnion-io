@@ -140,10 +140,7 @@ export function usePlaySide({ target, play }: PlayColumnProps): PlaySide {
     channel: inGame
       ? {
           owner: { kind: 'game', gameName: target.gameName },
-          mayBind: mayBindChannel({
-            mediator: target.mediator,
-            organizer: target.organizer === true,
-          }),
+          mayBind: mayBindChannel({ mediator: target.mediator }),
         }
       : { owner: { kind: 'solo' }, mayBind: true },
     logged: inGame

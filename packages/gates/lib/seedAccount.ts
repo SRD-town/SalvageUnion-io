@@ -7,7 +7,7 @@
  * `testSignIn.ts`) and gives the account one of everything a screen draws:
  * Bonesaw, Driftwood, the Mazona and Tenacity copied from the Starter Set to
  * the Training Bay, each carrying something the reference does not hold; a
- * Game with the Organizer appointed Mediator, an invite link, and Bonesaw
+ * Game with its creator as its Mediator, an invite link, and Bonesaw
  * moved in; an NPC from the Veteran. It resolves to every page it made, by the
  * `:key` a route or a gallery page names it with (`SEED_KEYS`).
  *
@@ -127,7 +127,7 @@ export async function createGame(page: Page, name: string, base = ''): Promise<s
 
 /**
  * Copy the open Game's invite link from its page ("Copy invite link", the
- * Organiser's) and read its token off the clipboard.
+ * Mediator's) and read its token off the clipboard.
  */
 export async function makeInviteLink(page: Page): Promise<string> {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
@@ -162,11 +162,10 @@ export async function seedAccount(page: Page, base = ''): Promise<Seed> {
   const crawler = await sheetPath(page, 'crawler')
   await seedCarried(page, base, { pilot, mech, crawler })
 
-  // The Game, its Mediator (the Organizer) and its invite link.
+  // The Game, its Mediator (its creator) and its invite link.
   await createGame(page, SEED_GAME, base)
   const game = new URL(page.url()).pathname
-  // The creator said Yes to "Will you be the Mediator?" (the dialog's given answer), so
-  // the hub's band offers Mediate.
+  // The creator is the Game's Mediator, so the hub's band offers Mediate.
   await page.getByRole('link', { name: 'Mediate', exact: true }).waitFor(LONG)
   const token = await makeInviteLink(page)
 

@@ -38,7 +38,7 @@ const { hydrateStores } = await import('../../components/__tests__/hydrateStores
 const { useUnits } = await import('../../replica/units')
 const { resetSync } = await import('../../replica/sync')
 
-const SUMMARY = { templateOrigin: undefined, organizer: false, tableRunner: false }
+const SUMMARY = { templateOrigin: undefined, tableRunner: false }
 const TENACITY = {
   ...SUMMARY,
   _id: 'land-g1',

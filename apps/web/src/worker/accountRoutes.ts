@@ -62,7 +62,7 @@ export type Me = {
 export type AccountExport = ShelfExport & {
   exportedAt: string
   homebrewReports: { reason: string; at: number }[]
-  games: { gameId: string; mediator: boolean; organizer: boolean }[]
+  games: { gameId: string; mediator: boolean }[]
 }
 
 const ProfileSchema = z.object({

@@ -44,8 +44,8 @@ export function templateList() {
 }
 
 /**
- * Make this room a new Game seeded from `templateId`. Its creator is the
- * Organizer, as `roster.create` makes them; the template's crawler is primary
+ * Make this room a new Game seeded from `templateId`. Its creator is its
+ * Mediator, as `roster.create` makes them; the template's crawler is primary
  * and its crew links put everybody aboard. Starting it again is a no-op.
  */
 export function seedTemplate(

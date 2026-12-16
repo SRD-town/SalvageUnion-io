@@ -2,17 +2,16 @@
  * TheGame — "The Game", the sidebar of a Game's own page
  * (docs/architecture/play.md §16): its people, each a small social card (R50):
  * a header-only Mini in Discord's colour, their name and chips for their
- * roles. What they hold rides the Crew list. And, for the Organizer, **Hand over** and **Delete this Game**: a chip and
- * the ⋯ menu on the section's head, as every contextual action is.
+ * roles. What they hold rides the Crew list. And, for the Mediator, the
+ * Game's GM, **Hand over** and **Delete this Game**: a chip and the ⋯ menu on
+ * the section's head, as every contextual action is.
  *
- * Appointing the Mediator is the Organizer's (`games.setMediator`,
- * `requireOrganizer`), and it is the only way the flag is set: `games.create`
- * seats its creator with `mediator: false`. Hand over appoints the member you
- * choose, then stands down whoever mediated before, behind a confirm with
- * focus on Cancel, which says what goes across and what stays: a Mediator's
- * notes are their own and never pass with the role (ADR-067 §4); choosing
- * yourself is taking the table back, and the dialog says what comes to you. With nobody mediating yet it reads **Appoint**, and a
- * solo Organizer may appoint themselves.
+ * A Game has a GM and players, nothing between (Jrvs, Dec 16): its creator is
+ * its Mediator (`games.create`), and Hand over (`games.setMediator`,
+ * `requireMediator`) appoints the member they choose, then stands them down,
+ * behind a confirm with focus on Cancel, which says what goes across and what
+ * stays: a Mediator's notes are their own and never pass with the role
+ * (ADR-067 §4).
  *
  * Game settings (describe), Remove and Leave are `GameSettings`'s
  * dialogs (ADR-067 §3), opened from here. The Discord channel line and
@@ -81,7 +80,7 @@ const LINES = {
 export function TheGame({
   gameId,
   viewerId,
-  organizer,
+  mediates,
   game,
   onDelete,
   onLeft,
@@ -98,8 +97,8 @@ export function TheGame({
   /** After the viewer has left the Game. */
   onLeft: () => void
   viewerId: string | null
-  /** The viewer organises this Game: Hand over and Delete are theirs. */
-  organizer: boolean
+  /** The viewer is this Game's Mediator: Hand over, settings and Delete are theirs. */
+  mediates: boolean
   onDelete: () => void
 }) {
   const id = useId()
@@ -116,7 +115,7 @@ export function TheGame({
   const [handing, setHanding] = useState(false)
   const [chosen, setChosen] = useState<string>('')
   const [settings, setSettings] = useState(false)
-  // Who is going: the viewer (Leave) or a member the Organiser removes.
+  // Who is going: the viewer (Leave) or a member the Mediator removes.
   const [going, setGoing] = useState<{ userId: string; name: string } | null>(null)
 
   // The viewer is "You" when their account has no name (never "Player 2 (you)").
@@ -133,14 +132,7 @@ export function TheGame({
       ? m.displayName
       : playGamesCopy('nameAndPilots', { name: m.displayName, pilots: pilots.join(', ') })
   }
-  const mediators = members?.filter((m) => m.mediator) ?? []
   const candidates = members?.filter((m) => !m.mediator) ?? []
-  const appointing = mediators.length === 0
-  // Taking the table oneself is not giving it away: the dialog says what comes, not what goes (MD4-17).
-  const takingBack = chosen !== '' && chosen === viewerId
-  // Somebody else mediates and the only one to give the table to is the viewer: the button says
-  // that act (r5 B14). With others to choose from it stays Hand over, and the dialog says which.
-  const canTakeBack = !appointing && candidates.length === 1 && candidates[0]?.userId === viewerId
   // The next day the table meets, by the viewer's own clock (the room answers from yesterday on).
   const today = todayDay()
   const nextSession = game.sessionDays?.find((day) => day >= today)
@@ -153,7 +145,7 @@ export function TheGame({
       id="the-game-heading"
       title={playGamesCopy('theGame')}
       actions={
-        organizer ? (
+        mediates ? (
           <>
             <Button
               size="compact"
@@ -163,11 +155,7 @@ export function TheGame({
                 setHanding(true)
               }}
             >
-              {appointing
-                ? playGamesCopy('appoint')
-                : canTakeBack
-                  ? playGamesCopy('takeBack')
-                  : playGamesCopy('handOver')}
+              {playGamesCopy('handOver')}
             </Button>
             <HeaderMenu
               variant="overflow"
@@ -226,14 +214,6 @@ export function TheGame({
           wrap
         />
       )}
-      {appointing && (
-        <Stat
-          label={playGamesCopy('mediator')}
-          value={playGamesCopy('nobodyYet')}
-          size="mini"
-          wrap
-        />
-      )}
       {/* The table's people as rows — the
           name, what they run, and the pilot they hold — not painted Minis. */}
       <ul aria-label={playGamesCopy('members')} data-names-whole="" style={LINES}>
@@ -242,7 +222,6 @@ export function TheGame({
             <span className="su-game-member__name">{name(m)}</span>
             <span className="su-game-member__marks">
               {m.mediator && <Stat label={playGamesCopy('mediator')} size="mini" />}
-              {m.organizer && <Stat label={playGamesCopy('organiser')} size="mini" />}
             </span>
             {pilotsOf(m.userId).length > 0 && (
               <span className={cn('su-game-member__pilots', CAPS)}>
@@ -251,7 +230,7 @@ export function TheGame({
                   .join(' · ')}
               </span>
             )}
-            {organizer && !m.organizer && (
+            {mediates && !m.mediator && (
               <span className="su-game-member__marks">
                 <Button
                   variant="ghost"
@@ -269,17 +248,14 @@ export function TheGame({
         ))}
       </ul>
       {/* Why Hand over rests, under the people: there is nobody else at the table to take it. */}
-      {organizer && members !== undefined && candidates.length === 0 && (
+      {mediates && members !== undefined && candidates.length === 0 && (
         <p style={REASON}>{playGamesCopy('nobodyToHandOverTo')}</p>
       )}
       {/* Where its rolls post, and the way to bind one (MD-20). */}
       <GameChannelRow
         gameId={gameId}
         gameName={game.name}
-        mayBind={mayBindChannel({
-          mediator: members?.some((m) => m.userId === viewerId && m.mediator) ?? false,
-          organizer,
-        })}
+        mayBind={mayBindChannel({ mediator: mediates })}
       />
       <GameSettingsDialog
         key={String(settings)}
@@ -303,22 +279,16 @@ export function TheGame({
         open={handing}
         onOpenChange={setHanding}
         tone="danger"
-        title={
-          appointing
-            ? playGamesCopy('appointTheMediator')
-            : takingBack
-              ? playGamesCopy('takeTheTableBack')
-              : playGamesCopy('handTheTableOver')
-        }
+        title={playGamesCopy('handTheTableOver')}
         body={
           <>
             <span>
               {playGamesCopy('theMediatorRunsTheTable')}
-              {appointing ? '' : playGamesCopy('whoeverMediatesNowStandsDown')}
+              {playGamesCopy('whoeverMediatesNowStandsDown')}
             </span>
             {/* What moves with the role and what never does (r2 B3). */}
-            <span>{playGamesCopy(takingBack ? 'takeBackComes' : 'handOverGoes')}</span>
-            <span>{playGamesCopy(takingBack ? 'takeBackNotes' : 'handOverStays')}</span>
+            <span>{playGamesCopy('handOverGoes')}</span>
+            <span>{playGamesCopy('handOverStays')}</span>
             <Field label={playGamesCopy('whoMediates')} htmlFor={`${id}-who`}>
               <Select id={`${id}-who`} value={chosen} onChange={(e) => setChosen(e.target.value)}>
                 {candidates.map((m) => (
@@ -330,39 +300,26 @@ export function TheGame({
             </Field>
           </>
         }
-        confirmLabel={
-          appointing
-            ? playGamesCopy('appoint')
-            : takingBack
-              ? playGamesCopy('takeItBack')
-              : playGamesCopy('handOver')
-        }
+        confirmLabel={playGamesCopy('handOver')}
         describeError={(err) => failureMessage(err, playGamesCopy('tableHandOverFailed'))}
         onConfirm={async () => {
           if (chosen === '') return
-          // Standing down by this hand over is the Organiser's own doing: no notice of it.
-          const mine = mediators.some((m) => m.userId === viewerId) && chosen !== viewerId
-          const undo = mine ? standingDownOnPurpose(gameId) : null
+          // Standing down by this hand over is the viewer's own doing: no notice of it.
+          const undo = standingDownOnPurpose(gameId)
           try {
-            // Appoint first, so the table is never left without a Mediator.
+            // Appointing is the hand over: the room stands every other Mediator down.
             await setMediator({ gameId, userId: chosen, mediator: true })
-            for (const m of mediators) {
-              if (m.userId !== chosen)
-                await setMediator({ gameId, userId: m.userId, mediator: false })
-            }
           } catch (err) {
-            undo?.()
+            undo()
             throw err
           }
           // It landed, said back to whoever did it (r3 A4).
           const to = candidates.find((m) => m.userId === chosen)
           toast.success(
-            chosen === viewerId
-              ? playGamesCopy('youMediateNow', { game: game.name })
-              : playGamesCopy('handedOverTo', {
-                  name: to === undefined ? CREWMATE : to.displayName,
-                  game: game.name,
-                })
+            playGamesCopy('handedOverTo', {
+              name: to === undefined ? CREWMATE : to.displayName,
+              game: game.name,
+            })
           )
         }}
       />

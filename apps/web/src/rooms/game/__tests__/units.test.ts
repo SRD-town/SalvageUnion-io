@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { AT, bodies, MEDIATOR, ORGANIZER, op, PLAYER, STRANGER, table } from './harness'
+import { AT, bodies, CREATOR, MEDIATOR, op, PLAYER, STRANGER, table } from './harness'
 
 function withCrew() {
   const made = table()
@@ -102,7 +102,7 @@ describe('writing by ops', () => {
 
   test('a stand-in boards an away pilot only into its own player’s Mech, and ends their turn', () => {
     const { room } = withCrew()
-    room.units.create(ORGANIZER, { id: 'm9', kind: 'mech', body: bodies.mech('m9'), at: AT })
+    room.units.create(CREATOR, { id: 'm9', kind: 'mech', body: bodies.mech('m9'), at: AT })
     room.units.seeWhoIsHere(() => new Set([MEDIATOR]))
     expect(() => room.play.board(MEDIATOR, 'p1', 'm9', AT)).toThrow('not this Pilot’s player’s')
     room.play.board(MEDIATOR, 'p1', 'm1', AT)
@@ -165,8 +165,8 @@ describe('writing by ops', () => {
 
   test('a conflict with somebody else’s change is not marked the sender’s own', () => {
     const { room } = withCrew()
-    // Two Mediators run the table, so both write its crawler.
-    room.roster.setMediator(ORGANIZER, PLAYER, true)
+    // A Game from before one GM still has two Mediators, so both write its crawler.
+    room.store.rows('update members set mediator = 1 where user_id = ?', PLAYER)
     room.units.create(MEDIATOR, { id: 'c1', kind: 'crawler', body: bodies.crawler('c1'), at: AT })
     room.units.submit(PLAYER, [op('c1', { currentSP: 9 })])
     const stale = room.units.submit(MEDIATOR, [op('c1', { currentSP: 8 }, { baseSeq: 0 })])
@@ -226,7 +226,7 @@ describe('proposals', () => {
     expect(room.proposals.pending(PLAYER).map((p) => [p._id, p.after, p.reason])).toEqual([
       ['pr2', 1, 'Rifle volley'],
     ])
-    expect(room.proposals.pending(ORGANIZER)).toEqual([])
+    expect(room.proposals.pending(CREATOR)).toEqual([])
     expect(room.proposals.sent(MEDIATOR).map((p) => [p._id, p.state])).toEqual([
       ['pr2', 'proposed'],
       ['pr1', 'superseded'],
@@ -291,14 +291,14 @@ describe('assignment', () => {
     const { room } = withCrew()
     room.units.unassign(PLAYER, 'p1', AT)
     expect(() => room.units.submit(PLAYER, [op('p1', { currentHP: 1 })])).toThrow('unassigned')
-    room.units.assign(ORGANIZER, 'p1', AT)
+    room.units.assign(CREATOR, 'p1', AT)
     expect(() => room.units.assign(PLAYER, 'p1', AT)).toThrow('A crewmate already holds that')
     room.units.assign(MEDIATOR, 'p1', AT, PLAYER)
     expect(room.units.list(PLAYER).find((u) => u.id === 'p1')?.ownerId).toBe(PLAYER)
     expect(() => room.units.assign(MEDIATOR, 'p1', AT, STRANGER)).toThrow('not in this Game')
     // Each change of holder is on the unit's log, and moves no body field.
     const log = room.units.history(PLAYER, 'p1').filter((o) => o.source === 'ownership')
-    expect(log.map((o) => o.patch.ownerId)).toEqual([PLAYER, ORGANIZER, null])
+    expect(log.map((o) => o.patch.ownerId)).toEqual([PLAYER, CREATOR, null])
     expect(room.units.submit(PLAYER, [op('p1', { currentHP: 1 }, { baseSeq: 0 })]).ok).toBe(true)
   })
 })

@@ -74,6 +74,20 @@ Assigning ownership belongs to the Mediator and falls back to the Organizer
 while a Game has no Mediator (the **table runner**), so someone can always hand
 out a pilot.
 
+**Amended 2026-12-16 (owner): the Organizer is retired.** Every Kith.town
+site has a GM and players, nothing between. The **Mediator** is the Game's GM:
+the table and everything the Organizer held (invites, membership, settings,
+rename, delete) are theirs, and the table runner is the Mediator. A Game's
+creator is its Mediator; Hand over (`setMediator`, Mediator only) appoints the
+next and stands the last down, and a Game always keeps one (its last Mediator
+is never stood down, cannot leave, and on deleting their account passes the
+role to the longest-standing member). Where a Game had an Organizer and no
+Mediator, that Organizer became its Mediator; where it had both, the Mediator
+kept it and the Organizer plays on in their seat (owner's choice). The room
+step `GAME_ROOM_ONE_GM` and `migrations/0016_one_gm.sql` did this; the
+`organizer` columns stay and are never read. Where this ADR says Organizer
+below, read Mediator.
+
 ## 4. Cross-player writes: propose, never impose
 
 **A Mediator never writes another person's sheet.** They push a **proposal**

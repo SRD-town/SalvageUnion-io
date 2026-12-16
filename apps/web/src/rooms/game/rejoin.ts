@@ -1,5 +1,5 @@
 /**
- * Rejoining brings your units back (r6 C7, ADR-063 §7): when the Organiser
+ * Rejoining brings your units back (r6 C7, ADR-063 §7): when the Mediator
  * removes a member, the room notes in its change log (a `left` row, the
  * member as its actor) which of their units left with them (`moved`, handed to
  * their Training Bay) and which the Game came with and kept, unassigned

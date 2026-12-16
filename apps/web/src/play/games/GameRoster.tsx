@@ -24,7 +24,7 @@
  *
  * The verbs about a unit's place at this table, in a row's ⋯ menu: Unassign
  * (its holder's, or the table runner's), Assign to each member (the table
- * runner's), Take off the roster (the Organiser's, an unused pre-gen), Make
+ * runner's), Take off the roster (the Mediator's, an unused pre-gen), Make
  * primary (the table runner's crawler), Move to your Training Bay and Delete…
  * (your own, or the table runner's crawler). Assign to … and Take off the
  * roster land at once with Undo in the toast; the rest ask first through one
@@ -91,7 +91,7 @@ type GameRosterProps = {
   /** The Game's name, for the confirms that name it; null while unknown. */
   gameName: string | null
   /**
-   * The pilots a template Game came with, where the viewer organises it: an
+   * The pilots a template Game came with, where the viewer mediates it: an
    * unassigned one's menu offers Take off the roster (LG4-20).
    */
   pregens?: readonly string[] | undefined
@@ -308,7 +308,7 @@ export function GameRoster({ gameId, gameName, pregens }: GameRosterProps) {
         ),
       })
     }
-    // An unused pre-gen leaves the roster for the Organiser's Training Bay,
+    // An unused pre-gen leaves the roster for the Mediator's Training Bay,
     // its mech with it (LG4-20): at once, with Undo in the toast.
     if (row.kind === 'pilot' && row.owner?.unassigned && pregens?.includes(row.serverId)) {
       const pilotId = row.appId ?? bodyIdOf(row.body) ?? row.serverId

@@ -201,7 +201,7 @@ export function GameNotices({
     setNews({ event: newest, text })
   }, [events, viewerId, mediator, inPlay, ownPage, pathname, gameId, gameName, pilotRoots, ownIds])
 
-  // The role taken from the viewer, by the Organiser (r3 A4): said once, as it happens.
+  // The role taken from the viewer, by a handover (r3 A4): said once, as it happens.
   const mediated = useRef<boolean | null>(null)
   useEffect(() => {
     const before = mediated.current

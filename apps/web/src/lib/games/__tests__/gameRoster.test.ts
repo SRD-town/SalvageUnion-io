@@ -23,22 +23,19 @@ const MEDIATOR: GameMember = {
   userId: 'u-med',
   displayName: 'Mediator',
   mediator: true,
-  organizer: false,
 }
-const ORGANIZER: GameMember = {
+const CREATOR: GameMember = {
   userId: 'u-org',
   displayName: 'Organizer',
   mediator: false,
-  organizer: true,
 }
 const PLAYER: GameMember = {
   userId: 'u-play',
   displayName: 'Player',
   mediator: false,
-  organizer: false,
 }
 
-const ALL = [MEDIATOR, ORGANIZER, PLAYER]
+const ALL = [MEDIATOR, CREATOR, PLAYER]
 
 describe('who runs the table', () => {
   test('the Mediator does', () => {
@@ -49,11 +46,8 @@ describe('who runs the table', () => {
     expect(isTableRunner('u-play', ALL)).toBe(false)
   })
 
-  test('the Organizer does only while nobody mediates', () => {
+  test('a member who once organised the Game is a player like any other', () => {
     expect(isTableRunner('u-org', ALL)).toBe(false)
-    // A brand-new Game is exactly this shape: one member, organizer, no
-    // Mediator. Without the fallback nobody could raise its first crawler.
-    expect(isTableRunner('u-org', [ORGANIZER, PLAYER])).toBe(true)
   })
 
   test('a signed-out viewer never does', () => {

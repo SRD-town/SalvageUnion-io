@@ -85,7 +85,7 @@ const PROPOSAL = {
 /** The Games reads answered, and the Game room's records served, as these reads answer. */
 function answers(over: Record<string, unknown> = {}) {
   const all = {
-    'games.get': { name: 'Rust Belt Run', organizer: false },
+    'games.get': { name: 'Rust Belt Run' },
     'changeLog.rolls': [
       {
         _id: 'r-1',

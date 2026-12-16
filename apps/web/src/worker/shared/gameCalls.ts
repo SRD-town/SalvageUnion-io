@@ -118,15 +118,6 @@ async function started(who: Caller, gameId: string, deps: CallDeps, start: () =>
   return republished(deps.game(gameId), gameId)
 }
 
-/**
- * A Game's creator is its Organiser, and its Mediator too where they said so
- * as they made it ("Will you be the Mediator?"): the Organiser's own appointment.
- */
-async function mediatedByCreator(room: GameRoomStub, who: Caller, mediator: boolean | undefined) {
-  if (mediator !== true) return
-  await act(room, who.discordId, 'setMediator', { userId: who.discordId, mediator: true })
-}
-
 /** Have the room write its shared rows now, so the next list reads the change. */
 async function republished<T>(room: GameRoomStub, value: T): Promise<T> {
   await room.republish()
@@ -235,14 +226,14 @@ const CALLS = {
   },
   'games.create': async (
     who: Caller,
-    { mediator, ...a }: { name: string; templateOrigin?: string; mediator?: boolean | undefined },
+    a: { name: string; templateOrigin?: string },
     deps: CallDeps
   ) => {
     const gameId = deps.newId()
     const profile = await profileOf(deps, who)
     return started(who, gameId, deps, async () => {
+      // Its creator is its Mediator, the Game's GM (`roster.create`).
       await act(deps.game(gameId), who.discordId, 'create', { ...a, profile })
-      await mediatedByCreator(deps.game(gameId), who, mediator)
     })
   },
   /** End the Game; `dropTemplateUnits` takes a template's untouched units with it. */
@@ -268,7 +259,7 @@ const CALLS = {
     await act(room, who.discordId, 'setMediator', { userId: a.userId, mediator: a.mediator })
     return republished(room, null)
   },
-  /** The Game's name or description (ADR-067 §3), the Organiser's to change. */
+  /** The Game's name or description (ADR-067 §3), the Mediator's to change. */
   'games.update': async (
     who: Caller,
     a: { gameId: string; name?: string; description?: string },
@@ -279,7 +270,7 @@ const CALLS = {
     await act(room, who.discordId, 'updateSettings', patch)
     return republished(room, null)
   },
-  /** Leave (`userId` absent) or, as the Organiser, remove a member; their units go home first. */
+  /** Leave (`userId` absent) or, as the Mediator, remove a member; their units go home first. */
   'games.removeMember': async (
     who: Caller,
     a: { gameId: string; userId?: string },
@@ -292,7 +283,7 @@ const CALLS = {
   },
   /**
    * Take an unused pre-generated Pilot, with its Mech, off the roster to the
-   * Organiser's Training Bay (LG4-20); answers the ids that left. `games.putBack`
+   * Mediator's Training Bay (LG4-20); answers the ids that left. `games.putBack`
    * is its Undo.
    */
   'games.takeOffRoster': async (
@@ -360,14 +351,13 @@ const CALLS = {
   'templates.list': async () => templateList(),
   'templates.createGame': async (
     who: Caller,
-    { mediator, ...a }: { templateId: string; name?: string; mediator?: boolean | undefined },
+    a: { templateId: string; name?: string },
     deps: CallDeps
   ) => {
     const gameId = deps.newId()
     const profile = await profileOf(deps, who)
     return started(who, gameId, deps, async () => {
       await act(deps.game(gameId), who.discordId, 'createFromTemplate', { ...a, profile })
-      await mediatedByCreator(deps.game(gameId), who, mediator)
     })
   },
 

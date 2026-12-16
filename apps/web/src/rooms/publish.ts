@@ -66,7 +66,7 @@ export type PublishedRoster = {
     /** What the Game says of itself on its invite (ADR-067 §3). */
     description?: string | null
     mediatedBy: string | null
-    members: { discordId: string; mediator: boolean; organizer: boolean }[]
+    members: { discordId: string; mediator: boolean }[]
     invite: string | null
     units: UnitTotals
   } | null
@@ -163,7 +163,6 @@ export function gamePublished(store: GameStore, gameId: string): Published {
         members: members.map((m) => ({
           discordId: m.userId,
           mediator: m.mediator,
-          organizer: m.organizer,
         })),
         invite: invite === undefined ? null : String(invite.code),
         units: unitTotals(store.units()),

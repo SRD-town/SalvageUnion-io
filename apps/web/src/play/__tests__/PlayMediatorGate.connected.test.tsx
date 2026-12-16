@@ -44,7 +44,7 @@ function renderAs(status: Mode) {
   )
 }
 
-const GAME = { _id: 'g1', name: 'Reclamation of the Wastes', mediator: true, organizer: true }
+const GAME = { _id: 'g1', name: 'Reclamation of the Wastes', mediator: true }
 
 describe('PlayMediatorGate', () => {
   test('signed out, there is no Game to run', () => {

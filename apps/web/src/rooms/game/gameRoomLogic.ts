@@ -66,6 +66,20 @@ export class GameRoomLogic {
    * plan it played marked, and a line for the table, which this answers.
    * The room calls it before each act, so Home stops saying Session live.
    */
+  /**
+   * Forget a member (they left, or deleted their account). When they were the
+   * last Mediator, whoever takes the table gets it as the `setMediator` act
+   * hands it: notes kept before they had authors settle on the one leaving
+   * first, so the next GM never reads them, and the running encounter comes
+   * across without its private notes (r6 B1).
+   */
+  forget(userId: string, at: number): { empty: boolean; promoted?: string } {
+    if (this.store.member(userId)?.mediator === true) this.plan.settle(at)
+    const forgot = this.roster.forgetMember(userId)
+    if (forgot.promoted !== undefined) this.opposition.handOver(forgot.promoted, false)
+    return forgot
+  }
+
   endIdleSession(at: number): TableEvent[] {
     const last = this.session.lastPlayed()
     if (SESSION_ENDS_IDLE_MS === null || last === null || at - last < SESSION_ENDS_IDLE_MS)
