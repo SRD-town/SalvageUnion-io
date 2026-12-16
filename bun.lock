@@ -91,6 +91,7 @@
       "devDependencies": {
         "axe-core": "4.13.0",
         "game-domain": "workspace:*",
+        "jrvs-works-ci": "github:jrvs-works/ci#v1",
         "oxc-parser": "0.143.0",
         "salvageunion-reference": "workspace:*",
       },
@@ -1057,7 +1058,7 @@
 
     "jiti": ["jiti@2.7.0", "", { "bin": { "jiti": "lib/jiti-cli.mjs" } }, "sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ=="],
 
-    "jrvs-works-ci": ["jrvs-works-ci@github:jrvs-works/ci#ab81a87", { "bin": { "review-stamp": "bin/review-stamp.mjs", "audit-new": "bin/audit-new.mjs" } }, "jrvs-works-ci-ab81a87", "sha512-q3B6AeTqN80Vvy5K0XIcPI4rjl7/GCq5DoGw0n+yHRDTpxlEUaqOg+7kTuMFTsa+2dHuF5/avXZaBhssrGkDQg=="],
+    "jrvs-works-ci": ["jrvs-works-ci@github:jrvs-works/ci#c9c5229", { "peerDependencies": { "@playwright/test": ">=1.52", "axe-core": ">=4.10" }, "optionalPeers": ["@playwright/test", "axe-core"], "bin": { "review-stamp": "bin/review-stamp.mjs", "audit-new": "bin/audit-new.mjs", "shot": "bin/shot.mjs", "gallery": "bin/gallery.mjs" } }, "jrvs-works-ci-c9c5229", "sha512-YcvbdUthdf24ma8CDDkQtVCWC9/kkYyHXoUMzZWi1kBnU5e3q32OTULR8jgr/CUpG9OwAbIKLhw8dhVu9FpDEw=="],
 
     "js-tokens": ["js-tokens@4.0.0", "", {}, "sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ=="],
 

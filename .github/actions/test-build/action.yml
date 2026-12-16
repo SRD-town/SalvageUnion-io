@@ -42,7 +42,7 @@ runs:
     # The build photographs every reference page's link-preview card in
     # Chromium (`apps/web/astro/build/ogCards.ts`).
     - name: Set up Playwright
-      uses: ./.github/actions/playwright
+      uses: jrvs-works/ci/playwright@v1
 
     # `build` does not typecheck: ci.yml's static-checks typechecks every
     # workspace, and nothing here is a type gate. Playwright's CI webServer

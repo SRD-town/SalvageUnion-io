@@ -82,7 +82,7 @@ jobs:
           test-auth: 'true'
 
       - name: Set up Playwright
-        uses: ./.github/actions/playwright
+        uses: jrvs-works/ci/playwright@v1
 
       # E2E_EXPECT_AUTH_SEAM is what keeps this honest. Without it a spec
       # that needs an account SKIPS when the seam is missing (the right call in

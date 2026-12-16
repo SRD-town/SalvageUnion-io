@@ -1,8 +1,11 @@
-import { defineConfig, devices } from '@playwright/test'
+import { defineConfig } from '@playwright/test'
 import { portFor } from 'gates/ports'
+import { sitePreset } from 'jrvs-works-ci/playwright'
 
 /**
- * The app's end-to-end specs: one tree (`e2e/`), one server, one run.
+ * The app's end-to-end specs: one tree (`e2e/`), one server, one run, on the
+ * family's shared preset (`jrvs-works-ci/playwright`), which sets what follows
+ * unless noted.
  *
  * - Specs are `e2e/*.e2e.ts`, not `.spec.ts`, so Bun's test runner — which
  *   auto-discovers `.spec.ts` and `.test.ts` — never tries to execute them.
@@ -50,44 +53,19 @@ import { portFor } from 'gates/ports'
  */
 
 const ci = Boolean(process.env.CI)
-const externalBaseURL = process.env.E2E_BASE_URL
-const url = `http://localhost:${portFor()}`
 
-export default defineConfig({
-  testDir: './e2e',
-  outputDir: './test-results',
-  timeout: 60_000,
-  expect: { timeout: externalBaseURL ? 20_000 : 15_000 },
-  testMatch: /.*\.e2e\.ts$/,
-  fullyParallel: true,
-  forbidOnly: ci,
-  retries: ci ? 2 : 0,
-  failOnFlakyTests: ci,
-  workers: ci ? 2 : undefined,
-  reporter: ci
-    ? [['github'], ['html', { open: 'never', outputFolder: 'playwright-report' }]]
-    : 'list',
-  use: {
-    baseURL: externalBaseURL ?? url,
-    trace: 'on-first-retry',
-    screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
-    serviceWorkers: 'block',
-    bypassCSP: true,
-  },
-  projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'phone', use: { ...devices['Pixel 7'] }, testMatch: /smoke\.e2e\.ts$/ },
-  ],
-  webServer: externalBaseURL
-    ? undefined
-    : {
-        command: ci ? '[ -d dist ] || bun run build; bun run preview' : 'bun run dev',
-        url,
-        reuseExistingServer: !ci,
-        timeout: 240_000,
-        // wrangler logs every request to stdout; a failure to start is stderr.
-        stdout: 'ignore',
-        stderr: 'pipe',
-      },
-})
+export default defineConfig(
+  sitePreset({
+    port: portFor(),
+    dev: 'bun run dev',
+    ci: '[ -d dist ] || bun run build; bun run preview',
+    phone: /smoke\.e2e\.ts$/,
+    overrides: {
+      retries: ci ? 2 : 0,
+      reporter: ci
+        ? [['github'], ['html', { open: 'never', outputFolder: 'playwright-report' }]]
+        : 'list',
+      use: { video: 'retain-on-failure' },
+    },
+  })
+)

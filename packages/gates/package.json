@@ -28,6 +28,7 @@
   "devDependencies": {
     "axe-core": "4.13.0",
     "game-domain": "workspace:*",
+    "jrvs-works-ci": "github:jrvs-works/ci#v1",
     "oxc-parser": "0.143.0",
     "salvageunion-reference": "workspace:*"
   }
