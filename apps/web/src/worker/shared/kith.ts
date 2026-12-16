@@ -274,8 +274,20 @@ export async function kithTable(
 ): Promise<KithSide> {
   const seat = await member(deps.db, a.gameId, who)
   const campaignId = await kithLinkOf(deps.db, a.gameId)
-  // Hidden by its Mediator, linked yet or not: nobody's page asks Kith.town for it.
-  if (await kithHidden(deps.db, a.gameId)) return { campaignId, table: null, hidden: true }
+  const side = await kithSideOf(deps, who, seat, a.gameId, campaignId)
+  // Hidden by its Mediator, linked yet or not: nobody's page shows it. It was still read,
+  // so a player's missing seat there is still mended.
+  return (await kithHidden(deps.db, a.gameId)) ? { campaignId, table: null, hidden: true } : side
+}
+
+async function kithSideOf(
+  deps: KithDeps,
+  who: Caller,
+  seat: Awaited<ReturnType<typeof member>>,
+  gameId: string,
+  campaignId: string | null
+): Promise<KithSide> {
+  const a = { gameId }
   if (campaignId === null) {
     const off = await deps.db
       .prepare('select 1 as off from kith_unlinked where game_id = ?1')
