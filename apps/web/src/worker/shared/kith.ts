@@ -83,6 +83,8 @@ const TAKEN_OFF = 'Its Mediator took this Game off Kith.town for good.'
 
 /** How long a new Game's Kith.town setup waits before its one retry. */
 const SETUP_RETRY_MS = 3_000
+/** Kith's answers that are worth that retry although under 500: too many, too slow. */
+const BUSY = new Set([408, 429])
 
 /** A kit refusal in this site's words, as the player reads it. */
 function refusalOf(error: unknown): never {
@@ -320,14 +322,17 @@ export async function linkKith(
   // Linking the table it already has again changes nothing, so an unbind since holds.
   if ((await kithLinkOf(deps.db, a.gameId)) === table.campaignId)
     return { campaignId: table.campaignId, table }
+  // An unlink landing while Kith answered still wins.
   await deps.db
     .prepare(
-      `insert into kith_links (game_id, kith_campaign_id, linked_at) values (?1, ?2, ?3)
+      `insert into kith_links (game_id, kith_campaign_id, linked_at)
+       select ?1, ?2, ?3 where not exists (select 1 from kith_unlinked where game_id = ?1)
        on conflict (game_id) do update set kith_campaign_id = excluded.kith_campaign_id,
          linked_at = excluded.linked_at`
     )
     .bind(a.gameId, table.campaignId, now)
     .run()
+  if ((await kithLinkOf(deps.db, a.gameId)) !== table.campaignId) throw new RoomRefusal(TAKEN_OFF)
   await bindKithChannel(deps, who, a.gameId, table)
   return { campaignId: table.campaignId, table }
 }
@@ -386,7 +391,7 @@ export async function noteKithRemoval(
  * (`CallDeps.defer`), so New Game never waits on Kith.
  */
 async function setUpOnKith(
-  deps: Pick<KithDeps, 'kith'>,
+  deps: Pick<KithDeps, 'kith' | 'db'>,
   who: Caller,
   a: { gameId: string; name: string }
 ): Promise<string | null> {
@@ -396,11 +401,20 @@ async function setUpOnKith(
   // Kith keeps one table per Game, so a second try after a stumble is safe.
   for (const wait of [0, SETUP_RETRY_MS]) {
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait))
+    // Ended or taken off Kith since it was made: nothing goes to Kith.
+    const go = await deps.db
+      .prepare(
+        `select exists (select 1 from games where game_id = ?1)
+            and not exists (select 1 from kith_unlinked where game_id = ?1) as go`
+      )
+      .bind(a.gameId)
+      .first<{ go: number }>()
+    if (go?.go !== 1) return null
     try {
       return (await ask()).campaignId
     } catch (error) {
-      // Refused (another GM's table, a bad name): asking again changes nothing.
-      if (error instanceof KithError && error.status < 500) return null
+      // Refused (another GM's table, a bad name): asking again changes nothing. Busy is not refused.
+      if (error instanceof KithError && error.status < 500 && !BUSY.has(error.status)) return null
     }
   }
   return null
@@ -432,7 +446,9 @@ async function setUpNewGame(
       .bind(gameId)
       .first<{ settled: number }>()
     if (settled?.settled === 1) return
-    const name = await gameName(deps.db, gameId).catch(() => typed)
+    const name = (await gameName(deps.db, gameId).catch(() => typed)).trim()
+    // No name to give Kith: a later back-port run picks it up.
+    if (name === '') return
     await setUpOnKith(deps, who, { gameId, name })
   } catch (error) {
     console.warn('[kith] a Game’s Kith.town side was not set up', error)

@@ -61,6 +61,8 @@ function useKithSide(gameId: string) {
 
 export function GameKith({ gameId, mediator }: { gameId: string; mediator: boolean }) {
   const [side, setSide] = useKithSide(gameId)
+  // Owned here, not by the button: taking the Game off removes the button mid-close.
+  const { confirm, dialog } = useConfirm()
   // Nothing while unknown: a section that could only guess.
   if (side === undefined) return null
   const { campaignId, table } = side
@@ -73,23 +75,35 @@ export function GameKith({ gameId, mediator }: { gameId: string; mediator: boole
   )
   // Linked or still waiting on Kith, the Mediator can take it off Kith.town for good.
   const control = mediator && side.off !== true && (
-    <KithUnlink gameId={gameId} onUnlinked={setSide} />
+    <KithUnlink gameId={gameId} confirm={confirm} onUnlinked={setSide} />
   )
-  if (table !== null)
-    return (
+  // One place for the dialog whichever branch shows, so taking the Game off never moves it.
+  const body =
+    table !== null ? (
       <>
         <KithSection gameId={gameId} table={table} onAnswered={setSide} />
         {powered}
         {control}
       </>
+    ) : (
+      <SlabSection
+        as="h2"
+        id="kith-heading"
+        title={playKithCopy('kith')}
+        panel
+        bodyStyle={HUB_BODY}
+      >
+        {campaignId !== null && <Text variant="note">{playKithCopy('kithCantBeReached')}</Text>}
+        {side.off === true && <Text variant="note">{playKithCopy('offKith')}</Text>}
+        {control}
+        {powered}
+      </SlabSection>
     )
   return (
-    <SlabSection as="h2" id="kith-heading" title={playKithCopy('kith')} panel bodyStyle={HUB_BODY}>
-      {campaignId !== null && <Text variant="note">{playKithCopy('kithCantBeReached')}</Text>}
-      {side.off === true && <Text variant="note">{playKithCopy('offKith')}</Text>}
-      {control}
-      {powered}
-    </SlabSection>
+    <>
+      {body}
+      {dialog}
+    </>
   )
 }
 
@@ -98,31 +112,35 @@ export function GameKith({ gameId, mediator }: { gameId: string; mediator: boole
  * first), linked or not yet linked (Kith links it once they sign in there). It then plays on here alone; its schedule and recaps stay on
  * Kith.town. Nothing to link by hand: a new Game gets its Kith.town side on its own.
  */
-function KithUnlink({ gameId, onUnlinked }: { gameId: string; onUnlinked: (side: Side) => void }) {
+function KithUnlink({
+  gameId,
+  confirm,
+  onUnlinked,
+}: {
+  gameId: string
+  confirm: ReturnType<typeof useConfirm>['confirm']
+  onUnlinked: (side: Side) => void
+}) {
   const unlink = useGamesCall('kith.link', { gameId } as never)
-  const { confirm, dialog } = useConfirm()
   return (
-    <>
-      <Button
-        size="compact"
-        onClick={() =>
-          confirm({
-            title: playKithCopy('unlinkTitle'),
-            body: [playKithCopy('unlinkBody'), playKithCopy('unlinkUndo')],
-            confirmLabel: playKithCopy('unlink'),
-            pendingLabel: playKithCopy('unlinking'),
-            tone: 'danger',
-            failure: playKithCopy('unlinkDidNotLand'),
-            onConfirm: async () => {
-              onUnlinked((await unlink({ gameId, link: null } as never)) as Side)
-            },
-          })
-        }
-      >
-        {playKithCopy('unlink')}
-      </Button>
-      {dialog}
-    </>
+    <Button
+      size="compact"
+      onClick={() =>
+        confirm({
+          title: playKithCopy('unlinkTitle'),
+          body: [playKithCopy('unlinkBody'), playKithCopy('unlinkUndo')],
+          confirmLabel: playKithCopy('unlink'),
+          pendingLabel: playKithCopy('unlinking'),
+          tone: 'danger',
+          failure: playKithCopy('unlinkDidNotLand'),
+          onConfirm: async () => {
+            onUnlinked((await unlink({ gameId, link: null } as never)) as Side)
+          },
+        })
+      }
+    >
+      {playKithCopy('unlink')}
+    </Button>
   )
 }
 
@@ -150,9 +168,14 @@ function KithSection({
   )
   const answer = useServerAction(send, { failure: playKithCopy('answerDidNotLand') })
   const next = table.next
+  // A pick dropped while one is saving: drawn again, so the card shows the saved answer.
+  const [, redraw] = useState(0)
   const onStAnswer = useCallback(
     (event: CustomEvent<CampaignCardAnswerDetail>) => {
-      if (next === null || answer.pending) return
+      if (next === null || answer.pending) {
+        redraw((n) => n + 1)
+        return
+      }
       void answer.run({ sessionId: next.sessionId, intent: event.detail.answer })
     },
     [next, answer]
