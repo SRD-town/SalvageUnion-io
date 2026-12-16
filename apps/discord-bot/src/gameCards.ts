@@ -253,10 +253,8 @@ export function denialMessage(reason: DenialReason, serverMessage?: string): str
   ].join('\n')
 }
 
-function roleLabel(game: { mediator: boolean; organizer: boolean }): string {
-  const roles = [game.mediator ? 'Mediator' : 'Player']
-  if (game.organizer) roles.push('Organiser')
-  return roles.join(' · ')
+function roleLabel(game: { mediator: boolean }): string {
+  return game.mediator ? 'Mediator' : 'Player'
 }
 
 function gameLines(games: GameSummary[]): string {

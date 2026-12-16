@@ -46,7 +46,7 @@ const { SyncProvider } = await import('../../../replica/SyncProvider')
 const { resetSync } = await import('../../../replica/sync')
 
 const ME = { _id: 'u1', displayName: 'Beefcake', avatarUrl: null, email: null }
-const GAMES = [{ _id: 'g1', name: 'Union Crawler #430', mediator: true, organizer: true }]
+const GAMES = [{ _id: 'g1', name: 'Union Crawler #430', mediator: true }]
 
 const QUERIES: QueryAnswers = { 'games.listMine': GAMES }
 

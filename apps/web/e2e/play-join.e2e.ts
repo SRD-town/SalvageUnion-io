@@ -7,7 +7,7 @@ import { expect, test } from './fixtures'
  * A Game from end to end: made, joined and played in Play, the pilot brought
  * in from Build (ADR-052 §3–§5; Play only plays):
  *
- *  1. The Organizer makes a Game on the Play hub (+ New Game) and lands on its
+ *  1. The Mediator makes a Game on the Play hub (+ New Game) and lands on its
  *     page, `/campaigns/<id>`, and copies its invite link.
  *  2. A player, with a pilot already in their Training Bay, opens the link and joins:
  *     joining lands on the same Game's page.

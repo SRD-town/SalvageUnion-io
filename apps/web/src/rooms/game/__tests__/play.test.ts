@@ -6,14 +6,14 @@ import {
   downtimeStepNames,
   isUpkeepStep,
 } from 'game-domain/rules/downtime'
-import { AT, bodies, MEDIATOR, ORGANIZER, op, PLAYER, STRANGER, table } from './harness'
+import { AT, bodies, CREATOR, MEDIATOR, op, PLAYER, STRANGER, table } from './harness'
 
 function seated() {
   const made = table()
   const { room } = made
   room.units.create(PLAYER, { id: 'p1', kind: 'pilot', body: bodies.pilot('p1'), at: AT })
   room.units.create(PLAYER, { id: 'm1', kind: 'mech', body: bodies.mech('m1'), at: AT })
-  room.units.create(ORGANIZER, { id: 'p2', kind: 'pilot', body: bodies.pilot('p2'), at: AT })
+  room.units.create(CREATOR, { id: 'p2', kind: 'pilot', body: bodies.pilot('p2'), at: AT })
   return made
 }
 
@@ -27,7 +27,7 @@ describe('seats', () => {
       resolving: null,
       ejected: false,
     }
-    expect(room.play.seats(ORGANIZER)).toEqual([
+    expect(room.play.seats(CREATOR)).toEqual([
       { pilotId: 'p1', ...foot, range: 'Long', updatedAt: AT },
       { pilotId: 'p2', ...foot, range: 'Close', updatedAt: null },
     ])
@@ -36,7 +36,7 @@ describe('seats', () => {
 
   test('boarding needs the mech, free and intact; changing mount drops the resolve', () => {
     const { room } = seated()
-    expect(() => room.play.board(ORGANIZER, 'p1', 'm1', AT)).toThrow('another player’s')
+    expect(() => room.play.board(CREATOR, 'p1', 'm1', AT)).toThrow('another player’s')
     room.play.board(PLAYER, 'p1', 'm1', AT)
     room.play.setResolving(
       PLAYER,
@@ -44,7 +44,7 @@ describe('seats', () => {
       { ref: 'x', name: 'X', activated: true, applied: false },
       AT
     )
-    expect(() => room.play.board(ORGANIZER, 'p2', 'm1', AT)).toThrow('another player’s')
+    expect(() => room.play.board(CREATOR, 'p2', 'm1', AT)).toThrow('another player’s')
     room.play.dismount(PLAYER, 'p1', AT)
     expect(room.play.seat('p1')).toMatchObject({ mount: { kind: 'foot' }, resolving: null })
     room.units.submit(PLAYER, [op('m1', { destroyed: true })])
@@ -148,7 +148,7 @@ describe('Downtime', () => {
     if (upkeep === undefined) throw new Error('the guide has no upkeep step')
     room.play.setDowntimeStep(MEDIATOR, upkeep)
     expect(room.play.downtime(PLAYER)?.completedBy.map((m) => m.userId)).toEqual(
-      [ORGANIZER, PLAYER].sort()
+      [CREATOR, PLAYER].sort()
     )
     room.play.advanceDowntime(MEDIATOR)
     expect(room.play.downtime(PLAYER)?.completedBy).toEqual([])
@@ -175,7 +175,7 @@ describe('Downtime', () => {
     expect(() => room.play.moveScrap(PLAYER, args, AT)).toThrow('Downtime is not running')
     room.play.beginDowntime(MEDIATOR, AT)
     // Another player's pilot is not theirs to move, nor is it the Mediator's under the recommended ruling.
-    expect(() => room.play.moveScrap(ORGANIZER, args, AT)).toThrow()
+    expect(() => room.play.moveScrap(CREATOR, args, AT)).toThrow()
     expect(() => room.play.moveScrap(MEDIATOR, args, AT)).toThrow()
     expect(room.play.moveScrap(PLAYER, args, AT)).toEqual({ 1: 2, 2: 3 })
     expect(room.store.unit('c1')?.body).toMatchObject({ scrapPool: { tl1: 2, tl2: 3 } })
@@ -192,11 +192,11 @@ describe('Downtime', () => {
     // Out of Tally Salvage, and with nothing to move, it is refused in words.
     room.play.advanceDowntime(MEDIATOR)
     expect(() =>
-      room.play.moveScrap(ORGANIZER, { pilotId: 'p2', mechId: null, crawlerId: 'c1' }, AT)
+      room.play.moveScrap(CREATOR, { pilotId: 'p2', mechId: null, crawlerId: 'c1' }, AT)
     ).toThrow('Scrap is moved in the Tally Salvage step')
     room.play.setDowntimeStep(MEDIATOR, 0)
     expect(() =>
-      room.play.moveScrap(ORGANIZER, { pilotId: 'p2', mechId: null, crawlerId: 'c1' }, AT)
+      room.play.moveScrap(CREATOR, { pilotId: 'p2', mechId: null, crawlerId: 'c1' }, AT)
     ).toThrow('There is no Scrap to move')
   })
 
@@ -278,6 +278,6 @@ describe('Downtime', () => {
     room.units.submit(PLAYER, [step])
     room.units.submit(PLAYER, [{ ...step, patch: { currentHP: 99 } }])
     expect(room.units.list(PLAYER).find((u) => u.id === 'p1')?.body.currentHP).toBe(10)
-    expect(room.play.downtime(ORGANIZER)?.doneSteps).toEqual({ p1: [0], p2: [] })
+    expect(room.play.downtime(CREATOR)?.doneSteps).toEqual({ p1: [0], p2: [] })
   })
 })

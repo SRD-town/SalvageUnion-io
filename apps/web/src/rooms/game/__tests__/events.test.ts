@@ -65,14 +65,14 @@ describe('standing in for an away player (ADR-069)', () => {
 describe('the table’s events', () => {
   test('a Mediator appointed is a line about them; standing one down says nothing (r2 B3)', () => {
     const { act } = seated()
-    const [event] = act('d-org', 'setMediator', { userId: PLAYER, mediator: true })
+    const [event] = act(MEDIATOR, 'setMediator', { userId: PLAYER, mediator: true })
     expect(event).toMatchObject({
       kind: 'role',
       text: 'Player now mediates this Game',
-      actorId: 'd-org',
+      actorId: MEDIATOR,
       about: PLAYER,
     })
-    expect(act('d-org', 'setMediator', { userId: MEDIATOR, mediator: false })).toEqual([])
+    expect(act(PLAYER, 'setMediator', { userId: MEDIATOR, mediator: false })).toEqual([])
   })
 
   test('ending Group Initiative or the encounter is a line for the table (r8 B10)', () => {
@@ -91,8 +91,7 @@ describe('the table’s events', () => {
   test('a line names its people as they are now: a former Mediator by name (r6 A9)', () => {
     const { act, texts } = seated()
     act(MEDIATOR, 'session.start', undefined as never, AT + 1)
-    act('d-org', 'setMediator', { userId: PLAYER, mediator: true }, AT + 2)
-    act('d-org', 'setMediator', { userId: MEDIATOR, mediator: false }, AT + 3)
+    act(MEDIATOR, 'setMediator', { userId: PLAYER, mediator: true }, AT + 2)
     expect(texts()).toContain('Med started the group session')
     expect(texts()).toContain('Player now mediates this Game')
   })
@@ -106,7 +105,7 @@ describe('the table’s events', () => {
     expect(texts()[0]).toBe('Med began Downtime')
     act(MEDIATOR, 'scenes.setUpNow', { pilotId: 'p1' }, AT + 3)
     // Where the role is the news, it is said.
-    act('d-org', 'setMediator', { userId: PLAYER, mediator: true }, AT + 4)
+    act(MEDIATOR, 'setMediator', { userId: PLAYER, mediator: true }, AT + 4)
     expect(texts()[0]).toBe('Player now mediates this Game')
   })
 
@@ -546,8 +545,7 @@ describe('the table’s events', () => {
         ts: AT + 1,
       },
     ])
-    act('d-org', 'setMediator', { userId: PLAYER, mediator: true }, AT + 2)
-    act('d-org', 'setMediator', { userId: MEDIATOR, mediator: false }, AT + 3)
+    act(MEDIATOR, 'setMediator', { userId: PLAYER, mediator: true }, AT + 2)
     const name = room.store.member(MEDIATOR)?.displayName
     expect(name).toBeTruthy()
     const [crossed] = room.events.list(PLAYER).filter((e) => e.kind === 'roll')

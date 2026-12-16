@@ -1,5 +1,5 @@
 import type { EntityKind } from 'game-domain/entityKinds'
-import { hasMediator, runsTable } from 'game-domain/games/roles'
+import { runsTable } from 'game-domain/games/roles'
 import type { LinkShape } from 'game-domain/links/linkRules'
 import { linkEnds, slotKey } from 'game-domain/links/linkRules'
 import type { CrewSlot } from 'game-domain/schemas/softLink'
@@ -16,7 +16,6 @@ import type { RoomSql, SqlRow, SqlValue } from '../sql'
 export type Member = {
   userId: string
   mediator: boolean
-  organizer: boolean
   joinedAt: number
   displayName: string | null
   avatarUrl: string | null
@@ -55,8 +54,7 @@ const NOT_A_MEMBER = 'Not a member of this Game'
 
 const ENDING = 'This Game is ending'
 
-const TABLE_RUNNER_ONLY =
-  'Only the Mediator can do that (or the Organiser, when the Game has no Mediator)'
+const TABLE_RUNNER_ONLY = 'Only the Mediator can do that'
 
 export class GameStore {
   constructor(readonly sql: RoomSql) {}
@@ -103,11 +101,13 @@ export class GameStore {
       `insert into members (user_id, mediator, organizer, joined_at, display_name, avatar_url)
        values (?, ?, ?, ?, ?, ?)
        on conflict(user_id) do update set mediator = excluded.mediator,
-         organizer = excluded.organizer, display_name = excluded.display_name,
-         avatar_url = excluded.avatar_url`,
+         display_name = excluded.display_name, avatar_url = excluded.avatar_url`,
       member.userId,
       bit(member.mediator),
-      bit(member.organizer),
+      // The retired Organiser flag (ADR-030 §3): never read, kept on old rows. A new row
+      // copies `mediator`, so a Worker rolled back to the Organiser code still has someone
+      // to run the Games made since.
+      bit(member.mediator),
       member.joinedAt,
       member.displayName,
       member.avatarUrl
@@ -120,7 +120,7 @@ export class GameStore {
 
   /**
    * The member, or a refusal. Every act on the Game starts here, so a Game
-   * its Organizer is ending refuses them all while it hands its units back.
+   * its Mediator is ending refuses them all while it hands its units back.
    */
   requireMember(userId: string): Member {
     const member = this.member(userId)
@@ -135,15 +135,9 @@ export class GameStore {
     return member
   }
 
-  requireOrganizer(userId: string): Member {
-    const member = this.requireMember(userId)
-    if (!member.organizer) throw new RoomRefusal('Only the Organiser can do that')
-    return member
-  }
-
-  /** The Mediator, or the Organizer while nobody mediates (`isTableRunner`). */
+  /** Whether this member runs the table: the Mediator (`runsTable`). */
   isTableRunner(member: Member): boolean {
-    return runsTable(member, hasMediator(this.members()))
+    return runsTable(member)
   }
 
   requireTableRunner(userId: string): Member {
@@ -317,7 +311,6 @@ function memberOf(row: Row): Member {
   return {
     userId: String(row.user_id),
     mediator: row.mediator === 1,
-    organizer: row.organizer === 1,
     joinedAt: Number(row.joined_at),
     displayName: (row.display_name as string | null) ?? null,
     avatarUrl: (row.avatar_url as string | null) ?? null,

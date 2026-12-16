@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { GameActArgs, GameActName } from '../acts'
 import { runAct } from '../acts'
-import { AT, bodies, ORGANIZER, PLAYER, profile, table } from './harness'
+import { AT, bodies, MEDIATOR, PLAYER, profile, table } from './harness'
 
 /** Rejoining a Game brings back what a removal took (r6 C7): noted in the change log. */
 
@@ -24,7 +24,7 @@ function removedAndBack() {
 describe('rejoining after a removal', () => {
   test('what left is owed on rejoining, comes back once, and the table is told', () => {
     const { room, act, code } = removedAndBack()
-    expect(room.roster.leaving(ORGANIZER, PLAYER, AT + 1)).toEqual(['p1'])
+    expect(room.roster.leaving(MEDIATOR, PLAYER, AT + 1)).toEqual(['p1'])
     room.roster.forgetMember(PLAYER)
     act(PLAYER, 'redeem', { code, profile: profile('Player') }, AT + 2)
     expect(act(PLAYER, 'returning', undefined as never).value).toEqual({ moved: ['p1'], kept: [] })

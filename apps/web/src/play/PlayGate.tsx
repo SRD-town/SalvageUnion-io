@@ -177,7 +177,6 @@ function SignedInPlayGate({ id, offline }: { id: string; offline: boolean }) {
         gameId,
         gameName: game.name,
         mediator: game.mediator,
-        organizer: game.organizer,
       }}
     />
   )

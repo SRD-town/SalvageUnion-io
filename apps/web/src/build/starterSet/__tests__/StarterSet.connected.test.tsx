@@ -43,9 +43,7 @@ const CONNECTED = {
 }
 
 const IN_A_GAME = {
-  'games.listMine': [
-    { _id: 'g1', name: 'The Long Haul', mediator: false, organizer: false, tableRunner: false },
-  ],
+  'games.listMine': [{ _id: 'g1', name: 'The Long Haul', mediator: false, tableRunner: false }],
 }
 
 beforeEach(async () => {

@@ -1,6 +1,6 @@
 /**
  * GameTitle — the Game's name on its band (r6 C9, MD6-13), renamed in place by
- * its Organiser, right where the name is, so a first-time Mediator
+ * its Mediator, right where the name is, so a first-time Mediator
  * never has to find "⋯ > Game settings… > edit > Save". The pencil beside the
  * name turns the title into its field; Enter or leaving the field saves, Escape keeps the old
  * name. Anyone else reads the name alone. Never cut (R56): it wraps.
@@ -33,7 +33,7 @@ export function GameTitle({
 }: {
   gameId: string
   name: string
-  /** The viewer organises this Game: the name is theirs to change. */
+  /** The viewer mediates this Game: the name is theirs to change. */
   editable: boolean
 }) {
   const { canWrite } = useSync()

@@ -62,7 +62,6 @@ export type GameSummary = {
   gameId: string
   name: string
   mediator: boolean
-  organizer: boolean
 }
 
 export type MeResult = {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { runAct } from '../acts'
-import { AT, bodies, MEDIATOR, ORGANIZER, PLAYER, STRANGER, table } from './harness'
+import { AT, bodies, CREATOR, MEDIATOR, PLAYER, STRANGER, table } from './harness'
 
 /** Sharing a Game's unit by link (ADR-032): `publicSheet.setPublic`, as on Convex. */
 
@@ -22,7 +22,7 @@ const share = (room: ReturnType<typeof table>['room'], actor: string, appId: str
 describe('publicSheet.setPublic in a Game', () => {
   test('a holder shares their own unit; nobody else may', () => {
     const { room } = game()
-    expect(share(room, ORGANIZER, 'p1', true)).toMatchObject({ ok: false })
+    expect(share(room, CREATOR, 'p1', true)).toMatchObject({ ok: false })
     expect(share(room, PLAYER, 'p1', true)).toEqual({ ok: true, value: true })
     expect(room.store.unit('p1')?.publicRead).toBe(true)
   })
@@ -38,7 +38,7 @@ describe('publicSheet.setPublic in a Game', () => {
     share(room, PLAYER, 'p1', true)
     room.units.unassign(PLAYER, 'p1', AT)
     expect(share(room, PLAYER, 'p1', true)).toMatchObject({ ok: false })
-    expect(share(room, ORGANIZER, 'p1', false)).toEqual({ ok: true, value: false })
+    expect(share(room, CREATOR, 'p1', false)).toEqual({ ok: true, value: false })
     expect(share(room, STRANGER, 'p1', false)).toMatchObject({ ok: false })
   })
   test('a unit that is not whole is not shared', () => {

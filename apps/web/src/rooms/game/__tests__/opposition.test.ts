@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { runAct } from '../acts'
-import { AT, bodies, MEDIATOR, ORGANIZER, PLAYER, table } from './harness'
+import { AT, bodies, CREATOR, MEDIATOR, PLAYER, table } from './harness'
 
 const encounter = {
   id: 'e1',
@@ -31,7 +31,7 @@ describe('the Opposition tray', () => {
     )
     const id = room.opposition.addNpc(MEDIATOR, { name: 'Raider', currentHp: 5, maxHp: 6 }, AT)
     expect(room.opposition.tray(PLAYER)).toEqual([])
-    expect(room.opposition.tray(ORGANIZER)).toEqual([])
+    expect(room.opposition.tray(CREATOR)).toEqual([])
     room.opposition.updateNpc(MEDIATOR, id, { currentHp: 40, name: ' Raider Boss ' }, AT)
     expect(room.opposition.tray(MEDIATOR)).toEqual([
       { id, name: 'Raider Boss', currentHp: 6, maxHp: 6 },
@@ -117,9 +117,8 @@ describe('handing the table over mid-encounter (r6 B1)', () => {
       { clear: false },
       AT
     )
-    const c = { room, actor: ORGANIZER, gameId: 'g1', at: AT + 5 }
+    const c = { room, actor: MEDIATOR, gameId: 'g1', at: AT + 5 }
     expect(runAct(c, 'setMediator', { userId: PLAYER, mediator: true }).ok).toBe(true)
-    expect(runAct(c, 'setMediator', { userId: MEDIATOR, mediator: false }).ok).toBe(true)
     const running = room.opposition.running(PLAYER)
     expect(running?.name).toBe('Ambush at the Gap')
     expect(running?.notes).toBe('')
@@ -131,7 +130,7 @@ describe('handing the table over mid-encounter (r6 B1)', () => {
   test('appointing someone who already mediates keeps the notes', () => {
     const { room } = table()
     room.opposition.runEncounter(MEDIATOR, encounter, { clear: false }, AT)
-    const c = { room, actor: ORGANIZER, gameId: 'g1', at: AT + 5 }
+    const c = { room, actor: MEDIATOR, gameId: 'g1', at: AT + 5 }
     expect(runAct(c, 'setMediator', { userId: MEDIATOR, mediator: true }).ok).toBe(true)
     expect(room.opposition.running(MEDIATOR)?.notes).toBe('They come from the ridge.')
   })

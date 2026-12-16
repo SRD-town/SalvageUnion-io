@@ -4,14 +4,15 @@ import { parcelUnit } from '../leases'
 import { RoomRefusal } from '../refusal'
 import { noteLeft } from './rejoin'
 import type { GameRow, GameStore, Member, UnitRow } from './store'
-import { bit } from './store'
 import type { GameUnits } from './units'
 import { unitName } from './units'
 
 /**
  * A Game's roster, roles and invite URL (ADR-030 §3 and its invite
- * amendment), and the two ways a Game ends: its Organizer ending it, and its
- * last member deleting their account.
+ * amendment), and the two ways a Game ends: its Mediator ending it, and its
+ * last member deleting their account. The Mediator is the Game's GM: the
+ * table and the Game's invites, members, settings and deletion are theirs.
+ * The Organiser role is retired (Jrvs, Dec 16: GM and players only).
  */
 
 /** A Game as its members read it: its name, their role, and what the table holds. */
@@ -21,8 +22,7 @@ export type GameRead = {
   description: string | null
   templateOrigin: string | null
   mediator: boolean
-  organizer: boolean
-  /** The Mediator, or the Organizer while nobody mediates. */
+  /** Whether they run the table: the Mediator. */
   tableRunner: boolean
   memberCount: number
   pilotCount: number
@@ -45,7 +45,7 @@ export type GameRead = {
   /**
    * The pilots and mechs a template Game came with that are still here, by
    * id: the Game's own, which stay when the member holding one goes (LG4-03)
-   * and which its Organiser can take off the roster while unassigned (LG4-20).
+   * and which its Mediator can take off the roster while unassigned (LG4-20).
    */
   templateUnitIds?: string[]
 }
@@ -115,8 +115,8 @@ export class GameRoster {
   ) {}
 
   /**
-   * Make this room a new Game. Its creator is the Organizer and plays: a
-   * Mediator is chosen after the Game exists. Creating it again is a no-op.
+   * Make this room a new Game. Its creator is its Mediator, the Game's GM,
+   * until they hand it over. Creating it again is a no-op.
    */
   create(
     actor: string,
@@ -134,8 +134,7 @@ export class GameRoster {
       )
       this.store.putMember({
         userId: actor,
-        mediator: false,
-        organizer: true,
+        mediator: true,
         joinedAt: args.at,
         ...args.profile,
       })
@@ -154,7 +153,6 @@ export class GameRoster {
       description: game.description,
       templateOrigin: game.templateOrigin,
       mediator: member.mediator,
-      organizer: member.organizer,
       tableRunner: this.store.isTableRunner(member),
       memberCount: this.store.members().length,
       pilotCount: this.store.units('pilot').length,
@@ -187,12 +185,12 @@ export class GameRoster {
 
   /** The roster, for any member. */
   /**
-   * The Game's settings (ADR-067 §3), the Organiser's to change: its name,
+   * The Game's settings (ADR-067 §3), the Mediator's to change: its name,
    * and the description its invite shows (blank clears it).
    */
   updateSettings(actor: string, patch: { name?: string; description?: string }): void {
     this.store.sql.transaction(() => {
-      this.store.requireOrganizer(actor)
+      this.store.requireMediator(actor)
       if (patch.name !== undefined) {
         this.store.rows('update game set name = ? where id = 1', gameName(patch.name))
       }
@@ -213,8 +211,8 @@ export class GameRoster {
 
   /**
    * Who may take `userId` out of the Game, and what leaves with them: a
-   * member leaves on their own word, the Organiser removes anyone else, and
-   * the Organiser stays (the Game is theirs to delete). Answers the ids of the
+   * member leaves on their own word, the Mediator removes anyone else, and
+   * the last Mediator stays (the Game is theirs to hand over or delete). Answers the ids of the
    * pilots and mechs the member brought, which go back to their Training Bay
    * before they are forgotten (`forgetMember`); never deleted (ADR-007).
    *
@@ -228,9 +226,11 @@ export class GameRoster {
       if (this.store.member(actor) === null) throw new RoomRefusal('Not a member of this Game')
       const target = this.store.member(userId)
       if (target === null) throw new RoomRefusal('That user is not a member of this Game')
-      if (actor !== userId) this.store.requireOrganizer(actor)
-      if (target.organizer) {
-        throw new RoomRefusal('The Organiser cannot leave their own Game: delete it instead')
+      if (actor !== userId) this.store.requireMediator(actor)
+      if (target.mediator && this.mediators().length === 1) {
+        throw new RoomRefusal(
+          'The Mediator cannot leave their own Game: hand it over or delete it instead'
+        )
       }
       const held = this.store
         .units()
@@ -254,15 +254,15 @@ export class GameRoster {
 
   /**
    * Take an unused pre-generated pilot off the roster (LG4-20): the
-   * Organiser's, for a pilot the Game came with that nobody is assigned. It
-   * is assigned to the Organiser, its unassigned mech with it, and the ids
+   * Mediator's, for a pilot the Game came with that nobody is assigned. It
+   * is assigned to the Mediator, its unassigned mech with it, and the ids
    * answered are what the Worker then hands to their Training Bay; nothing
    * is deleted (ADR-007).
    */
   shelving(actor: string, pilotId: string, at: number): string[] {
     return this.store.sql.transaction(() => {
       const game = this.store.requireGame()
-      this.store.requireOrganizer(actor)
+      this.store.requireMediator(actor)
       const pilot = this.store.requireUnit(pilotId)
       if (pilot.kind !== 'pilot' || !cameWithGame(game, pilot)) {
         throw new RoomRefusal('Only a Pilot this Game came with can be taken off its roster')
@@ -296,11 +296,11 @@ export class GameRoster {
 
   /**
    * The Undo of `shelving` may bring back only what `shelving` took off:
-   * any other unit of the Organiser's stays theirs, never the Game's own
+   * any other unit of the Mediator's stays theirs, never the Game's own
    * (ADR-007). Refuses the whole Undo over one id it did not take.
    */
   unshelving(actor: string, unitIds: readonly string[]): void {
-    this.store.requireOrganizer(actor)
+    this.store.requireMediator(actor)
     if (unitIds.length === 0 || !unitIds.every((id) => this.wasShelved(id))) {
       throw new RoomRefusal('Only what was taken off this roster can be put back')
     }
@@ -322,7 +322,7 @@ export class GameRoster {
   reshelved(actor: string, unitIds: readonly string[], at: number): void {
     this.store.sql.transaction(() => {
       const game = this.store.requireGame()
-      this.store.requireOrganizer(actor)
+      this.store.requireMediator(actor)
       for (const id of unitIds) {
         const unit = this.store.unit(id)
         if (!this.wasShelved(id)) continue
@@ -348,13 +348,35 @@ export class GameRoster {
     return this.store.members()
   }
 
-  /** Appoint or stand down a Mediator. Organizer only. */
+  private mediators(): Member[] {
+    return this.store.members().filter((member) => member.mediator)
+  }
+
+  /**
+   * Appoint or stand down a Mediator, the Mediator's own act. A Game has one
+   * GM, so appointing is Hand over: the member named becomes the Mediator and
+   * every other Mediator stands down, in one go. Standing down alone only
+   * thins a Game that still has several from before (ADR-030 §3); its last
+   * Mediator is never stood down.
+   */
   setMediator(actor: string, userId: string, mediator: boolean): void {
     this.store.sql.transaction(() => {
-      this.store.requireOrganizer(actor)
       const target = this.store.member(userId)
+      // Already stood down: nothing to do. A page from before one GM still sends this
+      // after appointing, as its second step of Hand over (ADR-030 §3).
+      if (!mediator && target !== null && !target.mediator && this.store.member(actor) !== null)
+        return
+      this.store.requireMediator(actor)
       if (target === null) throw new RoomRefusal('That user is not a member of this Game')
-      this.store.rows('update members set mediator = ? where user_id = ?', bit(mediator), userId)
+      if (!mediator && target.mediator && this.mediators().length === 1) {
+        throw new RoomRefusal('A Game keeps its Mediator: hand it over to someone first')
+      }
+      if (mediator) {
+        this.store.rows('update members set mediator = 0 where user_id != ?', userId)
+        this.store.rows('update members set mediator = 1 where user_id = ?', userId)
+        return
+      }
+      this.store.rows('update members set mediator = 0 where user_id = ?', userId)
     })
   }
 
@@ -371,26 +393,26 @@ export class GameRoster {
   // --------------------------------------------------------------- invites
 
   /**
-   * The Game's invite code, minted on the first ask. Organizer only. The
+   * The Game's invite code, minted on the first ask. Mediator only. The
    * Worker files each code it hands out against this Game, so `/invite/<code>`
    * finds the room.
    */
   inviteCode(actor: string, at: number): string {
     return this.store.sql.transaction(() => {
-      const organizer = this.store.requireOrganizer(actor)
-      return this.currentCode() ?? this.mint(organizer.userId, at)
+      const mediator = this.store.requireMediator(actor)
+      return this.currentCode() ?? this.mint(mediator.userId, at)
     })
   }
 
   /** Replace the invite URL: every code stops working, nobody seated is removed. */
   resetInvite(actor: string, at: number): { code: string; revoked: string[] } {
     return this.store.sql.transaction(() => {
-      const organizer = this.store.requireOrganizer(actor)
+      const mediator = this.store.requireMediator(actor)
       const revoked = this.store
         .rows('select code from invites where revoked_at is null')
         .map((row) => String(row.code))
       this.store.rows('update invites set revoked_at = ? where revoked_at is null', at)
-      return { code: this.mint(organizer.userId, at), revoked }
+      return { code: this.mint(mediator.userId, at), revoked }
     })
   }
 
@@ -412,7 +434,6 @@ export class GameRoster {
       this.store.putMember({
         userId: actor,
         mediator: false,
-        organizer: false,
         joinedAt: at,
         ...profile,
       })
@@ -445,13 +466,13 @@ export class GameRoster {
   // ------------------------------------------------------------ the ending
 
   /**
-   * End the Game. Organizer only, whether or not it has a Mediator (ADR-030
-   * §3: it is about the table's existence). Nothing anybody built is
+   * End the Game. Mediator only (ADR-030 §3, the Organiser's before it was
+   * retired). Nothing anybody built is
    * destroyed: a held pilot, mech or NPC goes to its holder's Training Bay;
-   * an unassigned one and every crawler go to the Organizer's. Links, invites,
+   * an unassigned one and every crawler go to the Mediator's. Links, invites,
    * seats, Downtime, the running encounter and the Opposition on the field go
    * with the Game (ADR-030, MD3-03): a fielded unit is a copy made for the
-   * fight, the dialog says it goes, and the Organiser confirms. The NPC it was
+   * fight, the dialog says it goes, and the Mediator confirms. The NPC it was
    * drawn from is a unit like any other and is delivered, once.
    *
    * From the first call the Game refuses every other act, so what it hands
@@ -470,9 +491,9 @@ export class GameRoster {
   ): { deliveries: Delivery[] } {
     return this.store.sql.transaction(() => {
       const game = this.store.requireGame()
-      const organizer = this.store.member(actor)
-      if (organizer === null) throw new RoomRefusal('Not a member of this Game')
-      if (!organizer.organizer) throw new RoomRefusal('Only the Organiser can do that')
+      const mediator = this.store.member(actor)
+      if (mediator === null) throw new RoomRefusal('Not a member of this Game')
+      if (!mediator.mediator) throw new RoomRefusal('Only the Mediator can do that')
       if (game.disbandingAt === null) {
         this.store.rows('update game set disbanding_at = ? where id = 1', at)
       }
@@ -497,11 +518,13 @@ export class GameRoster {
 
   /**
    * A member deleted their account: their pilots, mechs and NPCs go with
-   * them, as a deletion asks. An Organizer's flag passes to the longest-
-   * standing member left. Answers whether the Game is now empty, in which
-   * case the Worker wipes the room: nobody is left to return to it.
+   * them, as a deletion asks. The last Mediator's role passes to the
+   * longest-standing member left, so the Game always has its GM; `promoted`
+   * names them for `GameRoomLogic.forget`, which hands them the rest of the table. Answers
+   * whether the Game is now empty, in which case the Worker wipes the room:
+   * nobody is left to return to it.
    */
-  forgetMember(userId: string): { empty: boolean } {
+  forgetMember(userId: string): { empty: boolean; promoted?: string } {
     return this.store.sql.transaction(() => {
       const member = this.store.member(userId)
       if (member === null) return { empty: this.store.members().length === 0 }
@@ -510,8 +533,9 @@ export class GameRoster {
       }
       this.store.deleteMember(userId)
       const left = this.store.members()
-      if (member.organizer && left[0] !== undefined) {
-        this.store.putMember({ ...left[0], organizer: true })
+      if (member.mediator && left[0] !== undefined && !left.some((m) => m.mediator)) {
+        this.store.putMember({ ...left[0], mediator: true })
+        return { empty: false, promoted: left[0].userId }
       }
       return { empty: left.length === 0 }
     })

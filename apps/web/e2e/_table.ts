@@ -5,7 +5,7 @@ import { openApp } from './_helpers'
 import { requireSeam, seamIsPresent, signInFresh } from './fixtures'
 
 /**
- * Running a table needs two people: the Organizer (the spec's own `page`,
+ * Running a table needs two people: the Mediator (the spec's own `page`,
  * signed in by `fixtures.ts`) and a second account in a context of its own.
  * These are the steps the Play and signed-in a11y specs share.
  */
@@ -72,7 +72,7 @@ export async function setUpTable(page: Page): Promise<{ gameId: string; gameName
   await page.getByRole('button', { name: '+ New Game' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Start this Game' }).first().click()
   await page.waitForURL(/\/campaigns\/[^/]+$/, { timeout: 20_000 })
-  // The creator is the Mediator: "Will you be the Mediator?" is answered Yes as given.
+  // The creator is the Mediator, the Game's GM.
   await expect(page.getByRole('link', { name: 'Mediate' })).toBeVisible({ timeout: 20_000 })
   // A pilot and the mech they are in are one row: taking him takes it.
   await assignToMe(page, 'Bonesaw')

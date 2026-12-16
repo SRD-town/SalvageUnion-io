@@ -27,8 +27,6 @@ import {
   Input,
   ModalShell,
   Pending,
-  Segmented,
-  SegmentedOption,
   SlabSection,
   Text,
   tokens,
@@ -122,8 +120,6 @@ function ConnectedNewGameDialog({ open, onOpenChange, stay = false }: NewGameDia
   const templates = useGamesQuery('templates.list', open ? {} : 'skip')
   const create = useGamesCall('games.create')
   const createFromTemplate = useGamesCall('templates.createGame')
-  // Most tables are started by whoever runs them, so Yes is the answer given.
-  const [mediates, setMediates] = useState(true)
   const go = useGo()
 
   // The suggested name is a real value, so Create works from the start (r7 C15, LG7-04).
@@ -136,12 +132,10 @@ function ConnectedNewGameDialog({ open, onOpenChange, stay = false }: NewGameDia
   // Typing starts in the name, never on Close (MD2-04).
   const nameField = useRef<HTMLInputElement | null>(null)
   const start = useServerAction(
-    // The creator is the Organiser, who appoints the Mediator: themselves, if they said so.
+    // The creator is the Game's Mediator, its GM, until they hand it over.
     async (from: { name: string } | { templateId: TemplateId; name: string }) => {
       await you.keep()
-      return 'templateId' in from
-        ? createFromTemplate({ ...from, mediator: mediates })
-        : create({ ...from, mediator: mediates })
+      return 'templateId' in from ? createFromTemplate(from) : create(from)
     },
     { failure: buildGamesCopy('gameNotCreated') }
   )
@@ -174,20 +168,7 @@ function ConnectedNewGameDialog({ open, onOpenChange, stay = false }: NewGameDia
     >
       <div style={BODY}>
         <TableNameField name={you} />
-        <div style={STACK}>
-          <div style={ROW}>
-            <Text variant="body">{buildGamesCopy('willYouBeTheMediator')}</Text>
-            <Segmented label={buildGamesCopy('willYouBeTheMediator')} size="compact">
-              <SegmentedOption pressed={mediates} onClick={() => setMediates(true)}>
-                {buildGamesCopy('yes')}
-              </SegmentedOption>
-              <SegmentedOption pressed={!mediates} onClick={() => setMediates(false)}>
-                {buildGamesCopy('no')}
-              </SegmentedOption>
-            </Segmented>
-          </div>
-          <Text variant="hint">{buildGamesCopy('organiserExplained')}</Text>
-        </div>
+        <Text variant="hint">{buildGamesCopy('youMediate')}</Text>
         <SlabSection as="h3" id="new-game-start" title={buildGamesCopy('startAGame')}>
           <div style={ROW}>
             <div style={GROW}>

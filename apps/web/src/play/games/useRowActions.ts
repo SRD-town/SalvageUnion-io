@@ -2,7 +2,7 @@
  * The destructive and ownership verbs on a Game's crew row, each behind its
  * confirm, but for three that land at once with Undo in their toast: a
  * player's **Assign to me** (r6 C8), the table runner's **Assign to …**
- * (MD4-09: six pre-gens were eighteen presses) and the Organiser's **Take off
+ * (MD4-09: six pre-gens were eighteen presses) and the Mediator's **Take off
  * the roster** (LG4-20). None destroys anything and each is one press to take back.
  *
  * Every other verb here changes who has a build or whether it exists — taking
@@ -43,7 +43,7 @@ export type RowActions = {
    */
   assignTo: (row: RosterRow, member: GameMember, self: boolean) => void
   /**
-   * The Organiser's: take an unused pre-generated pilot, and the mech it came
+   * The Mediator's: take an unused pre-generated pilot, and the mech it came
    * with (`mech`, for the toast and its notice), off the roster to their
    * Training Bay. At once, with Undo in the toast.
    */
@@ -150,7 +150,7 @@ export function useRowActions(confirm: Confirm, gameId: string): RowActions {
 
     takeOffRoster: (row, mech) => {
       const failed = playGamesCopy('couldNotTakeOffRoster', { name: row.name })
-      // It passes through the Organiser's hands on its way out: not news to them.
+      // It passes through the Mediator's hands on its way out: not news to them.
       const quiet = [handedBack(row.serverId), ...(mech === null ? [] : [handedBack(mech.id)])]
       takeOff({ pilotId: row.serverId }).then(
         (unitIds) =>

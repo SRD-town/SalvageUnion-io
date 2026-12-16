@@ -44,21 +44,22 @@ Union may have it made here too: Kith calls the `KithSite` entrypoint
 (`apps/web/src/worker/kithSite.ts`) by a service binding, which only a Worker
 on this Cloudflare account can make; its props name it `{ caller: "kith" }`.
 It finds or makes their account by Discord id, makes a Game named for the Kith
-table with them as Organiser and Mediator, links it, and answers the Game's
+table with them as its Mediator, links it, and answers the Game's
 address, binding the table's channel as a link by hand does. The Game's id is
 chosen once (`kith_provisions`), so asking again, or twice at once, answers the
 same Game, as it stands (a later unlink holds). One they left is replaced by a
 new one; the one they left stays linked for those still in it. What is "made"
 and whose is read from the shared rows, so for the moment a Game takes to
-publish its end it can still be answered, as the Games list shows it. A Game they linked to that table themselves, as its Mediator or
-Organiser, is answered as it is. A Mediator can still make a Game here alone.
+publish its end it can still be answered, as the Games list shows it. A Game they linked to that table themselves, as its Mediator,
+is answered as it is. A Mediator can still make a Game here alone.
 
 7. **Brought onto Kith.** Kith keeps a table for every Game made here before it
 (its back-port), in the Mediator's own circle, and links nothing until they
 first sign in to Kith. Then it calls `KithSite.adopt` with the Game: if they
-still run it (its Mediator, or its Organiser when it has none), the Game is
+still run it (its Mediator), the Game is
 linked to that table (the channel bound into a gap as above) and its address
 answered; a Game already linked to another table keeps that link, and Kith is
 told why. It is done once (`kith_adoptions`, one per Game and per table), so
-an unlink since holds. An Organiser of a Game with no Mediator links it, but
-only a Mediator's channel is bound.
+an unlink since holds. Only its Mediator links it (a Game whose Organiser
+stood in for a missing Mediator made them its Mediator when the role was
+retired, ADR-030 §3).

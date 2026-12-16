@@ -18,13 +18,13 @@
  *     awaiting their answer. **The Mediator:** Proposals you sent, then
  *     Your prep (`MediatorPrep`): what the Training Bay keeps ready, and the
  *     way there.
- *     Downtime runs in the Cockpit, not here. **The Organiser:** the
+ *     Downtime runs in the Cockpit, not here. The Mediator's too: the
  *     Invite link (on show, with copy, share and reset). **Every member**
  *     again: Safety (`GameSafety`: the Stop Sign, whose banner heads the
  *     page while it is up).
  *  2. A small sidebar: The Game (`TheGame`), the table's people as small
- *     cards, with the Organiser's Hand over, which the server refuses anyone
- *     else (`requireOrganizer`); then Kith (`GameKith`, ADR-070), the table
+ *     cards, with the Mediator's Hand over, which the server refuses anyone
+ *     else (`requireMediator`); then Kith (`GameKith`, ADR-070), the table
  *     on Kith that keeps its schedule. On a phone it drops below the main column.
  *
  * Moving between Games is Play's, and joining one is an invite link
@@ -117,14 +117,14 @@ function GameSections({ game, tab }: { game: Game; tab: GameTab }) {
     <GameRoster
       gameId={gameId}
       gameName={game.name}
-      pregens={game.organizer ? game.templateUnitIds : undefined}
+      pregens={game.mediator ? game.templateUnitIds : undefined}
     />
   )
 
-  // The invite URL is administrative, so only the Organizer sees it (ADR-030
-  // §3); the server refuses `invites.link` to anyone else. It stays on
+  // The invite URL is the Mediator's, the Game's GM (ADR-030 §3); the server
+  // refuses `invites.link` to anyone else. It stays on
   // Overview, where a new Game lands, and is on Crew beside the crew.
-  const invite = game.organizer && (
+  const invite = game.mediator && (
     <SlabSection
       as="h2"
       id="invite-link-heading"
@@ -166,9 +166,7 @@ function GameSections({ game, tab }: { game: Game; tab: GameTab }) {
           {tab === 'table' && (
             <>
               {/* The table runner's door to this Game's Prep (ADR-067 §3); a
-                  player is told what lands here. The Mediator always runs the
-                  table (`tableRunner`: the Mediator, or the Organizer while
-                  nobody mediates), so only players read the line. */}
+                  player is told what lands here. */}
               {game.tableRunner ? (
                 <MediatorPrep gameId={gameId} />
               ) : (
@@ -186,7 +184,7 @@ function GameSections({ game, tab }: { game: Game; tab: GameTab }) {
           <TheGame
             gameId={gameId}
             viewerId={viewerId}
-            organizer={game.organizer}
+            mediates={game.mediator}
             game={game}
             onDelete={() => setConfirmingDelete(true)}
             onLeft={() => {
@@ -240,7 +238,6 @@ export function GameHub({ gameId, tab = 'overview' }: GameHubProps) {
           gameId={gameId}
           name={game ? game.name : 'Game'}
           mediator={game?.mediator}
-          organizer={game?.organizer === true}
           tabs={game ? <GameTabs gameId={gameId} tab={tab} /> : undefined}
           actions={
             game ? (

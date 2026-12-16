@@ -6,7 +6,7 @@
  * page's Members and on the invite page.
  */
 
-/** "Player N" for the member at `joinIndex` (0 the first to join, the Organiser). */
+/** "Player N" for the member at `joinIndex` (0 the first to join, the Game's creator). */
 export function unnamedMember(joinIndex: number): string {
   return `Player ${joinIndex + 1}`
 }

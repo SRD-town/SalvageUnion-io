@@ -1,8 +1,8 @@
 /**
  * Account deletion on the rooms, by one rule: that **a campaign never dies because one person quit**.
  *
- *  1. Each Game they are in forgets them: their units go, the Organizer flag
- *     passes on, and a Game left with nobody ends (its channel binding too).
+ *  1. Each Game they are in forgets them: their units go, the Mediator's role
+ *     passes on if they held it, and a Game left with nobody ends (its channel binding too).
  *     Their Games are those their account room noted and those the shared
  *     database's memberships name, so a Game whose rows never landed is found.
  *  2. Their account room is wiped: their Shelf, solo table and tray.

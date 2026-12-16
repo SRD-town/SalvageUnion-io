@@ -367,7 +367,7 @@ export const pagesCopy = messages({
   sitePrivacySheets:
     'the Pilots, Mechs, Crawlers and NPCs you build, your patterns and your Homebrew.',
   sitePrivacyGamesLabel: 'Games:',
-  sitePrivacyGames: 'the Games you organise or join, their members and what is in play in them.',
+  sitePrivacyGames: 'the Games you run or join, their members and what is in play in them.',
   sitePrivacyPhotosLabel: 'Photos:',
   sitePrivacyPhotos: 'the pictures you upload to a sheet.',
   sitePrivacyFeedbackLabel: 'Feedback',
@@ -417,7 +417,7 @@ export const pagesCopy = messages({
   exportAndDelete: 'Export and delete',
   sitePrivacyExport: 'lets you export everything your account holds or delete the account.',
   sitePrivacyDelete:
-    'Deleting it removes your sign-in, your Pilots, Mechs, Crawlers and NPCs, your patterns and Homebrew, the sheets you shared and any feedback not yet posted. The Games you are in carry on without you, and one you organise passes to its longest-standing member.',
+    'Deleting it removes your sign-in, your Pilots, Mechs, Crawlers and NPCs, your patterns and Homebrew, the sheets you shared and any feedback not yet posted. The Games you are in carry on without you, and one you are the Mediator of passes to its longest-standing member.',
   sitePrivacyOutlast:
     'That step does not remove the files of photos you uploaded, or the backups already taken. For those, or anything else, contact',
 })

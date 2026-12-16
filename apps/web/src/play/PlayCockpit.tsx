@@ -179,8 +179,7 @@ export function PlayCockpit({ target, actions, trial = false }: PlayCockpitProps
   const channel = usePlayChannelControls({
     owner: solo ? { kind: 'solo' } : { kind: 'game', gameName: target.gameName },
     binding,
-    mayBind:
-      solo || mayBindChannel({ mediator: target.mediator, organizer: target.organizer === true }),
+    mayBind: solo || mayBindChannel({ mediator: target.mediator }),
     compact: !wide,
   })
   const [tableOn, setTableOn] = useTableMode()

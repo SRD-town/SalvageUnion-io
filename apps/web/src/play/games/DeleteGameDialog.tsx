@@ -1,5 +1,5 @@
 /**
- * DeleteGameDialog — the confirm that stands between an Organizer and the end
+ * DeleteGameDialog — the confirm that stands between a Mediator and the end
  * of a campaign.
  *
  * ## Why it is shared rather than written at each surface
@@ -31,12 +31,12 @@
  * A Game made from a template arrives with units nobody built. Where any is
  * still as it came (unassigned, unchanged), the dialog asks "Also delete the
  * 13 units it came with?". It arrives unticked, the safe side (MD4-11), and
- * says that left unticked they move to the Organiser's Training Bay (MD4-10).
+ * says that left unticked they move to the Mediator's Training Bay (MD4-10).
  * One somebody was handed or changed is theirs: it is never among those
  * counted, and goes to a Training Bay as before.
  *
- * What moves to the Organiser is reported once, in the toast that says the
- * Game is deleted, never as a line per unit: their arrival is the Organiser's
+ * What moves to the Mediator is reported once, in the toast that says the
+ * Game is deleted, never as a line per unit: their arrival is the Mediator's
  * own doing (`handedBack`).
  *
  * The dialog itself is the UI library's `ConfirmDialog`, which owns the pending
@@ -110,11 +110,11 @@ const unitCount = (n: number) => `${n} ${n === 1 ? 'unit' : 'units'}`
 export function DeleteGameDialog({ game, onClose, onDeleted }: Props) {
   const destroy = useGamesCall('games.destroy')
   const viewerId = useViewerId()
-  // What is unassigned comes to the Organiser: counted for the one toast that says so.
+  // What is unassigned comes to the Mediator: counted for the one toast that says so.
   const listing = useGameListing(game?._id ?? null)
   const came = game?.templateUnits?.came ?? 0
   const untouched = game?.templateUnits?.untouched ?? 0
-  // Unticked until the Organiser ticks it: deleting more is never the default (MD4-11).
+  // Unticked until the Mediator ticks it: deleting more is never the default (MD4-11).
   const [chosen, setChosen] = useState(false)
   const also = untouched > 0 && chosen
 

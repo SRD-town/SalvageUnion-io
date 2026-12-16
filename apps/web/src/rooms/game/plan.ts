@@ -1,7 +1,6 @@
 /**
  * A Game's plan (ADR-067 §4): its Mediator's notes and sessions, one row.
- * The table runner's alone (the Mediator, or the Organiser while nobody
- * mediates): nobody else reads or writes it, and it rides no socket.
+ * The table runner's alone (the Mediator): nobody else reads or writes it, and it rides no socket.
  *
  * Its notes are their author's: a runner reads and writes only their own, so
  * handing the table over hands over the sessions and never a note. Whoever
@@ -10,7 +9,7 @@
  * before they had authors belong to whoever ran the table then (`settle`).
  */
 
-import { hasMediator, runsTable } from 'game-domain/games/roles'
+import { runsTable } from 'game-domain/games/roles'
 import type { GamePlan, OwnPlanNotes, StoredGamePlan } from 'game-domain/schemas/gamePlan'
 import {
   EMPTY_GAME_PLAN,
@@ -63,7 +62,7 @@ export class GamePlanStore {
     )
       return
     const members = this.store.members()
-    const runner = members.find((member) => runsTable(member, hasMediator(members)))
+    const runner = members.find(runsTable)
     if (runner !== undefined) this.keep({ ...stored, author: runner.userId }, at)
   }
 
