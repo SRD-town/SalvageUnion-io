@@ -1,86 +1,42 @@
 /**
- * GameKith — "Kith" on a Game's own page (ADR-070): the table on Kith, the
- * campaign hub, that keeps this Game's schedule. Linked, every member sees
- * its next session with who is coming, answers it from here when they have a
- * seat there, and reads the last few recaps written on Kith. The Mediator
- * pastes a kith.town table's address to link it, or unlinks it. The Game's
- * crew, seats and play stay here: Kith away, the section says so and the
- * Game plays on.
+ * GameKith — the Game's Kith.town section at the top of its rail (ADR-070).
+ * Kith.town keeps the Game's schedule underneath: a Game made here gets its
+ * Kith.town side on its own, so nobody pastes or links anything. Linked,
+ * every member sees the kit's Kith section (`<st-campaign-card
+ * variant="member">`, the same on every site): next session and who is
+ * coming, their answer when they have a seat, the Discord channel, what is
+ * coming up and the last recap, with a way onto kith.town. The Game's crew,
+ * seats and play stay here: Kith.town away, the section says so and the Game
+ * plays on.
  *
  * Every Game's page says it is powered by kith.town (Jrvs, Dec 15), linked or not.
  */
 
-import type { ManagedTable } from 'kithtown/client'
-import { kithCampaignUrl } from 'kithtown/client'
-import type { CSSProperties } from 'react'
-import { useCallback, useEffect, useId, useState } from 'react'
+import type { CampaignCardAnswerDetail } from 'kithtown/ui/react/campaign-card'
+import { CampaignCard, memberCampaign } from 'kithtown/ui/react/campaign-card'
+import { useCallback, useEffect, useState } from 'react'
 import { FieldError } from '../../components/app'
-import {
-  Button,
-  Field,
-  InlineRef,
-  Input,
-  Segmented,
-  SegmentedOption,
-  SlabSection,
-  Text,
-  tokens,
-} from '../../components/index'
+import { Button, InlineRef, SlabSection, Text } from '../../components/index'
+import { useConfirm } from '../../components/shared/useConfirm'
 import { useServerAction } from '../../lib/connection/useServerAction'
-import { formatDateTime } from '../../lib/formatDate'
 import { playKithCopy } from '../../messages/play-kith'
 import type { GameCallResult } from '../../replica/roomCalls'
 import { roomCall, useGamesCall } from '../../replica/roomCalls'
 import { HUB_BODY } from './hubStyles.model'
 
-const { space } = tokens
-
-/** Kith's times are unix seconds. */
-const SECOND = 1000
-
-/** Where a Game not yet on Kith is invited to go. */
+/** Where a Game not yet on Kith.town points. */
 const KITH_HOME = 'https://kith.town/'
-
-const ROW = {
-  alignItems: 'center',
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: space[8],
-} satisfies CSSProperties
-
-const RECAP = { margin: 0 } satisfies CSSProperties
-
-/** The answers to a session, each with its words. */
-const INTENTS = [
-  { intent: 'in', label: () => playKithCopy('in') },
-  { intent: 'maybe', label: () => playKithCopy('maybe') },
-  { intent: 'out', label: () => playKithCopy('out') },
-] as const
-
-const when = (seconds: number) => formatDateTime(seconds * SECOND)
-
-/** A Kith write for this Game, whose answer is the Game's Kith side as it now stands. */
-function useKithWrite<N extends 'kith.link' | 'kith.answer'>(
-  name: N,
-  gameId: string,
-  then: (side: Side) => void
-) {
-  const write = useGamesCall(name, { gameId } as never)
-  return useCallback(
-    async (args: Parameters<typeof write>[0]) => {
-      const side = (await write(args)) as Side
-      then(side)
-      return side
-    },
-    [write, then]
-  )
-}
 
 type Side = GameCallResult<'kith.table'>
 
+/** Loads the kit's element; a failed load (a stale deploy) leaves the wrapper's plain host. */
+function define(): Promise<unknown> {
+  return import('kithtown/ui/campaign-card').catch(() => undefined)
+}
+
 /**
  * The Game's Kith side, read once when the page opens and again after its own
- * Kith writes, never on every room change: each read asks Kith, and a table at
+ * Kith answers, never on every room change: each read asks Kith, and a table at
  * play changes its rooms many times a minute. Undefined until read.
  */
 function useKithSide(gameId: string) {
@@ -105,157 +61,132 @@ function useKithSide(gameId: string) {
 
 export function GameKith({ gameId, mediator }: { gameId: string; mediator: boolean }) {
   const [side, setSide] = useKithSide(gameId)
+  // Owned here, not by the button: taking the Game off removes the button mid-close.
+  const { confirm, dialog } = useConfirm()
   // Nothing while unknown: a section that could only guess.
   if (side === undefined) return null
   const { campaignId, table } = side
+  const powered = (
+    <Text variant="hint">
+      <InlineRef href={table?.url ?? KITH_HOME} target="_blank" rel="noopener">
+        {playKithCopy('poweredByKith')}
+      </InlineRef>
+    </Text>
+  )
+  // Linked or still waiting on Kith, the Mediator can take it off Kith.town for good.
+  const control = mediator && side.off !== true && (
+    <KithUnlink gameId={gameId} confirm={confirm} onUnlinked={setSide} />
+  )
+  // One place for the dialog whichever branch shows, so taking the Game off never moves it.
+  const body =
+    table !== null ? (
+      <>
+        <KithSection gameId={gameId} table={table} onAnswered={setSide} />
+        {powered}
+        {control}
+      </>
+    ) : (
+      <SlabSection
+        as="h2"
+        id="kith-heading"
+        title={playKithCopy('kith')}
+        panel
+        bodyStyle={HUB_BODY}
+      >
+        {campaignId !== null && <Text variant="note">{playKithCopy('kithCantBeReached')}</Text>}
+        {side.off === true && <Text variant="note">{playKithCopy('offKith')}</Text>}
+        {control}
+        {powered}
+      </SlabSection>
+    )
   return (
-    <SlabSection as="h2" id="kith-heading" title={playKithCopy('kith')} panel bodyStyle={HUB_BODY}>
-      {table !== null ? (
-        <KithTable gameId={gameId} table={table} onAnswered={setSide} />
-      ) : campaignId !== null ? (
-        <Text variant="note">{playKithCopy('kithCantBeReached')}</Text>
-      ) : null}
-      {mediator && (
-        <KithLink
-          key={campaignId ?? ''}
-          gameId={gameId}
-          campaignId={campaignId}
-          onLinked={setSide}
-        />
-      )}
-      <Text variant="hint">
-        <InlineRef href={table?.url ?? KITH_HOME} target="_blank" rel="noopener">
-          {playKithCopy('poweredByKith')}
-        </InlineRef>
-      </Text>
-    </SlabSection>
+    <>
+      {body}
+      {dialog}
+    </>
   )
 }
 
-/** The table on Kith: its name, next session and tally, your answer, and the last recaps. */
-function KithTable({
+/**
+ * The Mediator's one Kith.town control: take the Game off Kith.town (asked
+ * first), linked or not yet linked (Kith links it once they sign in there). It then plays on here alone; its schedule and recaps stay on
+ * Kith.town. Nothing to link by hand: a new Game gets its Kith.town side on its own.
+ */
+function KithUnlink({
+  gameId,
+  confirm,
+  onUnlinked,
+}: {
+  gameId: string
+  confirm: ReturnType<typeof useConfirm>['confirm']
+  onUnlinked: (side: Side) => void
+}) {
+  const unlink = useGamesCall('kith.link', { gameId } as never)
+  return (
+    <Button
+      size="compact"
+      onClick={() =>
+        confirm({
+          title: playKithCopy('unlinkTitle'),
+          body: [playKithCopy('unlinkBody'), playKithCopy('unlinkUndo')],
+          confirmLabel: playKithCopy('unlink'),
+          pendingLabel: playKithCopy('unlinking'),
+          tone: 'danger',
+          failure: playKithCopy('unlinkDidNotLand'),
+          onConfirm: async () => {
+            onUnlinked((await unlink({ gameId, link: null, off: true } as never)) as Side)
+          },
+        })
+      }
+    >
+      {playKithCopy('unlink')}
+    </Button>
+  )
+}
+
+/** The kit's Kith section for this Game's table; an answer goes to Kith.town through the Game. */
+function KithSection({
   gameId,
   table,
   onAnswered,
 }: {
   gameId: string
-  table: ManagedTable
+  table: NonNullable<Side['table']>
   onAnswered: (side: Side) => void
 }) {
-  const answer = useServerAction(useKithWrite('kith.answer', gameId, onAnswered), {
-    failure: playKithCopy('answerDidNotLand'),
-  })
-  const next = table.next
-  return (
-    <>
-      <Text>
-        <InlineRef href={table.url} target="_blank" rel="noopener">
-          {table.name}
-        </InlineRef>
-      </Text>
-      {next === null ? (
-        <Text variant="note">{playKithCopy('noSessionScheduled')}</Text>
-      ) : (
-        <>
-          <Text>
-            {playKithCopy('nextSession', { when: when(next.startsAt) })}{' '}
-            {playKithCopy('tally', {
-              in: next.tally.in,
-              maybe: next.tally.maybe,
-              out: next.tally.out,
-            })}
-          </Text>
-          {next.canAnswer && (
-            <Segmented label={playKithCopy('yourAnswer')} size="compact">
-              {INTENTS.map(({ intent, label }) => (
-                <SegmentedOption
-                  key={intent}
-                  pressed={next.myIntent === intent}
-                  disabled={answer.pending}
-                  onClick={() => void answer.run({ sessionId: next.sessionId, intent })}
-                >
-                  {label()}
-                </SegmentedOption>
-              ))}
-            </Segmented>
-          )}
-          <FieldError>{answer.error}</FieldError>
-        </>
-      )}
-      <Recaps table={table} />
-    </>
+  useEffect(() => {
+    void define()
+  }, [])
+  const write = useGamesCall('kith.answer', { gameId } as never)
+  const send = useCallback(
+    async (args: Parameters<typeof write>[0]) => {
+      const side = (await write(args)) as Side
+      onAnswered(side)
+      return side
+    },
+    [write, onAnswered]
   )
-}
-
-/** The last few played sessions on Kith that have recaps, newest first. */
-function Recaps({ table }: { table: ManagedTable }) {
-  const written = table.recent.filter((session) => session.recaps.length > 0)
-  if (written.length === 0) return null
-  return written.map((session) => (
-    <section
-      key={session.sessionId}
-      aria-label={playKithCopy('recapOf', { when: when(session.startsAt) })}
-    >
-      <Text variant="hint">
-        {session.title ?? playKithCopy('sessionOn', { when: when(session.startsAt) })}
-      </Text>
-      {session.recaps.map((recap) => (
-        <blockquote key={`${recap.author.id}-${recap.writtenAt}`} style={RECAP}>
-          <Text>{recap.body}</Text>
-          <Text variant="hint">{recap.author.name}</Text>
-        </blockquote>
-      ))}
-    </section>
-  ))
-}
-
-/** The Mediator's side: link this Game to a table they run on Kith, or unlink it. */
-function KithLink({
-  gameId,
-  campaignId,
-  onLinked,
-}: {
-  gameId: string
-  campaignId: string | null
-  onLinked: (side: Side) => void
-}) {
-  const id = useId()
-  const [draft, setDraft] = useState(campaignId === null ? '' : kithCampaignUrl(campaignId))
-  const link = useServerAction(useKithWrite('kith.link', gameId, onLinked), {
-    failure: playKithCopy('linkDidNotLand'),
-  })
+  const answer = useServerAction(send, { failure: playKithCopy('answerDidNotLand') })
+  const next = table.next
+  // A pick dropped while one is saving: drawn again, so the card shows the saved answer.
+  const [, redraw] = useState(0)
+  const onStAnswer = useCallback(
+    (event: CustomEvent<CampaignCardAnswerDetail>) => {
+      if (next === null || answer.pending) {
+        redraw((n) => n + 1)
+        return
+      }
+      void answer.run({ sessionId: next.sessionId, intent: event.detail.answer })
+    },
+    [next, answer]
+  )
   return (
-    <>
-      {campaignId === null && <Text variant="note">{playKithCopy('runItOnKith')}</Text>}
-      <Field label={playKithCopy('kithTableAddress')} htmlFor={`${id}-kith`}>
-        <Input
-          id={`${id}-kith`}
-          value={draft}
-          placeholder="https://kith.town/table/campaign/…"
-          disabled={link.pending}
-          onChange={(e) => setDraft(e.target.value)}
-        />
-      </Field>
-      <div style={ROW}>
-        <Button
-          variant="ink"
-          size="compact"
-          disabled={link.pending || draft.trim() === ''}
-          onClick={() => void link.run({ link: draft.trim() })}
-        >
-          {playKithCopy('link')}
-        </Button>
-        {campaignId !== null && (
-          <Button
-            size="compact"
-            disabled={link.pending}
-            onClick={() => void link.run({ link: null })}
-          >
-            {playKithCopy('unlink')}
-          </Button>
-        )}
-      </div>
-      <FieldError>{link.error}</FieldError>
-    </>
+    <section aria-labelledby="kith-heading">
+      <h2 id="kith-heading" className="su-sr-only">
+        {playKithCopy('kith')}
+      </h2>
+      <CampaignCard variant="member" campaign={memberCampaign(table)} onStAnswer={onStAnswer} />
+      <FieldError>{answer.error}</FieldError>
+    </section>
   )
 }
