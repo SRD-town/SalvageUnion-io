@@ -1270,7 +1270,7 @@ function kithCard() {
 }
 
 describe('Kith (ADR-070)', () => {
-  test('an unlinked Game says it is powered by kith.town, and asks nothing of anybody', async () => {
+  test('a Game not linked yet says it is powered by kith.town, and asks nothing of anybody', async () => {
     await renderHub({ 'games.get': { ...GAME, mediator: true, tableRunner: true } })
     expect(heading('Kith.town')).toBeTruthy()
     const powered = screen.getByRole('link', { name: 'Powered by Kith.town' })
@@ -1278,6 +1278,19 @@ describe('Kith (ADR-070)', () => {
     // Kith.town sets the Game up on its own: nothing to paste or link.
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(document.querySelector('st-campaign-card')).toBeNull()
+    // Its Mediator can still keep it off Kith.town before Kith links it.
+    expect(screen.getByRole('button', { name: 'Stop running it on Kith.town' })).toBeTruthy()
+  })
+
+  test('a Game taken off Kith.town says so, with nothing left to stop', async () => {
+    await renderHub({
+      'games.get': { ...GAME, mediator: true, tableRunner: true },
+      'kith.table': { campaignId: null, table: null, off: true },
+    })
+    expect(
+      await screen.findByText('Its Mediator took this Game off Kith.town. It plays on here alone.')
+    ).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Stop running it on Kith.town' })).toBeNull()
   })
 
   test("a linked Game shows the kit's Kith section: next session, answers, latest recap", async () => {

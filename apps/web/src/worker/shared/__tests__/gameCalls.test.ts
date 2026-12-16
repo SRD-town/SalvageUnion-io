@@ -706,7 +706,11 @@ describe('a Game run on Kith (ADR-070)', () => {
       refusal: 'Only the Game’s Mediator can link it to Kith.',
     })
     await call('kith.link', { gameId, link: '' })
-    expect(await call('kith.table', { gameId })).toEqual({ campaignId: null, table: null })
+    expect(await call('kith.table', { gameId })).toEqual({
+      campaignId: null,
+      table: null,
+      off: true,
+    })
   })
 
   test('a channel the Mediator picked by hand stays the Game’s', async () => {
@@ -848,7 +852,24 @@ describe('a Game run on Kith (ADR-070)', () => {
         { ...deps, sql: d1Sql(deps.db as never) } as never
       )
     ).rejects.toThrow('took that Game off Kith.town')
+    expect(await call('kith.table', { gameId })).toEqual({
+      campaignId: null,
+      table: null,
+      off: true,
+    })
+  })
+
+  test('a Game Kith has not linked yet can be taken off it too, before its Mediator signs in there', async () => {
+    const { call, deps, gameId } = await linkedWorld()
     expect(await call('kith.table', { gameId })).toEqual({ campaignId: null, table: null })
+    await call('kith.link', { gameId, link: null })
+    expect(await call('kith.table', { gameId })).toMatchObject({ off: true })
+    await expect(
+      adopt(
+        { discordId: '111111111111111111', gameId, kithCampaignId: 'hollow' } as never,
+        { ...deps, sql: d1Sql(deps.db as never) } as never
+      )
+    ).rejects.toThrow('took that Game off Kith.town')
   })
 
   test('without the binding the Game reads as linked, with no table to show', async () => {

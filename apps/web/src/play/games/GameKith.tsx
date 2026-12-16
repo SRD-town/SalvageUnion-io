@@ -71,7 +71,8 @@ export function GameKith({ gameId, mediator }: { gameId: string; mediator: boole
       </InlineRef>
     </Text>
   )
-  const control = mediator && campaignId !== null && (
+  // Linked or still waiting on Kith, the Mediator can take it off Kith.town for good.
+  const control = mediator && side.off !== true && (
     <KithUnlink gameId={gameId} onUnlinked={setSide} />
   )
   if (table !== null)
@@ -85,6 +86,7 @@ export function GameKith({ gameId, mediator }: { gameId: string; mediator: boole
   return (
     <SlabSection as="h2" id="kith-heading" title={playKithCopy('kith')} panel bodyStyle={HUB_BODY}>
       {campaignId !== null && <Text variant="note">{playKithCopy('kithCantBeReached')}</Text>}
+      {side.off === true && <Text variant="note">{playKithCopy('offKith')}</Text>}
       {control}
       {powered}
     </SlabSection>
@@ -92,8 +94,8 @@ export function GameKith({ gameId, mediator }: { gameId: string; mediator: boole
 }
 
 /**
- * The Mediator's one Kith.town control: take a linked Game off Kith.town
- * (asked first). It then plays on here alone; its schedule and recaps stay on
+ * The Mediator's one Kith.town control: take the Game off Kith.town (asked
+ * first), linked or not yet linked (Kith links it once they sign in there). It then plays on here alone; its schedule and recaps stay on
  * Kith.town. Nothing to link by hand: a new Game gets its Kith.town side on its own.
  */
 function KithUnlink({ gameId, onUnlinked }: { gameId: string; onUnlinked: (side: Side) => void }) {

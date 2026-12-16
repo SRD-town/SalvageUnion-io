@@ -255,7 +255,8 @@ export async function bindLinkedChannel(
  * unlinked, when Kith is away, or when it won't show it to this viewer, which
  * `managedTable` does not tell apart).
  */
-export type KithSide = { campaignId: string | null; table: ManagedTable | null }
+/** `off`: its Mediator took the Game off Kith.town (`kith_unlinked`), for good. */
+export type KithSide = { campaignId: string | null; table: ManagedTable | null; off?: true }
 
 /** `kith.table`: the Kith table the Game is linked to, as the viewer sees it there. */
 export async function kithTable(
@@ -265,7 +266,14 @@ export async function kithTable(
 ): Promise<KithSide> {
   await member(deps.db, a.gameId, who)
   const campaignId = await kithLinkOf(deps.db, a.gameId)
-  if (campaignId === null || deps.kith === undefined) return { campaignId, table: null }
+  if (campaignId === null) {
+    const off = await deps.db
+      .prepare('select 1 as off from kith_unlinked where game_id = ?1')
+      .bind(a.gameId)
+      .first<{ off: number }>()
+    return off === null ? { campaignId, table: null } : { campaignId, table: null, off: true }
+  }
+  if (deps.kith === undefined) return { campaignId, table: null }
   return { campaignId, table: await tableOf(gateway(deps.kith, who.discordId), campaignId) }
 }
 
@@ -307,8 +315,7 @@ export async function linkKith(
   if (!mayBindChannel(seat)) throw new RoomRefusal(KITH_REFUSALS.notMediator)
   const link = (a.link ?? '').trim()
   if (link === '') {
-    // Only a Game that was on Kith is taken off it: a stray empty link changes nothing.
-    if ((await kithLinkOf(deps.db, a.gameId)) === null) return { campaignId: null, table: null }
+    // Linked or not yet (Kith links it once its Mediator signs in there), it stays off.
     await deps.db.batch([
       deps.db.prepare('delete from kith_links where game_id = ?1').bind(a.gameId),
       // Kith never links it again on its own (`KithSite.adopt`, `setUpNewGame`).
@@ -319,7 +326,7 @@ export async function linkKith(
         )
         .bind(a.gameId, now),
     ])
-    return { campaignId: null, table: null }
+    return { campaignId: null, table: null, off: true }
   }
   const campaignId = kithCampaignId(link)
   if (campaignId === undefined) throw new RoomRefusal(KITH_REFUSALS.notALink)
