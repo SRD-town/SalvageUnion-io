@@ -1035,6 +1035,7 @@ describe('a Kith table made here too (ADR-070 §6)', () => {
     discordId: '111111111111111111',
     name: 'Morgan',
     avatarUrl: null,
+    aliases: [],
     kithCampaignId: 'hollow-crown',
     campaignName: 'The Hollow Crown',
   }
@@ -1434,6 +1435,7 @@ describe('a player seated here because they joined the Kith table (ADR-070 §6)'
     discordId: '111111111111111111',
     name: 'Morgan',
     avatarUrl: null,
+    aliases: [],
     kithCampaignId: 'hollow-crown',
     campaignName: 'The Hollow Crown',
   }
@@ -1441,6 +1443,7 @@ describe('a player seated here because they joined the Kith table (ADR-070 §6)'
     discordId: '333333333333333333',
     name: 'Riley',
     avatarUrl: null,
+    aliases: [],
     kithCampaignId: 'hollow-crown',
     gm: '111111111111111111',
   }

@@ -6,6 +6,7 @@
  * A plain static document, in the two bot policies' dress: no islands, no data.
  */
 
+import { privacyBasics } from 'kithtown/core/privacy'
 import { InlineRef, Slab } from '../../components/index'
 import { space } from '../../design/tokens'
 import { appPath } from '../../lib/appBase'
@@ -21,7 +22,14 @@ const BODY = proseColumn(space[16])
 const LIST = bulletList(space[4], 'padding')
 const AFTER_LIST = { marginTop: space[8] }
 
-const LAST_UPDATED = '7 December 2026'
+const LAST_UPDATED = '16 December 2026'
+
+/** What every Kith.town family site says the same way: who runs it, email, rights and the rest. */
+const BASICS = privacyBasics({
+  site: 'SalvageUnion.io',
+  contact: 'privacy@salvageunion.io',
+  signIn: 'kith',
+})
 
 /** The page's h2s, in order: its "On this page" rail. */
 const CONTENTS = [
@@ -34,6 +42,7 @@ const CONTENTS = [
   pagesCopy('analytics'),
   pagesCopy('thirdParties'),
   pagesCopy('exportAndDelete'),
+  ...BASICS.map((section) => section.heading),
 ]
 
 const TITLE = pageTitle(pagesCopy('privacyPolicy'))
@@ -200,6 +209,24 @@ function page(): PageResult {
               .
             </p>
           </div>
+
+          {BASICS.map((section) => (
+            <div key={section.id}>
+              <Slab as="h2" label={section.heading} />
+              {section.paragraphs.map((line, index) => (
+                <p key={line} style={index > 0 ? AFTER_LIST : undefined}>
+                  {line}
+                </p>
+              ))}
+              {section.items ? (
+                <ul style={{ ...LIST, ...AFTER_LIST }}>
+                  {section.items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ))}
         </section>
       </DocPage>
     ),
