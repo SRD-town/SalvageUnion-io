@@ -4,9 +4,10 @@ name: CodeQL
 # weekly for newly published queries. The `main` ruleset gates on it through its
 # `code_scanning` rule alone (MAIN_RULESET in tools/environments.ts): a merge
 # waits for this analysis's results and blocks on a finding at or above the
-# threshold. `Analyze (javascript-typescript)` passes once the analysis uploads,
+# threshold. `codeql / CodeQL` passes once the analysis uploads,
 # whatever it found, so it is not a required status. Tests and e2e specs are not analysed, and the suite is
-# `security-extended`: quality findings are Biome's and tsc's job.
+# `security-extended`: quality findings are Biome's and tsc's job. The shared
+# CodeQL from jrvs-works/ci.
 on:
   push:
     branches: ['main']
@@ -35,47 +36,26 @@ concurrency:
   group: codeql-${{ github.ref }}
   cancel-in-progress: true
 
-# CodeQL needs its own permissions block — the ci.yml block does not apply here.
-permissions:
-  contents: read
-  security-events: write
-  actions: read
+permissions: {}
 
 jobs:
-  analyze:
-    name: Analyze (javascript-typescript)
-    runs-on: ubuntu-latest
-    # Bounds a hang to a red check instead of GitHub's six-hour default. Raise
-    # it if a real analysis ever approaches it; do not remove it.
-    timeout-minutes: 20
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Initialize CodeQL
-        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
-        with:
-          # Single identifier covers both JS and TS.
-          languages: javascript-typescript
-          # Interpreted languages need no compilation — skip the build phase.
-          build-mode: none
-          queries: security-extended
-          # What is analysed, not when the workflow runs (the trigger must stay
-          # unfiltered, above): generated files are drift-checked machine
-          # output, and test code never ships.
-          config: |
-            paths-ignore:
-              - '**/*.generated.ts'
-              - '**/routeTree.gen.ts'
-              - '**/__tests__/**'
-              - '**/*.test.ts'
-              - '**/*.test.tsx'
-              - '**/e2e/**'
-              - 'apps/web/test/**'
-
-      - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
-        with:
-          category: '/language:javascript-typescript'
+  codeql:
+    # CodeQL needs its own permissions: the upload, and reading the run.
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    uses: jrvs-works/ci/.github/workflows/codeql.yml@v1
+    with:
+      # What is analysed, not when the workflow runs (the trigger must stay
+      # unfiltered, above): generated files are drift-checked machine output,
+      # and test code never ships.
+      config: |
+        paths-ignore:
+          - '**/*.generated.ts'
+          - '**/routeTree.gen.ts'
+          - '**/__tests__/**'
+          - '**/*.test.ts'
+          - '**/*.test.tsx'
+          - '**/e2e/**'
+          - 'apps/web/test/**'

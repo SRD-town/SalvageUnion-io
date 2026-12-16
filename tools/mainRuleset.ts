@@ -36,7 +36,7 @@ export const ACTIONS_APP_ID = 15368
 
 /**
  * The `main` branch ruleset. CodeQL gates through `code_scanning` alone: its
- * job's own status (`Analyze (javascript-typescript)`) passes once the analysis
+ * job's own status (`codeql / CodeQL`) passes once the analysis
  * uploads, whatever it found, so requiring it too added nothing but a second
  * name to keep in step.
  */

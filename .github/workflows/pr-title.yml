@@ -1,13 +1,13 @@
 name: PR title
 
 # Squash merges make the PR title the commit subject each site's changelog
-# reads (docs/ARCHITECTURE.md#repo-settings). It is its own workflow, not a ci.yml
-# job, because ci.yml does not run on `edited`: a red title fixed in the UI
-# stayed red until someone pushed a commit, and adding `edited` to ci.yml would
-# rerun the whole suite on every title or body edit. Its job name is a required
-# status context in the `main` ruleset, so it runs on every event that moves
-# the head or the title, and never filters itself out: a skipped run would
-# report as a pass.
+# reads (ADR-041, docs/ARCHITECTURE.md#repo-settings). The shared check from
+# jrvs-works/ci. It is its own workflow, not a ci.yml job, because ci.yml does
+# not run on `edited`: a red title fixed in the UI stayed red until someone
+# pushed a commit, and adding `edited` to ci.yml would rerun the whole suite on
+# every title or body edit. Its verdict is a required status context in the
+# `main` ruleset, so it runs on every event that moves the head or the title,
+# and never filters itself out: a skipped run would report as a pass.
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
@@ -20,35 +20,22 @@ concurrency:
 
 jobs:
   pr-title:
+    uses: jrvs-works/ci/.github/workflows/pr-title.yml@v1
+
+  # The `main` ruleset requires this job's name (MAIN_RULESET), and a shared
+  # workflow's check reports as `pr-title / PR title`. This passes on its
+  # verdict, so the ruleset needs no change; drop it once the ruleset requires
+  # `pr-title / PR title` instead.
+  verdict:
     name: PR title is a conventional commit
+    needs: [pr-title]
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check the title
+      - name: The shared check passed
         env:
-          TITLE: ${{ github.event.pull_request.title }}
+          RESULT: ${{ needs.pr-title.result }}
         run: |
-          set -euo pipefail
-          # a conventional type, optional (scope) or (scope,scope) for a change
-          # to several apps, optional ! for a breaking change, then ": " and a
-          # non-empty description.
-          pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9./-]+(,[a-z0-9./-]+)*\))?!?: .+'
-          if printf '%s' "$TITLE" | grep -qE "$pattern"; then
-            echo "ok: $TITLE"
-            exit 0
-          fi
-          {
-            echo "This PR's title is not a conventional commit, and on a squash-merge repo"
-            echo "the title IS the commit subject each site's changelog reads."
-            echo ""
-            echo "  got:      $TITLE"
-            echo "  expected: <type>(<optional scope>): <description>"
-            echo "  types:    feat fix docs style refactor perf test build ci chore revert"
-            echo ""
-            echo "  e.g.  fix(deploy): require same-repo push provenance on the deploy gate"
-            echo ""
-            echo "A title that does not match still merges cleanly and silently produces no"
-            echo "changelog entry. See ADR-041."
-            echo "Edit the title: this check reruns on its own."
-          } >&2
-          exit 1
+          echo "pr-title / PR title: $RESULT"
+          [ "$RESULT" = success ]

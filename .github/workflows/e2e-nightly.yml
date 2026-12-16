@@ -219,11 +219,12 @@ jobs:
             bun tools/environments.ts --secrets-from-env
           fi
 
-  # ONE notifier: on any result that is not `success` it opens (or comments
-  # on) a single tracking issue labeled `nightly-e2e-failure`; on the next
-  # all-green run it comments and closes it, with the default GITHUB_TOKEN.
-  # The verdict is derived from `toJSON(needs)`, so a job added to `needs:`
-  # is reported and judged with no second list to update.
+  # ONE notifier, the shared nightly-report from jrvs-works/ci: on any result
+  # that is not `success` it opens (or comments on) a single tracking issue
+  # labeled `nightly-e2e-failure`; on the next all-green run it comments and
+  # closes it, with the default GITHUB_TOKEN. The verdict is derived from
+  # `toJSON(needs)`, so a job added to `needs:` is reported and judged with no
+  # second list to update.
   #
   # Verdict per job: anything but `success` is broken. `cancelled` is how a
   # timed-out job reports, so it counts as broken. `skipped` is broken too: no
@@ -245,54 +246,8 @@ jobs:
       issues: write
     steps:
       - name: Open, update or close the nightly-e2e-failure tracking issue
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        env:
-          NEEDS: ${{ toJSON(needs) }}
+        uses: jrvs-works/ci/nightly-report@v1
         with:
-          script: |
-            const label = 'nightly-e2e-failure'
-            const { owner, repo } = context.repo
-            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`
-
-            const needs = JSON.parse(process.env.NEEDS)
-            const results = Object.entries(needs).map(([job, { result }]) => [job, result])
-            const broken = results.filter(([, result]) => result !== 'success')
-
-            const { data: open } = await github.rest.issues.listForRepo({
-              owner,
-              repo,
-              state: 'open',
-              labels: label,
-            })
-
-            if (broken.length === 0) {
-              for (const issue of open) {
-                await github.rest.issues.createComment({
-                  owner,
-                  repo,
-                  issue_number: issue.number,
-                  body: `Nightly E2E passed again on \`${context.ref}\` — closing. Run: ${runUrl}`,
-                })
-                await github.rest.issues.update({ owner, repo, issue_number: issue.number, state: 'closed' })
-              }
-              return
-            }
-
-            // Every job gets a line. An issue that names no cause is the failure
-            // this list exists to prevent.
-            const body = [
-              `Nightly E2E (\`e2e-nightly.yml\`) did not pass on \`${context.ref}\`.`,
-              '',
-              ...results.map(
-                ([job, result]) =>
-                  `- \`${job}\`: **${result}**${result === 'cancelled' ? ' (hit `timeout-minutes` — likely a hang, not an assertion failure)' : ''}`
-              ),
-              '',
-              `Run: ${runUrl}`,
-            ].join('\n')
-
-            if (open.length > 0) {
-              await github.rest.issues.createComment({ owner, repo, issue_number: open[0].number, body })
-            } else {
-              await github.rest.issues.create({ owner, repo, title: 'Nightly E2E failing', body, labels: [label] })
-            }
+          results: ${{ toJSON(needs) }}
+          label: nightly-e2e-failure
+          title: Nightly E2E failing
