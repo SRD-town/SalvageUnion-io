@@ -137,7 +137,7 @@ check http://www.intheunionnow.com/ 301 "app www http redirect"
 check http://assets.salvageunion.io/ 301 "artwork http redirect"
 # The CSP must also admit 'self', where the browser posts its error reports, or
 # every report is blocked while Workers Issues looks quiet
-# (tools/check-observability.ts pins the same in the repo's CSP sources).
+# (the `observability` gate in gates.config.ts pins the same in the repo's CSP sources).
 check_header https://salvageunion.io/ content-security-policy "srd CSP reaches the browser and admits error reports" "connect-src 'self'"
 check_header https://salvageunion.io/ strict-transport-security "srd HSTS reaches the browser"
 check_header https://salvageunion.io/build/ content-security-policy "app CSP reaches the browser and admits error reports" "connect-src 'self'"

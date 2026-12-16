@@ -9,7 +9,7 @@
 # Referrer-Policy and Permissions-Policy. Set one of those below only to
 # change it; the CSP is this site's own.
 #
-# `tools/check-observability.ts` requires the CSP here to allow 'self', where the
+# The `observability` gate (gates.config.ts) requires the CSP here to allow 'self', where the
 # browser posts its error reports (`/__errors`, src/worker/index.ts);
 # tools/smoke-production.sh asserts the CSP and HSTS actually reach the browser.
 

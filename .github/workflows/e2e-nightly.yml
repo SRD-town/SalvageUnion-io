@@ -160,7 +160,7 @@ jobs:
         run: bun run check --profile=nightly
 
   environments:
-    # The live half of `secrets-env` (tools/check-workflows.ts): the GitHub
+    # The live half of `secrets-env` (the `workflows` gate, gates.config.ts): the GitHub
     # Environments and the `main` ruleset as configured match
     # tools/environments.ts — the settings half, which no gate can see
     # because a gate can only read YAML.

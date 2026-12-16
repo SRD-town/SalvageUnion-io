@@ -18,7 +18,7 @@ export type Workspace = {
 }
 
 /** A workspace's `package.json`, as far as the gates read it. */
-export type PackageManifest = {
+type PackageManifest = {
   name: string
   scripts?: Record<string, string>
   dependencies?: Record<string, string>
@@ -27,7 +27,7 @@ export type PackageManifest = {
 }
 
 /** Every workspace's manifest under `root`, in `discoverWorkspaceDirs` order. */
-export function readManifests(
+function readManifests(
   root: string = ROOT,
   opts: { withTools?: boolean } = {}
 ): { dir: string; name: string; manifest: PackageManifest }[] {

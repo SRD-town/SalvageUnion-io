@@ -1,7 +1,7 @@
 /**
  * What an agent session loads: the instruction text a session working in some
  * directories reads before it starts. doc-drift's `load` check
- * (`tools/check-doc-drift.ts`) totals it per named profile and holds each total
+ * (`tools/docRules.ts`, in the `doc-drift` gate) totals it per named profile and holds each total
  * to a ratchet; the profiles and their ceilings live in `tools/docBudgets.ts`.
  */
 
@@ -24,7 +24,7 @@ export const SESSION_SLACK = 500
 const read = (root: string, relPath: string): string => readFileSync(join(root, relPath), 'utf-8')
 
 /** Repo-relative paths of the `.md` files at or below `dir`, sorted. */
-export function markdownIn(root: string, dir: string): string[] {
+function markdownIn(root: string, dir: string): string[] {
   const full = join(root, dir)
   if (!existsSync(full)) return []
   const found: string[] = []
@@ -65,7 +65,7 @@ export function gitignoredMatcher(root: string): (candidate: string) => boolean 
 }
 
 /** Repo-relative paths a doc imports by a line of its own: `@path`, relative to the doc. */
-export function importsOf(doc: string, source: string): string[] {
+function importsOf(doc: string, source: string): string[] {
   return [...source.matchAll(/^@(\S+)\s*$/gm)].map((match) =>
     join(dirname(doc), match[1] as string)
   )

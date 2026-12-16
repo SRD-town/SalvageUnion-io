@@ -1,6 +1,6 @@
 /**
  * History phrases in code comments: the `history` check of
- * `tools/check-doc-drift.ts`.
+ * `tools/docRules.ts`, in the `doc-drift` gate.
  *
  * A comment says what is true of the code beside it and why. The story of how
  * it got that way (the issue that asked for it, the phase that built it, what

@@ -36,7 +36,7 @@
   // Traces: a span per binding call and outbound fetch, in the dashboard next
   // to the logs. Issues is the error tracker: it groups uncaught exceptions, 5xx answers and `console.error`
   // (`reportError`, `src/reportError.ts`) into issues, alerted on by the
-  // dashboard's Issues automations. tools/check-observability.ts requires all three.
+  // dashboard's Issues automations. tools/check-workers.ts requires all three.
   "observability": {
     "enabled": true,
     "traces": { "enabled": true },

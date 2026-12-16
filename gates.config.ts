@@ -20,7 +20,26 @@
  * Usage: `bun run check [<id> …] [--profile=<p> | --fast] [--areas=a,b]
  * [--skip=a,b] [--jobs=N] [--list] [--verbose]`
  */
-import { type CheckSpec, defineGates } from 'kithtown/gates'
+import {
+  type CheckSpec,
+  defineGates,
+  docDrift,
+  fileSize,
+  migrations,
+  observability,
+  testLayout,
+  workflows,
+} from 'kithtown/gates'
+import {
+  CLAUDE_MD_BUDGET,
+  COLLAPSED_DOCS,
+  OVER_BUDGET as DOC_OVER_BUDGET,
+  RULE_BUDGET,
+} from './tools/docBudgets'
+import { DOC_RULES, LIVE_DOCS } from './tools/docRules'
+import { ENVIRONMENTS, RETIRED_SECRETS, SECRET_SENTINEL } from './tools/environments'
+import { MAIN_RULESET } from './tools/mainRuleset'
+import { checkPathFilters } from './tools/workflowPathFilters'
 
 const ALL = ['full', 'fast', 'pre-push', 'ci'] as const
 const REPO_INVARIANT = ['code', 'docs'] as const
@@ -128,15 +147,25 @@ export const CHECKS: readonly CheckSpec[] = [
     areas: ['code'],
     profiles: ['full'],
   },
-  {
-    id: 'doc-drift',
+  docDrift({
+    // The kit's checks (paths, scripts, fixes, links, size), then this repo's own (tools/docRules.ts).
+    docs: LIVE_DOCS,
+    floor: 13,
+    paths: { imports: ['astro'] },
+    registry: () => CHECKS,
+    size: {
+      claudeMd: CLAUDE_MD_BUDGET,
+      rules: RULE_BUDGET,
+      overBudget: DOC_OVER_BUDGET,
+      collapsed: COLLAPSED_DOCS,
+      guides: ['apps/web/src/routes', 'apps/web/src/components'],
+    },
+    extra: DOC_RULES,
     guards:
       'cited paths, bun scripts and markdown links exist; no agent doc repeats a retired claim; each ADR once in ARCHITECTURE.md and named in the entry of any ADR it amends; ARCHITECTURE.md entries are a headline plus at most two lines; each Area carries a slug anchor and is cited by it, never by number; doc size budgets and session loads; no code comment narrates history',
-    fix: 'each failure prints its own fix; `bun tools/check-doc-drift.ts --only=<id>` reruns one check (ids and fixes: tools/docDriftChecks.ts)',
-    cmd: ['bun', 'tools/check-doc-drift.ts'],
     areas: REPO_INVARIANT,
     profiles: ALL,
-  },
+  }),
   {
     id: 'canon',
     guards:
@@ -146,15 +175,17 @@ export const CHECKS: readonly CheckSpec[] = [
     areas: REPO_INVARIANT,
     profiles: ALL,
   },
-  {
-    id: 'observability',
-    guards:
-      'browser errors reach Workers Issues: reporters started and routed, CSP, and its Web Analytics origins',
-    fix: 'restore the wiring the failure names: the init call, the Worker route or the CSP',
-    cmd: ['bun', 'tools/check-observability.ts'],
+  observability({
+    module: 'apps/web/src/lib/observability.ts',
+    // The static pages' islands and the app: each must CALL the init.
+    entries: ['apps/web/src/runtime/islands.client.ts', 'apps/web/src/main.tsx'],
+    worker: 'apps/web/src/worker/routes.ts',
+    // The CSP Workers Static Assets serves, with Cloudflare Web Analytics' origins. A Worker's
+    // own Issues settings are the `workers` check's (tools/check-workers.ts).
+    headers: 'apps/web/public/_headers',
     areas: REPO_INVARIANT,
     profiles: ALL,
-  },
+  }),
   {
     id: 'workers',
     guards:
@@ -173,41 +204,75 @@ export const CHECKS: readonly CheckSpec[] = [
     areas: ['code'],
     profiles: ALL,
   },
-  {
-    id: 'test-layout',
-    guards:
-      'every *.test.ts(x) sits in a __tests__/ directory; every workspace has the one test script',
-    fix: "git mv the test into a __tests__/ beside its subject (deepen its relative paths); set the workspace's test script to TEST_SCRIPT (tools/check-test-layout.ts)",
-    cmd: ['bun', 'tools/check-test-layout.ts'],
+  testLayout({
+    // ~65% of today's count (1,038 test files): a catastrophe floor.
+    floor: 350,
+    // `--parallel=N --no-isolate` measured faster than serial; bare `--parallel` (it implies
+    // `--isolate`) slower. The root `bun run test` runs CI's gate itself (run-coverage.ts).
+    script: 'bun test --parallel=4 --no-isolate',
+    fix: "git mv the test into a __tests__/ beside its subject (deepen its relative paths); set the workspace's test script to testLayout's script in gates.config.ts",
     areas: ['code'],
     profiles: ALL,
-  },
-  {
-    id: 'migrations',
-    guards:
-      'a D1 migration on main is never edited or deleted; a new one numbers after them, and drops or renames only with a `-- contract:` line',
+  }),
+  migrations({
+    dir: 'apps/web/migrations',
     fix: 'put the change in a new, higher-numbered migration; a drop or rename ships once no deployed Worker reads it (docs/ARCHITECTURE.md#deploy)',
-    cmd: ['bun', 'tools/check-migrations.ts'],
     areas: ['code'],
     profiles: ALL,
-  },
-  {
-    id: 'file-size',
-    guards: 'no source file over 600 lines; the files already over are held at their size',
-    fix: 'split the file into modules; lower its OVER_BUDGET entry in tools/check-file-size.ts when it shrinks, delete it once within 600 lines; never raise or add one',
-    cmd: ['bun', 'tools/check-file-size.ts'],
+  }),
+  fileSize({
+    max: 600,
+    // Files over 600 lines when the gate landed, each held at that size: lower an entry when its
+    // file shrinks, delete it once within 600. Never raise one, never add one: split the file.
+    overBudget: {
+      'apps/discord-bot/src/gameCards.ts': 653,
+      'apps/web/src/build/npc/CrewBoard.tsx': 617,
+      'apps/web/src/lib/rules/creation.ts': 713,
+      'packages/gates/lib/statFidelity.ts': 780,
+      'packages/gates/rules/stylingOwnership.ts': 610,
+      'tools/check-rules-fidelity.ts': 992,
+    },
+    // ~65% of the 978 files scanned when the gate landed: a catastrophe floor.
+    floor: 630,
+    fix: 'split the file into modules; lower its overBudget entry in gates.config.ts when it shrinks, delete it once within 600 lines; never raise or add one',
     areas: ['code'],
     profiles: ALL,
-  },
-  {
-    id: 'workflows',
-    guards: 'CI aggregate gate, path filters, bunx pinning, deploy order, production-secret env',
-    fix: 'each message names the file and the fix; `bun tools/check-workflows.ts --only=<id>` reruns one',
-    cmd: ['bun', 'tools/check-workflows.ts'],
+  }),
+  workflows({
+    // `CI Success` (`quality-checks`) is ci.yml's one required status check; the `main` ruleset
+    // (tools/mainRuleset.ts) must require it, and every other gate it waits on needs its workflow.
+    aggregator: {
+      job: 'quality-checks',
+      ruleset: {
+        name: MAIN_RULESET.name,
+        requires: [...MAIN_RULESET.requiredChecks, ...MAIN_RULESET.codeScanning.map((t) => t.tool)],
+        workflows: {
+          'PR title is a conventional commit': '.github/workflows/pr-title.yml',
+          'review / Review': '.github/workflows/shared.yml',
+          'audit / Audit': '.github/workflows/shared.yml',
+          CodeQL: '.github/workflows/codeql.yml',
+        },
+        declaredIn: 'tools/mainRuleset.ts',
+      },
+    },
+    extra: [{ id: 'path-filters', label: 'path filters', run: checkPathFilters }],
+    pinning: { floor: 5 },
+    // The tools workspace's dependencies must not widen what a `bunx` call may resolve locally.
+    excludeWorkspaces: ['tools', 'tools/astro-check'],
+    secretsEnv: {
+      environments: ENVIRONMENTS,
+      retired: RETIRED_SECRETS,
+      retiredWhy:
+        'a deploy credential that lives in the kith-town-ci 1Password Environment (ADR-033 §4): GitHub holds no copy. Deploy through deploy.yml',
+      sentinel: SECRET_SENTINEL,
+      declaredIn: 'tools/environments.ts',
+    },
+    guards: 'CI aggregate gate, path filters, bunx pinning, production-secret env',
+    fix: 'each message names the file and the fix',
     // Reads only .github/ and the manifests, all of them `code`.
     areas: ['code'],
     profiles: ALL,
-  },
+  }),
   {
     id: 'styling',
     guards:
@@ -275,7 +340,6 @@ export const CHECKS: readonly CheckSpec[] = [
   },
 ]
 
-export const CHECK_IDS: readonly string[] = CHECKS.map((c) => c.id)
 
 export default defineGates({
   profiles: ['full', 'fast', 'pre-push', 'ci', 'nightly'],

@@ -11,7 +11,7 @@
  *
  *   1. every `apps/<app>/wrangler.jsonc` is one of `WORKERS`, and the
  *      reverse, so a fourth Worker cannot skip the gate, the type generator
- *      (tools/check-generated.ts) or CI's path filters (tools/check-workflows.ts), which all read it;
+ *      (tools/check-generated.ts) or CI's path filters (tools/workflowPathFilters.ts), which all read it;
  *   2. `main` is `src/worker/index.ts`, and that file exists;
  *   3. `workers_dev` is an explicit boolean: unset, `routes` silently decides
  *      whether the workers.dev address is live;
