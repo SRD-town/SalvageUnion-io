@@ -11,6 +11,8 @@
  *     (`SIGN_IN_FAILED`) so the page can say so.
  *   - `GET /auth/session` → who is signed in (`SessionAnswer`), or 401.
  *   - `POST /auth/sign-out` → the session closed.
+ *   - `POST /auth/delete-account` → everything the account holds, then its sign-in, gone.
+ *   - `GET /auth/export-account` → everything it holds, as one JSON download.
  *   - `GET /auth/activity` → the Discord application's client id, for the
  *     Activity's Embedded App SDK; `POST /auth/activity {code}` → that SDK's
  *     code traded for a session and Discord's access token (`{ accessToken }`).
@@ -52,6 +54,8 @@ export type AuthDeps = {
    * `null` once it is gone, or the refusal to answer (`deleteRoomAccount`).
    */
   removeAccount(who: Identity): Promise<Response | null>
+  /** Everything the account holds, by section, for `GET /auth/export-account` (`accountExportOf`). Unset, not served. */
+  exportAccount?: ((who: Identity) => Promise<Record<string, unknown> | Response>) | undefined
   /** `ADMIN_DISCORD_IDS`, as `identityOf` reads it. */
   adminIds?: string | undefined
   /** `TEST_AUTH === 'true'`. */
@@ -72,6 +76,13 @@ const narrow = ({ accountId, discordId, admin }: KitIdentity): Identity => ({
   admin,
 })
 
+/** The kit's `exportAccount`, from the site's, or nothing: unset, the route is not served. */
+function exportOf(site: AuthDeps['exportAccount']): {
+  exportAccount?: (who: KitIdentity) => Promise<Record<string, unknown> | Response>
+} {
+  return site ? { exportAccount: (who) => site(narrow(who)) } : {}
+}
+
 function authFor(deps: AuthDeps): Auth {
   return createAuth({
     sql: deps.sql,
@@ -82,6 +93,7 @@ function authFor(deps: AuthDeps): Auth {
     failedMark: SIGN_IN_FAILED,
     adminIds: deps.adminIds,
     removeAccount: (who) => deps.removeAccount(narrow(who)),
+    ...exportOf(deps.exportAccount),
     activity: true,
     callbackOrigin: deps.callbackOrigin,
     previewSuffix: PREVIEW_SUFFIX,

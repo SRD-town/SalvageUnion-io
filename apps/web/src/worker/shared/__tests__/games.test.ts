@@ -52,10 +52,12 @@ describe('a player’s Games, for export and deletion', () => {
   it('exports every Game deletion would reach: the room’s notes beside the memberships', async () => {
     const db = await table()
     // g-3 is noted by the player's room, its publish not landed yet.
-    expect((await exportedRows(db, 'u-1', ['g-3', 'g-1'])).games).toEqual([
-      { gameId: 'g-3', mediator: false },
-      { gameId: 'g-1', mediator: true },
-      { gameId: 'g-2', mediator: false },
+    expect(
+      (await exportedRows(db, { discordId: 'u-1', accountId: 'acct-1' }, ['g-3', 'g-1'])).games
+    ).toEqual([
+      { gameId: 'g-3', mediator: false, kithTable: null },
+      { gameId: 'g-1', mediator: true, kithTable: null },
+      { gameId: 'g-2', mediator: false, kithTable: null },
     ])
   })
 })

@@ -11,6 +11,7 @@ import type { KithBinding } from 'kithtown/client'
 import { d1Sql } from 'kithtown/worker/d1'
 import type { GameRoomStub } from './roomStubs'
 import { rooms } from './roomStubs'
+import { accountByDiscordId } from './shared/accounts'
 import type { SharedDb } from './shared/db'
 import type { CallDeps } from './shared/gameCalls'
 import type { AdoptInput, Provisioned, ProvisionInput } from './shared/kithSite'
@@ -20,6 +21,12 @@ type KithSiteEnv = { SHARED: SharedDb; BOT?: BotRelay; KITH?: KithBinding }
 
 /** What Kith gets back: the Game, or why not in words for the Mediator. */
 export type KithSiteAnswer = ({ ok: true } & Provisioned) | { ok: false; refusal: string }
+
+/** What `account` answers Kith: whether this Discord id has an account here, and where its owner manages it. */
+type KithSiteAccount = { held: boolean; url: string }
+
+/** Where a player downloads or deletes their account here (`/build/settings`). */
+const ACCOUNT_PAGE = 'https://salvageunion.io/build/settings'
 
 /** @public Loaded by workerd: Kith's binding names it as its `entrypoint`. */
 export class KithSite extends WorkerEntrypoint<KithSiteEnv, { caller?: string }> {
@@ -38,6 +45,20 @@ export class KithSite extends WorkerEntrypoint<KithSiteEnv, { caller?: string }>
    */
   adopt(input: AdoptInput): Promise<KithSiteAnswer> {
     return answer(this.ctx.props, 'adopt', () => adopt(input, depsOf(this.env)))
+  }
+
+  /**
+   * Whether `discordId` has an account here, for Kith's Account page, which
+   * lists the person's site accounts and links each to its own page. Reads
+   * only: nothing is made, and nothing of the account crosses but `held`.
+   */
+  async account(input: { discordId: string }): Promise<KithSiteAccount> {
+    if (this.ctx.props?.caller !== 'kith') throw new Error('not_kith')
+    const found =
+      typeof input?.discordId === 'string' && input.discordId !== ''
+        ? await accountByDiscordId(this.env.SHARED, input.discordId)
+        : null
+    return { held: found !== null, url: ACCOUNT_PAGE }
   }
 }
 

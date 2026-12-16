@@ -651,3 +651,38 @@ describe('deleting the account', () => {
     expect((await answer(foreign, deps())).status).toBe(403)
   })
 })
+
+describe('exporting the account', () => {
+  it('answers the sign-in and the site’s sections, as the signed-in player, as a download', async () => {
+    const asked: unknown[] = []
+    const d = deps({
+      exportAccount: async (who) => {
+        asked.push(who)
+        return { pilots: [{ id: 'p1' }] }
+      },
+    })
+    const cookie = await signedUp(d)
+    const res = await answer(
+      new Request(`${ORIGIN}${AUTH_PATHS.exportAccount}`, { headers: { cookie } }),
+      d
+    )
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-disposition')).toStartWith('attachment; filename="su-account-')
+    const file = (await res.json()) as { site: string; data: unknown }
+    expect(file.site).toBe('su')
+    expect(file.data).toEqual({ pilots: [{ id: 'p1' }] })
+    expect(asked).toEqual([
+      {
+        accountId: expect.stringMatching(ACCOUNT_ID),
+        discordId: expect.stringMatching(/^test:[0-9a-f]{64}$/),
+        admin: false,
+      },
+    ])
+  })
+
+  it('is a 401 signed out', async () => {
+    const d = deps({ exportAccount: async () => ({}) })
+    const res = await answer(new Request(`${ORIGIN}${AUTH_PATHS.exportAccount}`), d)
+    expect(res.status).toBe(401)
+  })
+})

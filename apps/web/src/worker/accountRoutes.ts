@@ -1,6 +1,6 @@
 /**
  * The account's routes on the Worker (`ACCOUNT_PATHS`): the player, their
- * profile, export and feedback, the admin metrics, room backup and restore,
+ * profile and feedback, the admin metrics, room backup and restore,
  * and the build floor. Who is asking is
  * the session cookie's (`identityOf`); the player's own things are their
  * account room's, and what crosses accounts is the shared database's.
@@ -58,12 +58,12 @@ export type Me = {
   admin: boolean
 }
 
-/** What `export` answers: `account.exportMine`'s shape, with the Games from the shared database. */
-export type AccountExport = ShelfExport & {
-  exportedAt: string
-  homebrewReports: { reason: string; at: number }[]
-  games: { gameId: string; mediator: boolean }[]
-}
+/**
+ * The site's part of "Download my data" (`GET /auth/export-account/`, the
+ * kit's `exportAccount`): the Shelf from the account room and every section
+ * the shared database holds for them.
+ */
+export type AccountExport = ShelfExport & Awaited<ReturnType<typeof exportedRows>>
 
 const ProfileSchema = z.object({
   displayName: z.string().max(200).nullable().optional(),
@@ -135,8 +135,6 @@ export async function serveAccount(
       await showOnRosters(env, who)
       return json(null)
     }
-    case `GET ${ACCOUNT_PATHS.export}`:
-      return who === null ? signedOut() : json(await exportOf(env, who))
     case `POST ${ACCOUNT_PATHS.feedback}`: {
       if (who === null) return signedOut()
       const note = await body(request, FeedbackSchema)
@@ -205,14 +203,14 @@ async function showOnRosters(env: AccountEnv, who: Identity): Promise<void> {
   )
 }
 
-async function exportOf(env: AccountEnv, who: Identity): Promise<AccountExport> {
+/** @public For sign-in's `exportAccount` (`routes.ts`). Everything the player holds here, by section. */
+export async function accountExportOf(env: AccountEnv, who: Identity): Promise<AccountExport> {
   const room = accountRoom(who.discordId)
   const [shelf, rows] = await Promise.all([
     room.exportFor(who.discordId),
-    room.gameIds().then((noted) => exportedRows(shared(env), who.discordId, noted)),
+    room.gameIds().then((noted) => exportedRows(shared(env), who, noted)),
   ])
   return {
-    exportedAt: new Date().toISOString(),
     ...(shelf ?? { pilots: [], mechs: [], npcs: [], mechPatterns: [], encounters: [] }),
     ...rows,
   }

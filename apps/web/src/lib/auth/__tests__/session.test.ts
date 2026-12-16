@@ -17,6 +17,7 @@ import { SESSION_KEY } from '../storedSession'
 const FRESH = '../session.ts?fresh'
 const {
   deleteAccount,
+  exportAccount,
   sessionEndedOnPurpose,
   sessionLapsed,
   signIn,
@@ -156,6 +157,24 @@ describe('deleteAccount', () => {
     await deleteAccount()
     expect(calls.at(-1)).toMatchObject({ url: AUTH_PATHS.deleteAccount, init: { method: 'POST' } })
     expect(localStore()?.getItem(SESSION_KEY)).toBeNull()
+  })
+})
+
+describe('exportAccount', () => {
+  test('answers the file, and throws a refusal in its words rather than saving it', async () => {
+    answers = [new Response('{"site":"su"}', { status: 200 })]
+    expect(await (await exportAccount()).text()).toBe('{"site":"su"}')
+    expect(calls.at(-1)).toMatchObject({ url: AUTH_PATHS.exportAccount })
+    answers = [json({ errorMessage: 'Try again soon' }, 409)]
+    const refused = await exportAccount().catch((err: unknown) => err)
+    expect(refused).toBeInstanceOf(RoomDeclined)
+    expect((refused as RoomDeclined).message).toBe('Try again soon')
+    answers = [new Response('down', { status: 502 })]
+    await expect(exportAccount()).rejects.toThrow('account export answered 502')
+    answers = [json({ errorMessage: 'Not signed in' }, 401)]
+    const lapsed = await exportAccount().catch((err: unknown) => err)
+    expect(lapsed).toBeInstanceOf(RoomDeclined)
+    expect((lapsed as RoomDeclined).message).toBe('Sign in again to download your data.')
   })
 })
 

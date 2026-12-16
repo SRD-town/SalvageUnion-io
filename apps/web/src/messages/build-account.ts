@@ -75,5 +75,8 @@ export const buildAccountCopy = messages({
     'Design NPCs and the encounters you run them in. Signed in, they are kept in your Mediator’s Kit, saved as you go and ready to bring into a Game, so designing needs you signed in.',
   displayNameNotSaved: 'Your display name could not be saved. Try again.',
   accountNotDeleted: 'Your account could not be deleted. Try again.',
+  signInToDownload: 'Sign in again to download your data.',
+  dataNotGathered:
+    'Your data couldn’t be gathered just now. Try Download my data again in a minute.',
   signInWithDiscord: 'Sign in with Discord',
 })

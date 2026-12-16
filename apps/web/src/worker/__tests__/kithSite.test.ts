@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'bun:test'
+import { saveAccount } from 'kithtown/worker/auth'
+import { d1Sql } from 'kithtown/worker/d1'
 import { KithSite } from '../kithSite'
 import { testDb } from '../shared/__tests__/d1'
 
@@ -55,5 +57,37 @@ describe('KithSite.adopt', () => {
     expect(
       await site.adopt({ discordId: '111111111111111111', gameId: 'g', kithCampaignId: 'k' })
     ).toEqual({ ok: false, refusal: 'They no longer run that Game' })
+  })
+})
+
+describe('KithSite.account', () => {
+  it('refuses a binding that does not name Kith', async () => {
+    const site = new KithSite({ props: {} } as never, { SHARED: testDb() } as never)
+    await expect(site.account({ discordId: '111111111111111111' })).rejects.toThrow('not_kith')
+  })
+
+  it('says whether the Discord id has an account here, and where it is managed', async () => {
+    const db = testDb()
+    await saveAccount(
+      d1Sql(db as never),
+      {
+        accountId: 'u-1',
+        discordId: '111111111111111111',
+        testEmail: null,
+        name: 'Morgan',
+        avatarUrl: null,
+        email: null,
+      },
+      1
+    )
+    const site = new KithSite({ props: { caller: 'kith' } } as never, { SHARED: db } as never)
+    expect(await site.account({ discordId: '111111111111111111' })).toEqual({
+      held: true,
+      url: 'https://salvageunion.io/build/settings',
+    })
+    expect(await site.account({ discordId: '222222222222222222' })).toEqual({
+      held: false,
+      url: 'https://salvageunion.io/build/settings',
+    })
   })
 })

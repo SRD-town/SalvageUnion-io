@@ -59,7 +59,7 @@ describe('reads', () => {
   test('skipped, or signed out, nothing is asked', async () => {
     renderHook(() => api.useMe(false))
     person = null
-    const out = renderHook(() => api.useAccountExport())
+    const out = renderHook(() => api.useAdminMetrics())
     await act(async () => undefined)
     expect(asked).toEqual([])
     expect(out.result.current).toBeUndefined()

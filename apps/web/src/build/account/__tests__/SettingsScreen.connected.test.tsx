@@ -32,6 +32,19 @@ let authed = true
 /** What the Worker's deletion throws this test; null lands. */
 let deletionFailure: unknown = null
 
+/** What the Worker's export throws this test; null answers a file. */
+let exportFailure: unknown = null
+
+/** How many exports reached the server this test. */
+let exports = 0
+
+/** The Worker's export (`lib/auth/session`). */
+async function exportAccount() {
+  exports++
+  if (exportFailure !== null) throw exportFailure
+  return new Blob(['{}'], { type: 'application/json' })
+}
+
 /** How many deletions reached the server this test. */
 let deletions = 0
 
@@ -47,6 +60,7 @@ async function deleteAccount() {
 const serverMocks = await installServerMocks({
   authReact: {
     deleteAccount,
+    exportAccount,
     useSession: () => ({ isAuthenticated: authed, isLoading: false }),
   },
   also: { '../../lib/account/accountApi': accountApiStub },
@@ -64,9 +78,8 @@ function withQueries(answers: QueryAnswers): void {
  * mock throws on an unregistered one, so a page that started asking another
  * would fail here.
  */
-function profileQueries(me: unknown, exported: unknown = { pilots: [] }): QueryAnswers {
+function profileQueries(me: unknown): QueryAnswers {
   accountAnswers.me = me as never
-  accountAnswers.exported = exported as never
   return {}
 }
 
@@ -78,6 +91,8 @@ function setOnline(value: boolean): void {
 afterEach(() => {
   authed = true
   deletionFailure = null
+  exportFailure = null
+  exports = 0
   resetAccountApi()
   deletions = 0
   setOnline(true)
@@ -163,20 +178,13 @@ describe('the settings page', () => {
 })
 
 describe('taking your data, and taking it away', () => {
-  test('download is refused until the export has actually arrived', () => {
-    // Clicking it early would hand somebody an empty file and call it their data.
-    // Explicit rather than via profileQueries: a default parameter cannot
-    // express "still loading", since `undefined` is what triggers the default.
+  test('download asks sign-in’s export, and a refusal is said rather than saved', async () => {
     withQueries(profileQueries(ME))
-    accountAnswers.exported = undefined
+    exportFailure = new RoomDeclined('Try again soon.')
     wrap()
-    expect(screen.getByText('Download my data').closest('button')?.disabled).toBe(true)
-  })
-
-  test('once the export is ready the button is live', () => {
-    withQueries(profileQueries(ME))
-    wrap()
-    expect(screen.getByText('Download my data').closest('button')?.disabled).toBe(false)
+    fireEvent.click(screen.getByText('Download my data'))
+    expect(await screen.findByText('Try again soon.')).toBeTruthy()
+    expect(exports).toBe(1)
   })
 
   test('deletion takes two deliberate clicks, the second behind a ConfirmDialog', () => {

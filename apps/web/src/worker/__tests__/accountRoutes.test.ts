@@ -9,7 +9,7 @@ import { BUILD_FLOOR } from '../../lib/connection/buildFloorStamp'
 import type { Profile } from '../../rooms/account/shelf'
 import { ACCOUNT_PATHS } from '../../rooms/routes'
 import type { AccountExport, Me } from '../accountRoutes'
-import { isAccountPath, serveAccount } from '../accountRoutes'
+import { accountExportOf, isAccountPath, serveAccount } from '../accountRoutes'
 import type { Identity } from '../auth/index'
 import { publishGame, testDb } from '../shared/__tests__/d1'
 import type { ArchiveBucket, BackupRooms } from '../shared/backups'
@@ -201,7 +201,6 @@ describe('the account’s routes', () => {
     )
     expect(elsewhere.status).toBe(403)
     expect((await call(ACCOUNT_PATHS.profile, null, { displayName: 'x' })).status).toBe(401)
-    expect((await call(ACCOUNT_PATHS.export, null)).status).toBe(401)
   })
 
   test('export: the Shelf’s bodies, with every Game the player is in', async () => {
@@ -211,17 +210,106 @@ describe('the account’s routes', () => {
       )
       .bind('g-1', 'd-1')
       .run()
-    const mine = (await (await call(ACCOUNT_PATHS.export, PLAYER)).json()) as AccountExport
+    const exportOf = (): Promise<AccountExport> => accountExportOf({ SHARED: db as never }, PLAYER)
+    const mine = await exportOf()
     expect(mine.pilots).toEqual([{ id: 'p1' }])
-    expect(mine.games).toEqual([{ gameId: 'g-1', mediator: true }])
+    expect(mine.games).toEqual([{ gameId: 'g-1', mediator: true, kithTable: null }])
     // A Game the room noted whose publish has not landed is the player's too.
     noted = ['g-2']
-    const both = (await (await call(ACCOUNT_PATHS.export, PLAYER)).json()) as AccountExport
+    const both = await exportOf()
     expect(both.games).toEqual([
-      { gameId: 'g-2', mediator: false },
-      { gameId: 'g-1', mediator: true },
+      { gameId: 'g-2', mediator: false, kithTable: null },
+      { gameId: 'g-1', mediator: true, kithTable: null },
     ])
     expect(mine.homebrewReports).toEqual([])
+  })
+
+  test('export: a Mediator in more Games than D1 binds at once still gets their Kith links', async () => {
+    noted = Array.from({ length: 150 }, (_, n) => `g-${n}`)
+    await db
+      .prepare(
+        "insert into kith_links (game_id, kith_campaign_id, linked_at) values ('g-140', 'kith-140', 1)"
+      )
+      .run()
+    const mine = await accountExportOf({ SHARED: db as never }, PLAYER)
+    expect(mine.games).toHaveLength(150)
+    expect(mine.games.find((g) => g.gameId === 'g-140')?.kithTable).toBe('kith-140')
+  })
+
+  test('export: every section deletion takes from the shared database, and nobody else’s', async () => {
+    const run = (sql: string, ...binds: unknown[]) =>
+      db
+        .prepare(sql)
+        .bind(...binds)
+        .run()
+    for (const owner of ['d-1', 'd-2']) {
+      await run(
+        "insert into homebrew_patterns (app_id, owner_id, chassis_ref, name, body, made_by, shared_at) values (?1, ?2, 'c', 'Lark', '{\"a\":1}', 'rosa', 5)",
+        `hb-${owner}`,
+        owner
+      )
+      await run(
+        "insert into crew_patterns (app_id, owner_id, game_id, body, made_by, shared_at) values (?1, ?2, 'g-1', '{}', 'rosa', null)",
+        `cp-${owner}`,
+        owner
+      )
+      await run(
+        "insert into public_sheets (kind, app_id, owner_id, page, preview, created_at, updated_at) values ('pilot', ?1, ?2, '/p/', 'x', 1, 2)",
+        `ps-${owner}`,
+        owner
+      )
+      await run(
+        'insert into channel_bindings (channel_id, game_id, bound_by, channel_name, bound_at) values (?1, null, ?2, ?3, 3)',
+        `ch-${owner}`,
+        owner,
+        'table'
+      )
+      await run(
+        "insert into kith_provisions (discord_id, kith_campaign_id, game_id, made_at) values (?1, ?2, 'g-1', 4)",
+        owner,
+        `k-${owner}`
+      )
+    }
+    await run(
+      "insert into memberships (game_id, discord_id, mediator, organizer) values ('g-1', 'd-1', 1, 1)"
+    )
+    await run(
+      "insert into kith_links (game_id, kith_campaign_id, linked_at) values ('g-1', 'kith-1', 6)"
+    )
+    await run(
+      "insert into kith_adoptions (game_id, kith_campaign_id, discord_id, adopted_at) values ('g-1', 'kith-1', 'd-1', 7)"
+    )
+    await run(
+      "insert into account_totals (discord_id, pilots, mechs, crawlers, npcs, patterns, updated_at) values ('d-1', 2, 1, 0, 0, 1, 8)"
+    )
+    await run(
+      "insert into feedback (sender, source, kind, text, created_at) values ('discord:d-1', 'site', 'report', 'Broke', 9), ('user:u-1', 'site', 'suggestion', 'Old', 10), ('discord:d-2', 'site', 'report', 'Not mine', 11)"
+    )
+    const mine = await accountExportOf({ SHARED: db as never }, PLAYER)
+    expect(mine.games).toEqual([{ gameId: 'g-1', mediator: true, kithTable: 'kith-1' }])
+    expect(mine.homebrew).toEqual([
+      { appId: 'hb-d-1', chassis: 'c', name: 'Lark', madeBy: 'rosa', sharedAt: 5, body: { a: 1 } },
+    ])
+    expect(mine.crewPatterns).toEqual([
+      { appId: 'cp-d-1', gameId: 'g-1', madeBy: 'rosa', sharedAt: null, body: {} },
+    ])
+    expect(mine.publicSheets).toEqual([
+      { kind: 'pilot', appId: 'ps-d-1', page: '/p/', createdAt: 1, updatedAt: 2 },
+    ])
+    expect(mine.discordChannels).toEqual([
+      { channelId: 'ch-d-1', guildId: null, channelName: 'table', gameId: null, boundAt: 3 },
+    ])
+    expect(mine.kithProvisions).toEqual([{ kithTable: 'k-d-1', gameId: 'g-1', madeAt: 4 }])
+    expect(mine.kithAdoptions).toEqual([{ kithTable: 'kith-1', gameId: 'g-1', adoptedAt: 7 }])
+    expect(mine.totals).toEqual({
+      pilots: 2,
+      mechs: 1,
+      crawlers: 0,
+      npcs: 0,
+      patterns: 1,
+      updated_at: 8,
+    })
+    expect(mine.feedback.map((f) => f.text)).toEqual(['Broke', 'Old'])
   })
 
   test('feedback waits under the Discord id; a short note is refused in its words', async () => {
