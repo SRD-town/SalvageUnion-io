@@ -152,6 +152,8 @@ export default defineConfig({
         head: { require: ['title'] },
         // The Worker's catch-all would pass every link: the app's route tree says what it answers.
         deadLinks: { onDemand: APP_ANSWERS },
+        // The build carries its 404 page (404.html): the Worker's miss (`notFoundPage`) reads it.
+        notFound: true,
       },
     }),
   ],
