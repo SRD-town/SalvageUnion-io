@@ -1230,10 +1230,10 @@ describe('Safety (Core Book pp.12-13)', () => {
 describe('Kith (ADR-070)', () => {
   test('an unlinked Game says it is powered by kith.town, and asks nothing of a player', async () => {
     await renderHub()
-    expect(heading('Kith')).toBeTruthy()
-    const powered = screen.getByRole('link', { name: 'Powered by kith.town' })
+    expect(heading('Kith.town')).toBeTruthy()
+    const powered = screen.getByRole('link', { name: 'Powered by Kith.town' })
     expect(powered.getAttribute('href')).toBe('https://kith.town/')
-    expect(screen.queryByLabelText('Kith table address')).toBeNull()
+    expect(screen.queryByLabelText('Kith.town table address')).toBeNull()
   })
 
   test('a linked Game shows the Kith table, its next session and the answers to it', async () => {
@@ -1268,7 +1268,7 @@ describe('Kith (ADR-070)', () => {
 
   test('the Mediator is offered the address box', async () => {
     await renderHub({ 'games.get': { ...GAME, mediator: true, tableRunner: true } })
-    expect(screen.getByLabelText('Kith table address')).toBeTruthy()
+    expect(screen.getByLabelText('Kith.town table address')).toBeTruthy()
   })
 
   test('a linked Game shows the recaps written on Kith, and none for an unwritten session', async () => {
@@ -1309,7 +1309,7 @@ describe('Kith (ADR-070)', () => {
 
   test('the Mediator links the Game by its Kith address, then can unlink it', async () => {
     await renderHub({ 'games.get': { ...GAME, mediator: true, tableRunner: true } })
-    fireEvent.change(screen.getByLabelText('Kith table address'), {
+    fireEvent.change(screen.getByLabelText('Kith.town table address'), {
       target: { value: ' https://kith.town/table/campaign/hollow ' },
     })
     kithSide = { campaignId: 'hollow', table: null }

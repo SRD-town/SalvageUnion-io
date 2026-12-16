@@ -33,13 +33,13 @@ import { bindablePlaces } from './launchBinding'
 
 /** What linking, or answering, refuses with: the player's words. */
 const KITH_REFUSALS = {
-  notALink: 'That is not a Kith table’s address: copy it from the table’s page on kith.town.',
-  unreachable: 'Kith can’t be reached just now: try again in a moment.',
-  notFound: 'Kith has no such table you can see, or can’t be reached just now.',
-  notYours: 'Only someone who runs that table on Kith can link this Game to it.',
+  notALink: 'That is not a Kith.town table’s address: copy it from the table’s page on kith.town.',
+  unreachable: 'Kith.town can’t be reached just now: try again in a moment.',
+  notFound: 'Kith.town has no such table you can see, or can’t be reached just now.',
+  notYours: 'Only someone who runs that table on Kith.town can link this Game to it.',
   notMediator: 'Only the Game’s Mediator can link it to Kith.',
-  notLinked: 'This Game is not linked to a Kith table.',
-  notNext: 'That is not the Kith table’s next session.',
+  notLinked: 'This Game is not linked to a Kith.town table.',
+  notNext: 'That is not the Kith.town table’s next session.',
   notInGame: 'That Game could not be found, or you are not in it.',
 } as const
 
@@ -75,7 +75,7 @@ function gateway(kith: KithBinding, viewer: string): KithClient {
       fetch: (request) =>
         new Promise<Response>((resolve, reject) => {
           const timer = setTimeout(
-            () => reject(new Error('Kith did not answer in time')),
+            () => reject(new Error('Kith.town did not answer in time')),
             KITH_TIMEOUT_MS
           )
           kith
