@@ -21,7 +21,7 @@ const EDGE = 18
  * The foot band: the chapter colours in the book's order, as `BrandCard`'s
  * foot (`CHAPTER_BAND_COLOR`'s rules, pilot, mech, crawler and denizen).
  */
-const FOOT_TONES = [color.wkLine, color.pilot, color.mech, color.crawler, color.denizenBand]
+export const FOOT_TONES = [color.wkLine, color.pilot, color.mech, color.crawler, color.denizenBand]
 const FOOT_TOP = 388
 
 /**
@@ -35,32 +35,32 @@ const MASKABLE_FOOT_TOP = 352
 const MASKABLE_FOOT_LEFT = 76
 const MASKABLE_FOOT_STEP = 72
 
-type Rect = readonly [x: number, y: number, width: number, height: number]
+export type Rect = readonly [x: number, y: number, width: number, height: number]
 
 // Each letter is 72 × 100 units with 20-unit strokes; the cuts are the
 // stencil breaks, drawn in the ground colour. U sits 88 units right of S.
-const S_STROKES: readonly Rect[] = [
+export const S_STROKES: readonly Rect[] = [
   [0, 0, 72, 20],
   [0, 40, 72, 20],
   [0, 80, 72, 20],
   [0, 0, 20, 50],
   [52, 50, 20, 50],
 ]
-const S_CUTS: readonly Rect[] = [
+export const S_CUTS: readonly Rect[] = [
   [50, 0, 8, 20],
   [14, 80, 8, 20],
 ]
-const U_STROKES: readonly Rect[] = [
+export const U_STROKES: readonly Rect[] = [
   [88, 0, 20, 80],
   [140, 0, 20, 80],
   [88, 80, 72, 20],
 ]
-const U_CUTS: readonly Rect[] = [
+export const U_CUTS: readonly Rect[] = [
   [88, 52, 20, 8],
   [140, 52, 20, 8],
 ]
 /** The glyph pair's width in letter units (S 72 + gap 16 + U 72). */
-const GLYPHS_WIDTH = 160
+export const GLYPHS_WIDTH = 160
 
 const rect = ([x, y, w, h]: Rect, fill: string) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`
