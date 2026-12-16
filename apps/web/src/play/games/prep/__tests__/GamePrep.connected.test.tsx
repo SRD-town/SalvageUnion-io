@@ -144,7 +144,7 @@ describe('who may open a Game’s Prep', () => {
     await renderPrep()
     expect(screen.getByRole('heading', { level: 1, name: 'Prep' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Back to Game' }).getAttribute('href')).toBe(
-      '/campaigns/g1'
+      '/campaigns/g1?tab=table'
     )
     expect(screen.queryByRole('link', { name: 'Mediate' })).toBeNull()
     expect(screen.queryByText('Game notes')).toBeNull()
@@ -155,7 +155,7 @@ describe('who may open a Game’s Prep', () => {
     await renderPrep()
     expect(screen.getByText(/A Game’s Prep is its Mediator’s/)).toBeTruthy()
     const back = screen.getAllByRole('link', { name: 'Back to Game' })
-    expect(back.every((a) => a.getAttribute('href') === '/campaigns/g1')).toBe(true)
+    expect(back.every((a) => a.getAttribute('href') === '/campaigns/g1?tab=table')).toBe(true)
     expect(screen.queryByText('Game notes')).toBeNull()
   })
 
