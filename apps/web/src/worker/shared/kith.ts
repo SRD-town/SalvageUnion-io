@@ -276,8 +276,12 @@ export async function kithTable(
   const campaignId = await kithLinkOf(deps.db, a.gameId)
   const side = await kithSideOf(deps, who, seat, a.gameId, campaignId)
   // Hidden by its Mediator, linked yet or not: nobody's page shows it. It was still read,
-  // so a player's missing seat there is still mended.
-  return (await kithHidden(deps.db, a.gameId)) ? { campaignId, table: null, hidden: true } : side
+  // so a player's missing seat there is still mended, and their pilot still goes on it
+  // (the page asks `kith.character` only for a table it was shown).
+  if (!(await kithHidden(deps.db, a.gameId))) return side
+  if (side.table?.member && campaignId !== null)
+    await later(deps, syncKithCharacter(deps, who, a.gameId, campaignId))
+  return { campaignId, table: null, hidden: true }
 }
 
 async function kithSideOf(

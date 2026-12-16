@@ -798,7 +798,7 @@ describe('a Game run on Kith (ADR-070)', () => {
   })
 
   test('the Mediator hides the Kith.town section for everyone and shows it again; a player may not', async () => {
-    const { call, deps, gameId } = await linkedWorld()
+    const { call, deps, game, gameId, kith } = await linkedWorld()
     await call('kith.link', { gameId, link: 'hollow' })
     expect(await gameCall('kith.hide', { gameId, hidden: true }, PLAYER, deps)).toEqual({
       ok: false,
@@ -809,12 +809,19 @@ describe('a Game run on Kith (ADR-070)', () => {
       table: null,
       hidden: true,
     })
-    // Still run on Kith.town: only the section is hidden, for the player too.
+    // Still run on Kith.town: only the section is hidden, for the player too, whose pilot
+    // still goes on their seat there.
+    await game(gameId).act(PLAYER.discordId, 'createUnit', {
+      id: 'p1',
+      kind: 'pilot',
+      body: pilotFixture({ id: 'p1', name: 'Brick' }),
+    } as never)
     expect(await call('kith.table', { gameId }, PLAYER)).toEqual({
       campaignId: 'hollow',
       table: null,
       hidden: true,
     })
+    expect(kith.writes.filter((w) => w.path === '/homes/hollow/character')).toHaveLength(1)
     expect(await call('kith.hide', { gameId, hidden: false })).toMatchObject({
       campaignId: 'hollow',
       table: { name: 'The Hollow Crown' },
