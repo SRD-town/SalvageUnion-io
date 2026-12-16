@@ -149,8 +149,9 @@ export async function seatAt(
   discordId: string,
   { unasked = false }: { unasked?: boolean } = {}
 ): Promise<boolean> {
-  if (!isKithPerson(discordId) || !(await kithKnows(db, discordId))) return false
+  if (!isKithPerson(discordId)) return false
   try {
+    if (!(await kithKnows(db, discordId))) return false
     const link = await db
       .prepare('select kith_campaign_id from kith_links where game_id = ?1')
       .bind(gameId)

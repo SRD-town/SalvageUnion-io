@@ -86,14 +86,16 @@ type Someone = Pick<ProvisionInput, 'discordId' | 'aliases' | 'name' | 'avatarUr
  * them signs in to (by Discord id, or tied to their Kith account), made now as
  * their first sign-in makes it if need be (`accountForPerson`).
  */
-function accountOf(
+async function accountOf(
   sql: Sql,
   input: Someone,
   now: number
 ): Promise<{ accountId: string; person: string }> {
+  const names = await fromKith(sql, [input.discordId, ...input.aliases])
+  if (names.length === 0) throw new ProvisionRefusal('Not a Kith.town account')
   return accountForPerson(
     sql,
-    [input.discordId, ...input.aliases],
+    names,
     { name: input.name.trim() || null, avatarUrl: input.avatarUrl },
     now,
     HAND_OFF
@@ -101,19 +103,32 @@ function accountOf(
 }
 
 /**
- * The rooms' name here for somebody Kith names by `names`, or null when nobody
- * here signs in as them. Only an account Kith could name: one with Discord, or
- * one tied to Kith. An `account:` name is in Kith's namespace, never this
- * site's own account ids.
+ * Kith's names for somebody, less any `account:<id>` that is this site's own
+ * account `<id>` (one with neither Discord nor a tie to Kith): an `account:`
+ * name from Kith is Kith's account id, never one of this site's.
  */
+export async function fromKith(sql: Sql, names: readonly string[]): Promise<string[]> {
+  const kept: string[] = []
+  for (const name of names) {
+    if (name.startsWith('account:')) {
+      const own = await sql.first<{ own: number }>(
+        'select 1 as own from accounts where account_id = ? and discord_id is null and central_id is null',
+        name.slice('account:'.length)
+      )
+      if (own !== null) continue
+    }
+    kept.push(name)
+  }
+  return kept
+}
+
+/** The rooms' name here for somebody Kith names by `names`, or null when nobody here signs in as them. */
 export async function personHere(sql: Sql, names: readonly string[]): Promise<string | null> {
-  if (names.length === 0) return null
-  const accountId = await accountIdOfPerson(sql, names, HAND_OFF)
+  const kith = await fromKith(sql, names)
+  if (kith.length === 0) return null
+  const accountId = await accountIdOfPerson(sql, kith, HAND_OFF)
   const account = accountId === null ? null : await accountById(sql, accountId)
-  if (account === null) return null
-  const kithKnows =
-    account.discordId !== null || account.centralId?.startsWith(`${HAND_OFF.trusts}:`) === true
-  return kithKnows ? personOfAccount(account, HAND_OFF.trusts) : null
+  return account === null ? null : personOfAccount(account, HAND_OFF.trusts)
 }
 
 /** A Game they mediate that they linked to the Kith table themselves, first linked. */
@@ -333,8 +348,9 @@ export async function adopt(
   if (off !== null) throw new ProvisionRefusal(TAKEN_OFF)
   // Who runs the Game, as the rooms here name them (Kith's name for them may differ:
   // a Discord attached on Kith since). Nobody here signs in as them: they run nothing.
-  const discordId =
-    (await personHere(deps.sql, [asked.discordId, ...asked.aliases])) ?? asked.discordId
+  const kith = await fromKith(deps.sql, [asked.discordId, ...asked.aliases])
+  if (kith.length === 0) throw new ProvisionRefusal('Not a Kith.town account')
+  const discordId = (await personHere(deps.sql, kith)) ?? (kith[0] as string)
   const before = await adoption()
   const done = () =>
     deps.db.prepare('update kith_adoptions set bound = 1 where game_id = ?1').bind(gameId).run()
@@ -419,7 +435,7 @@ export async function seat(
   deps: KithSiteDeps,
   now: number = Date.now()
 ): Promise<Provisioned> {
-  const names = kithNames(raw)
+  const names = await fromKith(deps.sql, kithNames(raw))
   const { kithCampaignId } = raw ?? {}
   if (names.length === 0) throw new ProvisionRefusal('Not a Kith.town account')
   if (typeof kithCampaignId !== 'string' || !KITH_CAMPAIGN_ID.test(kithCampaignId))

@@ -109,6 +109,18 @@ describe('KithSite.account', () => {
       "insert into accounts (account_id, discord_id, central_id, name, created_at, updated_at) values ('u-3', null, null, 'Sam', 1, 1)"
     )
     expect((await site.account({ discordId: 'account:u-3' })).held).toBe(false)
+    expect(
+      await site.provision({
+        discordId: 'account:u-3',
+        name: 'Sam',
+        avatarUrl: null,
+        kithCampaignId: 'hollow-crown',
+        campaignName: 'The Hollow Crown',
+      })
+    ).toEqual({
+      ok: false,
+      refusal: 'Not a Kith.town account',
+    })
   })
 })
 
