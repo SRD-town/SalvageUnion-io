@@ -1,3 +1,4 @@
+import { kithAccountSettings } from 'kithtown'
 import type { CSSProperties, ReactNode } from 'react'
 import { useRef, useState } from 'react'
 import { Cluster, ConfirmDialog, FieldError, PageShell } from '../../components/app'
@@ -20,6 +21,9 @@ import { buildAccountCopy } from '../../messages/build-account'
 import { useSync } from '../../replica/syncContext'
 import { SignInControl } from './SignInControl'
 import { useSignOut } from './useSignOut'
+
+/** What Kith.town owns for this account: sign-ins, email and notifications, set there once. */
+const KITH = kithAccountSettings('SalvageUnion.io')
 
 /**
  * The settings screen (ADR-030 §6), at `/settings`: profile, export, delete.
@@ -145,6 +149,17 @@ function SignedInAccount() {
         <Text as="p" variant="hint" role="status" style={NOTE}>
           {saved ? buildAccountCopy('saved') : ''}
         </Text>
+      </Section>
+
+      <Section id="settings-kith" title={KITH.heading}>
+        <Text variant="hint" style={NOTE}>
+          {KITH.body}
+        </Text>
+        <Cluster gap={8}>
+          <Button className={ACTION} href={KITH.href}>
+            {KITH.label}
+          </Button>
+        </Cluster>
       </Section>
 
       <Section id="settings-data" title={buildAccountCopy('yourData')}>
