@@ -36,11 +36,32 @@ export function AppLink({ href, children, ref, ...rest }: AppLinkProps) {
     )
   }
 
+  // The router reads `to` as a pathname alone, so a query or a hash in `href`
+  // goes in as the router's own search and hash, parsed as it parses an
+  // address: then the link matches its route and knows when it is open.
+  const { path, query, hash } = splitHref(href)
   return (
-    <Link ref={ref} to={href as LinkProps['to']} {...rest}>
+    <Link
+      ref={ref}
+      to={path as LinkProps['to']}
+      {...(query === '' ? {} : { search: router.options.parseSearch(query) as never })}
+      {...(hash === '' ? {} : { hash })}
+      {...rest}
+    >
       {children}
     </Link>
   )
+}
+
+/** `href`'s path, its query (with its `?`, or '') and its hash (without its `#`, or ''). */
+function splitHref(href: string): { path: string; query: string; hash: string } {
+  const hashAt = href.indexOf('#')
+  const beforeHash = hashAt === -1 ? href : href.slice(0, hashAt)
+  const hash = hashAt === -1 ? '' : href.slice(hashAt + 1)
+  const queryAt = beforeHash.indexOf('?')
+  return queryAt === -1
+    ? { path: beforeHash, query: '', hash }
+    : { path: beforeHash.slice(0, queryAt), query: beforeHash.slice(queryAt), hash }
 }
 
 /**
