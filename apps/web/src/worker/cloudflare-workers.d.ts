@@ -1,7 +1,7 @@
 /**
  * `cloudflare:workers` for this workspace, whose tsconfig carries the DOM's
- * globals rather than workerd's: only what the rooms and the bot's gateway
- * use, typed from `@cloudflare/workers-types`' module entry (which declares no
+ * globals rather than workerd's: only what the rooms, the bot's gateway and
+ * the Games calls use, typed from `@cloudflare/workers-types`' module entry (which declares no
  * globals).
  */
 declare module 'cloudflare:workers' {
@@ -42,6 +42,8 @@ declare module 'cloudflare:workers' {
 
   /** This Worker's own classes, by name (`exports` in `wrangler.jsonc`). */
   export const exports: Record<string, DurableObjectNamespace | undefined>
+  /** Keep the request's Worker alive for `promise`, after its answer (the module-level `ctx.waitUntil`). */
+  export function waitUntil(promise: Promise<unknown>): void
 
   /** The Worker's bindings, vars and secrets (`src/worker/env.ts` types them). */
   export const env: unknown

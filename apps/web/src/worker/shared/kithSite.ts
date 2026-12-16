@@ -219,12 +219,17 @@ export async function provision(
     if (made === null || !made.ok)
       throw new ProvisionRefusal(made?.ok === false ? made.refusal : 'The Game could not be made')
   }
-  // The link, unless the Game was linked since to another table: their own choice holds.
+  // The link, unless the Game was linked since to another table or its Mediator took
+  // it off Kith (`kith_unlinked`): their own choice holds.
   const current = await deps.db
-    .prepare('select kith_campaign_id from kith_links where game_id = ?1')
+    .prepare(
+      `select (select kith_campaign_id from kith_links where game_id = ?1) as kith_campaign_id,
+              exists (select 1 from kith_unlinked where game_id = ?1) as off`
+    )
     .bind(gameId)
-    .first<{ kith_campaign_id: string }>()
-  if (current === null || current.kith_campaign_id === input.kithCampaignId) {
+    .first<{ kith_campaign_id: string | null; off: number }>()
+  const linked = current?.kith_campaign_id ?? null
+  if (current?.off !== 1 && (linked === null || linked === input.kithCampaignId)) {
     await deps.db
       .prepare(
         `insert into kith_links (game_id, kith_campaign_id, linked_at) values (?1, ?2, ?3)
@@ -260,7 +265,9 @@ type Adoption = { game_id: string; kith_campaign_id: string; bound: number }
  * before they have. Only for a Game they run (`RUNS`), and never over a link
  * already made: a Game linked to another table keeps it, and Kith is told why.
  * Done once (`kith_adoptions`, one per Game and per table): asked again, it
- * answers as it stands, so an unlink or unbind since holds.
+ * answers as it stands, so an unlink or unbind since holds. A Game its
+ * Mediator took off Kith.town (`kith_unlinked`) is refused, which Kith keeps
+ * as the row's settled answer and does not ask again.
  */
 export async function adopt(
   raw: unknown,
@@ -284,6 +291,12 @@ export async function adopt(
       throw new ProvisionRefusal('That Game was linked to another Kith.town table')
     return rows.length > 0
   }
+  // Taken off Kith.town by its Mediator: it stays off.
+  const off = await deps.db
+    .prepare('select 1 as off from kith_unlinked where game_id = ?1')
+    .bind(gameId)
+    .first<{ off: number }>()
+  if (off !== null) throw new ProvisionRefusal('Its Mediator took that Game off Kith.town')
   const before = await adoption()
   const done = () =>
     deps.db.prepare('update kith_adoptions set bound = 1 where game_id = ?1').bind(gameId).run()
@@ -305,6 +318,7 @@ export async function adopt(
           `insert into kith_adoptions (game_id, kith_campaign_id, discord_id, adopted_at, bound)
            select ?1, ?3, ?2, ?4, ?5 where ${RUNS}
              and not exists (select 1 from kith_links where game_id = ?1 and kith_campaign_id != ?3)
+             and not exists (select 1 from kith_unlinked where game_id = ?1)
            on conflict do nothing`
         )
         // A link they made by hand to this table bound its own channel already.
@@ -314,6 +328,7 @@ export async function adopt(
           `insert into kith_links (game_id, kith_campaign_id, linked_at)
            select ?1, ?3, ?4 where ${RUNS}
              and exists (select 1 from kith_adoptions where game_id = ?1 and kith_campaign_id = ?3)
+             and not exists (select 1 from kith_unlinked where game_id = ?1)
            on conflict (game_id) do nothing`
         )
         .bind(gameId, discordId, kithCampaignId, now),

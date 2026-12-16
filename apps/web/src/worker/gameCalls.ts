@@ -3,6 +3,7 @@
  * cookie's player (`./shared/gameCalls.ts` has the calls and their rules).
  */
 
+import { waitUntil } from 'cloudflare:workers'
 import type { BotRelay } from 'game-domain/botWire'
 import type { KithBinding } from 'kithtown/client'
 import type { Identity } from './auth/index'
@@ -41,6 +42,8 @@ export async function serveGameCall(
     account: (discordId) => rooms().AccountRoom.getByName(discordId) as unknown as AccountStub,
     bot: env.BOT,
     kith: env.KITH,
+    // A new Game's Kith.town side is asked for after the answer.
+    defer: (work) => waitUntil(work),
     newId: () => crypto.randomUUID(),
   }
   try {

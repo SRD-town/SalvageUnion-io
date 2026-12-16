@@ -1227,105 +1227,131 @@ describe('Safety (Core Book pp.12-13)', () => {
   })
 })
 
+const HOLLOW = {
+  campaignId: 'hollow',
+  name: 'The Hollow Crown',
+  url: 'https://kith.town/table/campaign/hollow',
+  member: true,
+  runs: false,
+  channel: null,
+  recent: [
+    { sessionId: 's-2', number: 2, startsAt: 1_700_100_000, title: null, recaps: [] },
+    {
+      sessionId: 's-1',
+      number: 1,
+      startsAt: 1_700_000_000,
+      title: 'Into the Hollow',
+      recaps: [
+        {
+          author: { id: '1', name: 'Sam', avatarUrl: null },
+          body: 'We salvaged the crawler.',
+          writtenAt: 1_700_010_000,
+        },
+      ],
+    },
+  ],
+  next: {
+    sessionId: 's-3',
+    title: 'Session 3',
+    startsAt: 1_800_000_000,
+    tally: { in: 2, maybe: 1, out: 0 },
+    canAnswer: true,
+    myIntent: 'in',
+  },
+}
+
+/** The kit's Kith section on the page, and the campaign it was handed. */
+function kithCard() {
+  const card = document.querySelector('st-campaign-card') as
+    | (HTMLElement & { variant?: string; campaign?: Record<string, unknown> })
+    | null
+  if (!card) throw new Error('no Kith section')
+  return card
+}
+
 describe('Kith (ADR-070)', () => {
-  test('an unlinked Game says it is powered by kith.town, and asks nothing of a player', async () => {
-    await renderHub()
+  test('a Game not linked yet says it is powered by kith.town, and asks nothing of anybody', async () => {
+    await renderHub({ 'games.get': { ...GAME, mediator: true, tableRunner: true } })
     expect(heading('Kith.town')).toBeTruthy()
     const powered = screen.getByRole('link', { name: 'Powered by Kith.town' })
     expect(powered.getAttribute('href')).toBe('https://kith.town/')
-    expect(screen.queryByLabelText('Kith.town table address')).toBeNull()
+    // Kith.town sets the Game up on its own: nothing to paste or link.
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(document.querySelector('st-campaign-card')).toBeNull()
+    // Its Mediator can still keep it off Kith.town before Kith links it.
+    expect(screen.getByRole('button', { name: 'Stop running it on Kith.town' })).toBeTruthy()
   })
 
-  test('a linked Game shows the Kith table, its next session and the answers to it', async () => {
+  test('a Game taken off Kith.town says so, with nothing left to stop', async () => {
     await renderHub({
-      'kith.table': {
-        campaignId: 'hollow',
-        table: {
-          campaignId: 'hollow',
-          name: 'The Hollow Crown',
-          url: 'https://kith.town/table/campaign/hollow',
-          member: true,
-          runs: false,
-          channel: null,
-          recent: [],
-          next: {
-            sessionId: 's-1',
-            title: 'Session 4',
-            startsAt: 1_800_000_000,
-            tally: { in: 2, maybe: 1, out: 0 },
-            canAnswer: true,
-            myIntent: 'in',
-          },
-        },
-      },
+      'games.get': { ...GAME, mediator: true, tableRunner: true },
+      'kith.table': { campaignId: null, table: null, off: true },
     })
-    expect(screen.getByRole('link', { name: 'The Hollow Crown' }).getAttribute('href')).toBe(
-      'https://kith.town/table/campaign/hollow'
-    )
-    expect(screen.getByText(/2 in, 1 maybe, 0 out\./)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'In' }).getAttribute('aria-pressed')).toBe('true')
+    expect(
+      await screen.findByText('Its Mediator took this Game off Kith.town. It plays on here alone.')
+    ).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Stop running it on Kith.town' })).toBeNull()
   })
 
-  test('the Mediator is offered the address box', async () => {
-    await renderHub({ 'games.get': { ...GAME, mediator: true, tableRunner: true } })
-    expect(screen.getByLabelText('Kith.town table address')).toBeTruthy()
+  test("a linked Game shows the kit's Kith section: next session, answers, latest recap", async () => {
+    await renderHub({ 'kith.table': { campaignId: 'hollow', table: HOLLOW } })
+    await waitFor(() => kithCard())
+    const card = kithCard()
+    expect(card.variant).toBe('member')
+    expect(card.campaign).toMatchObject({
+      name: 'The Hollow Crown',
+      url: 'https://kith.town/table/campaign/hollow',
+      role: 'player',
+      tally: { in: 2, maybe: 1, out: 0 },
+      answer: 'in',
+      recap: { session: 1, text: 'We salvaged the crawler.' },
+    })
+    expect(heading('Kith.town')).toBeTruthy()
   })
 
-  test('a linked Game shows the recaps written on Kith, and none for an unwritten session', async () => {
-    await renderHub({
-      'kith.table': {
-        campaignId: 'hollow',
-        table: {
-          campaignId: 'hollow',
-          name: 'The Hollow Crown',
-          url: 'https://kith.town/table/campaign/hollow',
-          member: true,
-          runs: false,
-          channel: null,
-          next: null,
-          recent: [
-            { sessionId: 's-2', number: 2, startsAt: 1_700_100_000, title: null, recaps: [] },
-            {
-              sessionId: 's-1',
-              number: 1,
-              startsAt: 1_700_000_000,
-              title: 'Into the Hollow',
-              recaps: [
-                {
-                  author: { id: '1', name: 'Sam', avatarUrl: null },
-                  body: 'We salvaged the crawler.',
-                  writtenAt: 1_700_010_000,
-                },
-              ],
-            },
-          ],
-        },
-      },
-    })
-    expect(screen.getByText('Into the Hollow')).toBeTruthy()
-    expect(screen.getByText('We salvaged the crawler.')).toBeTruthy()
-    expect(document.querySelectorAll('blockquote')).toHaveLength(1)
-  })
-
-  test('the Mediator links the Game by its Kith address, then can unlink it', async () => {
-    await renderHub({ 'games.get': { ...GAME, mediator: true, tableRunner: true } })
-    fireEvent.change(screen.getByLabelText('Kith.town table address'), {
-      target: { value: ' https://kith.town/table/campaign/hollow ' },
-    })
-    kithSide = { campaignId: 'hollow', table: null }
+  test('an answer picked in the Kith section goes to Kith through the Game', async () => {
+    await renderHub({ 'kith.table': { campaignId: 'hollow', table: HOLLOW } })
+    await waitFor(() => kithCard())
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Link' }))
+      kithCard().dispatchEvent(
+        new CustomEvent('st-answer', { detail: { answer: 'out' }, bubbles: true, composed: true })
+      )
     })
     expect(mutations).toContainEqual({
-      name: 'kith.link',
-      args: { gameId: 'g1', link: 'https://kith.town/table/campaign/hollow' },
+      name: 'kith.answer',
+      args: { gameId: 'g1', sessionId: 's-3', intent: 'out' },
+    })
+  })
+
+  test('the Mediator can take a linked Game off Kith.town; a player cannot', async () => {
+    await renderHub({ 'kith.table': { campaignId: 'hollow', table: HOLLOW } })
+    expect(screen.queryByRole('button', { name: 'Stop running it on Kith.town' })).toBeNull()
+  })
+
+  test('the Mediator takes a linked Game off Kith.town, and it plays on here', async () => {
+    await renderHub({
+      'games.get': { ...GAME, mediator: true, tableRunner: true },
+      'kith.table': { campaignId: 'hollow', table: HOLLOW },
     })
     kithSide = { campaignId: null, table: null }
     await act(async () => {
-      fireEvent.click(await screen.findByRole('button', { name: 'Unlink' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Stop running it on Kith.town' }))
+    })
+    // Asked first: nothing goes until the Mediator says yes in the dialog.
+    expect(mutations.some((m) => m.name === 'kith.link')).toBe(false)
+    expect(await screen.findByText('Stop running this Game on Kith.town?')).toBeTruthy()
+    const yes = screen.getAllByRole('button', { name: 'Stop running it on Kith.town' }).at(-1)
+    await act(async () => {
+      if (yes) fireEvent.click(yes)
     })
     expect(mutations).toContainEqual({ name: 'kith.link', args: { gameId: 'g1', link: null } })
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Unlink' })).toBeNull())
+    await waitFor(() => expect(document.querySelector('st-campaign-card')).toBeNull())
+  })
+
+  test('a Game whose Kith.town table cannot be read says so, and plays on', async () => {
+    await renderHub({ 'kith.table': { campaignId: 'hollow', table: null } })
+    expect(screen.getByText(/Kith.town may also be away just now/)).toBeTruthy()
+    expect(document.querySelector('st-campaign-card')).toBeNull()
   })
 })
 

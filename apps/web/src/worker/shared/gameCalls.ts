@@ -44,7 +44,7 @@ import type { SharedDb } from './db'
 import { CALL_ARGS } from './gameCallArgs'
 import { gameOfInvite, gamesOf, memberAccountNames, membershipOf } from './games'
 import type { KithIntent } from './kith'
-import { answerKith, kithCharacter, kithTable, linkKith, noteKithRemoval } from './kith'
+import { answerKith, kithCharacter, kithTable, linkKith, noteKithRemoval, setUpLater } from './kith'
 import { bindablePlaces, bindHere, bindPicked, launchAnswer } from './launchBinding'
 import { bringBack } from './rejoin'
 
@@ -65,6 +65,8 @@ export type CallDeps = {
   bot: BotRelay | undefined
   /** Kith's gateway (`wrangler.jsonc` `KITH`, ADR-070); unbound, a Game plays on without Kith. */
   kith?: KithBinding | undefined
+  /** Work to finish after the answer (the Worker's `waitUntil`); unset, it is awaited. */
+  defer?: ((work: Promise<unknown>) => void) | undefined
   newId(): string
   /** Kith seating (`KithSite.seat`): a join that never clears a removal made here. */
   fromKith?: true
@@ -72,6 +74,7 @@ export type CallDeps = {
 
 type Caller = { discordId: string; accountId: string }
 type Call = (who: Caller, args: never, deps: CallDeps) => Promise<unknown>
+type Act = () => Promise<void>
 
 /** An act's value, or its refusal thrown for the answer. */
 async function act<N extends GameActName>(
@@ -106,9 +109,9 @@ const normalized = (code: string) => code.trim().toUpperCase()
 /**
  * Start Game `gameId` as the player: their account room notes it first, so
  * deleting the account finds it even if the Game's shared rows never land.
- * A refused start was never theirs, so the note goes again.
+ * A refused start was never theirs, so the note goes again. Then `setUpLater`.
  */
-async function started(who: Caller, gameId: string, deps: CallDeps, start: () => Promise<void>) {
+async function started(who: Caller, gameId: string, name: string, deps: CallDeps, start: Act) {
   const account = deps.account(who.discordId)
   await account.joinedGame(gameId)
   try {
@@ -117,7 +120,9 @@ async function started(who: Caller, gameId: string, deps: CallDeps, start: () =>
     if (error instanceof RoomRefusal) await account.leftGame(gameId)
     throw error
   }
-  return republished(deps.game(gameId), gameId)
+  const made = await republished(deps.game(gameId), gameId)
+  await setUpLater(kithDeps(deps), who, gameId, name)
+  return made
 }
 
 /** Have the room write its shared rows now, so the next list reads the change. */
@@ -171,6 +176,7 @@ const kithDeps = (deps: CallDeps) => ({
   game: (gameId: string) => deps.game(gameId) as never,
   kith: deps.kith,
   bot: deps.bot,
+  defer: deps.defer,
 })
 
 const CALLS = {
@@ -233,7 +239,7 @@ const CALLS = {
   ) => {
     const gameId = deps.newId()
     const profile = await profileOf(deps, who)
-    return started(who, gameId, deps, async () => {
+    return started(who, gameId, a.name, deps, async () => {
       // Its creator is its Mediator, the Game's GM (`roster.create`).
       await act(deps.game(gameId), who.discordId, 'create', { ...a, profile })
     })
@@ -362,7 +368,7 @@ const CALLS = {
   ) => {
     const gameId = deps.newId()
     const profile = await profileOf(deps, who)
-    return started(who, gameId, deps, async () => {
+    return started(who, gameId, a.name ?? '', deps, async () => {
       await act(deps.game(gameId), who.discordId, 'createFromTemplate', { ...a, profile })
     })
   },
