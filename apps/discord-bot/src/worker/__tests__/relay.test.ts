@@ -2,11 +2,8 @@ import { describe, expect, test } from 'bun:test'
 import { MessageFlags } from 'discord-api-types/v10'
 import type { ChannelPlace } from 'game-domain/botWire'
 import { BOT_RELAY_CHANNEL_PATH, BOT_RELAY_POST_ROLL_PATH } from 'game-domain/botWire'
-import type { RelayPostResult as PostRollRelayResponse } from 'kithtown/bot/relay'
-import {
-  RELAY_POST_ALERT_PATH as BOT_RELAY_POST_ALERT_PATH,
-  RELAY_POST_STOP_PATH as BOT_RELAY_POST_STOP_PATH,
-} from 'kithtown/bot/relay'
+import type { RelayPostResult } from 'kithtown/bot/relay'
+import { RELAY_POST_ALERT_PATH, RELAY_POST_STOP_PATH } from 'kithtown/bot/relay'
 import { Relay } from '../relay'
 import { withFetchStub } from './stubFetch'
 
@@ -59,7 +56,7 @@ describe('the post-roll relay', () => {
     })
 
     const res = await relay(relayRequest(ROLL))
-    const body = (await res.json()) as PostRollRelayResponse
+    const body = (await res.json()) as RelayPostResult
 
     expect(res.status).toBe(200)
     expect(body).toEqual({ ok: true, messageId: 'msg-1' })
@@ -93,7 +90,7 @@ describe('the post-roll relay', () => {
       Response.json({ message: 'Missing Access', code: 50001 }, { status: 403 })
     )
     const res = await relay(relayRequest(ROLL))
-    const body = (await res.json()) as PostRollRelayResponse
+    const body = (await res.json()) as RelayPostResult
     expect(body.ok).toBe(false)
     if (body.ok) return
     expect(body.status).toBe(403)
@@ -104,7 +101,7 @@ describe('the post-roll relay', () => {
     stubFetch(async () =>
       Response.json({ message: 'Unknown Channel', code: 10003 }, { status: 404 })
     )
-    const body = (await (await relay(relayRequest(ROLL))).json()) as PostRollRelayResponse
+    const body = (await (await relay(relayRequest(ROLL))).json()) as RelayPostResult
     expect(body).toMatchObject({ ok: false, status: 404 })
   })
 
@@ -131,7 +128,7 @@ describe('the post-roll relay', () => {
             headers: { 'retry-after': '1', 'x-ratelimit-scope': 'user' },
           })
     )
-    const answered = (await (await relay(relayRequest(ROLL))).json()) as PostRollRelayResponse
+    const answered = (await (await relay(relayRequest(ROLL))).json()) as RelayPostResult
     expect(answered.ok).toBe(false)
     if (answered.ok) return
     expect(answered.message).toContain(words)
@@ -141,7 +138,7 @@ describe('the post-roll relay', () => {
     stubFetch(async () => {
       throw new Error('connect ECONNREFUSED')
     })
-    const answered = (await (await relay(relayRequest(ROLL))).json()) as PostRollRelayResponse
+    const answered = (await (await relay(relayRequest(ROLL))).json()) as RelayPostResult
     expect(answered).toMatchObject({
       ok: false,
       status: null,
@@ -168,20 +165,20 @@ describe('the post-roll relay', () => {
     })
     const res = await relay(relayRequest(body))
     expect(res.status).toBe(400)
-    expect(((await res.json()) as PostRollRelayResponse).ok).toBe(false)
+    expect(((await res.json()) as RelayPostResult).ok).toBe(false)
     expect(called).toBe(false)
   })
 
   test('an unknown table is a failure with a reason, not a crash', async () => {
     const res = await relay(relayRequest({ ...ROLL, tableName: 'No Such Table' }))
-    const body = (await res.json()) as PostRollRelayResponse
+    const body = (await res.json()) as RelayPostResult
     expect(res.status).toBe(422)
     expect(body.ok).toBe(false)
   })
 })
 
 describe('the post-stop relay', () => {
-  const stop = (body: unknown) => relayRequest(body, BOT_RELAY_POST_STOP_PATH)
+  const stop = (body: unknown) => relayRequest(body, RELAY_POST_STOP_PATH)
 
   test("posts the Stop Sign's fixed words to the channel", async () => {
     let sent: { url: string; body: Record<string, unknown> } | null = null
@@ -191,7 +188,7 @@ describe('the post-stop relay', () => {
     })
 
     const res = await relay(stop({ channelId: ROLL.channelId }))
-    expect((await res.json()) as PostRollRelayResponse).toEqual({ ok: true, messageId: 'msg-2' })
+    expect((await res.json()) as RelayPostResult).toEqual({ ok: true, messageId: 'msg-2' })
     if (sent === null) throw new Error('nothing was posted')
     const posted = sent as { url: string; body: Record<string, unknown> }
     expect(posted.url).toBe(`https://discord.com/api/v10/channels/${ROLL.channelId}/messages`)
@@ -213,13 +210,13 @@ describe('the post-stop relay', () => {
     )
     const body = (await (
       await relay(stop({ channelId: ROLL.channelId }))
-    ).json()) as PostRollRelayResponse
+    ).json()) as RelayPostResult
     expect(body).toMatchObject({ ok: false, status: 403 })
   })
 })
 
 describe('the post-alert relay', () => {
-  const alert = (body: unknown) => relayRequest(body, BOT_RELAY_POST_ALERT_PATH)
+  const alert = (body: unknown) => relayRequest(body, RELAY_POST_ALERT_PATH)
 
   test('posts the Mediator’s words, pinging nobody', async () => {
     let sent: Record<string, unknown> | null = null
@@ -228,7 +225,7 @@ describe('the post-alert relay', () => {
       return Response.json({ id: 'msg-3' }, { status: 200 })
     })
     const res = await relay(alert({ channelId: ROLL.channelId, message: 'Dust storm @everyone' }))
-    expect((await res.json()) as PostRollRelayResponse).toEqual({ ok: true, messageId: 'msg-3' })
+    expect((await res.json()) as RelayPostResult).toEqual({ ok: true, messageId: 'msg-3' })
     if (sent === null) throw new Error('nothing was posted')
     const body = sent as Record<string, unknown>
     expect(JSON.stringify(body.components)).toContain('Dust storm @everyone')
