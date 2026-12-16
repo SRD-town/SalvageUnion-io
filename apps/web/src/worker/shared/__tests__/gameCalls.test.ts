@@ -946,7 +946,7 @@ describe('a Kith table made here too (ADR-070 §6)', () => {
     expect(links?.n).toBe(1)
   })
 
-  test('asked again after its Mediator took it off Kith.town, the Game stays off', async () => {
+  test('asked again after its Mediator took it off Kith.town, the Game stays off and Kith hears so', async () => {
     const { db, deps } = kithWorld()
     const made = await provision(INPUT, deps)
     await db.batch([
@@ -955,7 +955,7 @@ describe('a Kith table made here too (ADR-070 §6)', () => {
         .prepare('insert into kith_unlinked (game_id, unlinked_at) values (?1, 1)')
         .bind(made.gameId),
     ])
-    expect((await provision(INPUT, deps)).gameId).toBe(made.gameId)
+    await expect(provision(INPUT, deps)).rejects.toThrow('took that Game off Kith.town')
     const links = await db.prepare('select count(*) as n from kith_links').first<{ n: number }>()
     expect(links?.n).toBe(0)
   })

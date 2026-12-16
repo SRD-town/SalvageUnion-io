@@ -33,6 +33,9 @@ import type { CallDeps } from './gameCalls'
 import { gameCall } from './gameCalls'
 import { bindLinkedChannel } from './kith'
 
+/** A Game its Mediator took off Kith.town (`kith_unlinked`): Kith hears this. */
+const TAKEN_OFF = 'Its Mediator took that Game off Kith.town'
+
 const SITE_ORIGIN = 'https://salvageunion.io'
 
 export type { AdoptInput, ProvisionInput }
@@ -161,10 +164,13 @@ export async function provision(
     const state = await deps.db
       .prepare(
         `select exists (select 1 from games where game_id = ?1) as made,
-           exists (select 1 from memberships where game_id = ?1 and discord_id = ?2) as member`
+           exists (select 1 from memberships where game_id = ?1 and discord_id = ?2) as member,
+           exists (select 1 from kith_unlinked where game_id = ?1) as off`
       )
       .bind(chosen.game_id, input.discordId)
-      .first<{ made: number; member: number }>()
+      .first<{ made: number; member: number; off: number }>()
+    // Theirs but taken off Kith.town since: Kith hears so, as `adopt` tells it.
+    if (state?.made && state.member && state.off) throw new ProvisionRefusal(TAKEN_OFF)
     // Made, linked and theirs: answered as it stands now, whatever they have done with it since.
     if (state?.made && state.member && chosen.linked_at !== null)
       return { gameId: chosen.game_id, url: gameUrl(chosen.game_id) }
@@ -228,8 +234,10 @@ export async function provision(
     )
     .bind(gameId)
     .first<{ kith_campaign_id: string | null; off: number }>()
+  // Taken off: Kith hears so, as `adopt` tells it, rather than a Game it can't reach.
+  if (current?.off === 1) throw new ProvisionRefusal(TAKEN_OFF)
   const linked = current?.kith_campaign_id ?? null
-  if (current?.off !== 1 && (linked === null || linked === input.kithCampaignId)) {
+  if (linked === null || linked === input.kithCampaignId) {
     // An unlink landing between that read and this write still wins.
     await deps.db
       .prepare(
@@ -303,7 +311,7 @@ export async function adopt(
     .prepare('select 1 as off from kith_unlinked where game_id = ?1')
     .bind(gameId)
     .first<{ off: number }>()
-  if (off !== null) throw new ProvisionRefusal('Its Mediator took that Game off Kith.town')
+  if (off !== null) throw new ProvisionRefusal(TAKEN_OFF)
   const before = await adoption()
   const done = () =>
     deps.db.prepare('update kith_adoptions set bound = 1 where game_id = ?1').bind(gameId).run()

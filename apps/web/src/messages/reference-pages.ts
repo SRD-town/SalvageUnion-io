@@ -412,7 +412,7 @@ export const pagesCopy = messages({
     '— signs you in. Your use of Discord is governed by Discord’s Privacy Policy.',
   kithTown: 'Kith.town',
   sitePrivacyKith:
-    '— the campaign hub this site is part of. When you make a Game, its name, its id here and your Discord user ID go to Kith.town, which keeps a table for it (seen by nobody until you sign in there) for its schedule, answers and recaps. Its Mediator can take a Game off Kith.town from the Game’s page; Kith.town’s own Delete my data removes what it holds about you.',
+    '— the campaign hub this site is part of. When you make a Game, its name, its id here and your Discord user ID go to Kith.town, which keeps a table for it (seen by nobody until you sign in there) for its schedule, answers and recaps. Its Mediator can take a Game off Kith.town from the Game’s page, which stops Kith.town linking it here; what Kith.town already holds goes only with Kith.town’s own Delete my data.',
   sitePrivacyCloudflare:
     '— hosts SalvageUnion.io, stores what is listed above, logs its errors and counts its page loads.',
   koFi: 'Ko-fi',
