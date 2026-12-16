@@ -222,12 +222,10 @@ export async function bindLinkedChannel(
 ): Promise<void> {
   if (deps.kith === undefined) return
   try {
-    await bindKithChannel(
-      deps,
-      who,
-      gameId,
-      await tableOf(gateway(deps.kith, who.discordId), campaignId)
-    )
+    const table = await tableOf(gateway(deps.kith, who.discordId), campaignId)
+    // Still linked to it once Kith answered: an unlink meanwhile binds nothing.
+    if ((await kithLinkOf(deps.db, gameId)) !== campaignId) return
+    await bindKithChannel(deps, who, gameId, table)
   } catch {
     // Kith away: the Mediator binds the channel by hand, as when the bot was away.
   }
