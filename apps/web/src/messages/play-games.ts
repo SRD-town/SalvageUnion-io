@@ -303,4 +303,10 @@ export const playGamesCopy = messages({
     'NPCs and encounters for a table you run. Start a Game as its Mediator and they are here.',
   sessionEnded: 'The group session has ended.',
   readTheRecap: 'Read the recap',
+  gameTabs: 'This Game',
+  tabOverview: 'Overview',
+  tabCrew: 'Crew',
+  tabTable: 'Table',
+  tableForPlayers:
+    'What the Mediator asks of the crew lands here. Downtime and play happen in Play.',
 })
