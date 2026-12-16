@@ -25,7 +25,6 @@ export function MediatorPrep({ gameId }: { gameId: string }) {
       id="mediator-prep-heading"
       title={playGamesCopy('yourPrep')}
       panel
-      className="su-play-game-door"
       count={[
         { label: playGamesCopy('encounters'), value: encounters },
         { label: playGamesCopy('npcs'), value: npcs },
