@@ -18,8 +18,9 @@ import { playGamesCopy } from '../../messages/play-games'
 import { useSync } from '../../replica/syncContext'
 import { PlayRefusal } from '../PlayRefusal'
 import { GameHub } from './GameHub'
+import type { GameTab } from './gameTabs.model'
 
-export function GamePage({ gameId }: { gameId: string }) {
+export function GamePage({ gameId, tab = 'overview' }: { gameId: string; tab?: GameTab }) {
   const { status } = useSync()
   if (status === 'signedOut') {
     return (
@@ -41,5 +42,5 @@ export function GamePage({ gameId }: { gameId: string }) {
     )
   }
   // Remount per Game, so one table's busy and error state never shows on the next.
-  return <GameHub key={gameId} gameId={gameId} />
+  return <GameHub key={gameId} gameId={gameId} tab={tab} />
 }

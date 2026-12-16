@@ -10,7 +10,7 @@
  * in the Game's room. It is the table runner's page: anyone else is sent back.
  */
 
-import { gamePath, mediatePath } from 'game-domain/entityKinds'
+import { mediatePath } from 'game-domain/entityKinds'
 import { PRODUCT } from 'game-domain/product'
 import type { Encounter } from 'game-domain/schemas/encounter'
 import type { CSSProperties } from 'react'
@@ -42,6 +42,7 @@ import { useEncounters } from '../../../replica/collections'
 import { useGamesQuery } from '../../../replica/roomCalls'
 import { useSync } from '../../../replica/syncContext'
 import { GameBand } from '../GameBand'
+import { gameTabPath } from '../gameTabs.model'
 import { HUB_COLUMNS, HUB_MAIN, HUB_SIDEBAR } from '../hubStyles.model'
 import { GamePlanSections } from './GamePlanSections'
 import { gameEncounters, lastOrder, looseEncounters, moveEncounter } from './gamePrep.model'
@@ -70,7 +71,8 @@ export function GamePrep({ gameId }: { gameId: string }) {
           name={game ? playGamesCopy('prepFor', { name: game.name }) : playGamesCopy('prep')}
           actions={
             <div style={DOORS}>
-              <Button href={gamePath(gameId)} back variant="ink" size="compact">
+              {/* Back to the Game's Table tab, where Prep's door and the proposals sent are. */}
+              <Button href={gameTabPath(gameId, 'table')} back variant="ink" size="compact">
                 {playGamesCopy('game')}
               </Button>
               {game?.mediator && (
@@ -89,7 +91,11 @@ export function GamePrep({ gameId }: { gameId: string }) {
         <Callout role="note">
           <Text>{playGamesCopy('prepIsTheMediators')}</Text>
           <div>
-            <Button href={game === null ? '/campaigns' : gamePath(gameId)} back size="compact">
+            <Button
+              href={game === null ? '/campaigns' : gameTabPath(gameId, 'table')}
+              back
+              size="compact"
+            >
               {game === null ? playGamesCopy('play') : playGamesCopy('game')}
             </Button>
           </div>

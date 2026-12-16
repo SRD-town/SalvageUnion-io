@@ -34,6 +34,7 @@ import { pilotFixture } from '../../../components/__tests__/fixtures'
 import type { QueryAnswers } from '../../../components/__tests__/serverMock'
 import { installServerMocks, setQueryAnswers } from '../../../components/__tests__/serverMock'
 import { answerActs, closeRooms, openRooms, serveReads } from '../../../replica/__tests__/fakeRooms'
+import type { GameTab } from '../gameTabs.model'
 
 /** Every Games call (`games:destroy`) and act on the Game's room (`safety.showStop`), in order. */
 const mutations: { name: string; args: unknown }[] = []
@@ -169,13 +170,24 @@ async function openGameMenu(): Promise<void> {
 }
 
 // Async act: the roster inside flips its hydrated flag from a promise after mount.
-async function renderHub(over: QueryAnswers & { 'kith.table'?: unknown } = {}): Promise<void> {
+async function renderHub(
+  over: QueryAnswers & { 'kith.table'?: unknown } = {},
+  tab: GameTab = 'overview'
+): Promise<void> {
   const { 'kith.table': kith = { campaignId: null, table: null }, ...reads } = over
   kithSide = kith
   answer(answers(reads))
   await act(async () => {
-    render(<GameHub gameId="g1" />)
+    render(<GameHub gameId="g1" tab={tab} />)
   })
+}
+
+/** The rail beside the open tab: `st-campaign`'s `rail` slot, its aside named The Game. */
+const theRail = (): HTMLElement => {
+  const rail = document.querySelector<HTMLElement>('[slot="rail"]')
+  if (rail === null) throw new Error('no rail')
+  expect(rail.closest('st-campaign')?.getAttribute('rail-label')).toBe('The Game')
+  return rail
 }
 
 const heading = (name: string) => screen.queryByRole('heading', { level: 2, name })
@@ -201,7 +213,7 @@ describe('a Manage page in Play (ADR-052 §5, §7)', () => {
         sessionDays: [day(yesterday), day(soon)],
       },
     })
-    const sidebar = within(screen.getByRole('complementary', { name: 'The Game' }))
+    const sidebar = within(theRail())
     expect(sidebar.getByText('Sundays, 7pm.')).toBeTruthy()
     const next = sidebar.getByText('Next session').closest('.su-stat-cell') as HTMLElement
     expect(next.textContent).toContain(
@@ -227,7 +239,7 @@ describe('a Manage page in Play (ADR-052 §5, §7)', () => {
   })
 
   test('the sections are Slabs (solid stamps), level 2 under the page’s h1', async () => {
-    await renderHub({ 'games.get': { ...GAME, organizer: true } })
+    await renderHub({ 'games.get': { ...GAME, organizer: true } }, 'crew')
     for (const name of ['Crew', 'Invite link', 'The Game']) {
       expect(heading(name)).toBeTruthy()
     }
@@ -381,7 +393,7 @@ describe('the sections under the roster', () => {
   })
 
   test('the Organizer gets the invite link, who mediates, and ending the game', async () => {
-    await renderHub({ 'games.get': { ...GAME, organizer: true } })
+    await renderHub({ 'games.get': { ...GAME, organizer: true } }, 'crew')
 
     // The buttons are `CopyInviteLink`'s and `ResetInviteLink`'s, mounted only when Connected.
     expect(heading('Invite link')).toBeTruthy()
@@ -395,7 +407,7 @@ describe('the sections under the roster', () => {
     expect(screen.getByRole('menuitem', { name: 'Delete this Game…' })).toBeTruthy()
     // Each member is a small social card in the page's sidebar (R50): their
     // name, their roles as chips, none of their units.
-    const sidebar = screen.getByRole('complementary', { name: 'The Game' })
+    const sidebar = theRail()
     const members = within(sidebar).getByRole('list', { name: 'Members' })
     expect(within(members).getByText('Ash (you)')).toBeTruthy()
     expect(within(members).getByText('Beefcake')).toBeTruthy()
@@ -797,7 +809,7 @@ describe('the Discord channel on the Game page', () => {
 
   test('a player reads who connects one; no control that could only say no', async () => {
     await renderLive()
-    const sidebar = within(screen.getByRole('complementary', { name: 'The Game' }))
+    const sidebar = within(theRail())
     expect(sidebar.getByText('Discord channel')).toBeTruthy()
     expect(sidebar.getByText('None bound: the Mediator connects one')).toBeTruthy()
     expect(sidebar.queryByRole('button', { name: /Discord/ })).toBeNull()
@@ -805,7 +817,7 @@ describe('the Discord channel on the Game page', () => {
 
   test('the Organiser who does not mediate is offered no control (ADR-068 §6)', async () => {
     await renderLive({ 'games.get': { ...GAME, organizer: true } })
-    const sidebar = within(screen.getByRole('complementary', { name: 'The Game' }))
+    const sidebar = within(theRail())
     expect(sidebar.getByText('None bound: the Mediator connects one')).toBeTruthy()
     expect(sidebar.queryByRole('button', { name: /Discord/ })).toBeNull()
   })
@@ -818,7 +830,7 @@ describe('the Discord channel on the Game page', () => {
         { userId: 'u2', displayName: 'Beefcake', mediator: false, organizer: false, joinedAt: 2 },
       ],
     })
-    const sidebar = within(screen.getByRole('complementary', { name: 'The Game' }))
+    const sidebar = within(theRail())
     expect(sidebar.getByText('None bound: rolls stay at the table')).toBeTruthy()
     expect(sidebar.getAllByRole('button', { name: /Discord channel/ }).length).toBe(1)
     await openGameMenu()
@@ -839,7 +851,7 @@ describe('the Mediator on the Game page', () => {
   })
 
   test('the table runner gets a door to this Game’s Prep, under its title (MD-02, MD-24)', async () => {
-    await renderHub({ 'games.get': { ...GAME, mediator: true, tableRunner: true } })
+    await renderHub({ 'games.get': { ...GAME, mediator: true, tableRunner: true } }, 'table')
     expect(heading('Prep')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Open this Game’s Prep' }).getAttribute('href')).toBe(
       '/campaigns/g1/prep'
@@ -851,24 +863,27 @@ describe('the Mediator on the Game page', () => {
   })
 
   test('the Mediator gets the band’s door to Play and the proposals they sent', async () => {
-    await renderHub({
-      'games.get': { ...GAME, mediator: true },
-      'ops.sent': [
-        {
-          _id: 'c1',
-          entityId: 'p1',
-          entityType: 'pilot',
-          targetName: 'Judge',
-          field: 'currentHP',
-          after: 4,
-          reason: 'Ejection burn',
-          state: 'proposed',
-          ts: Date.now(),
-          mine: true,
-          actorName: null,
-        },
-      ],
-    })
+    await renderHub(
+      {
+        'games.get': { ...GAME, mediator: true },
+        'ops.sent': [
+          {
+            _id: 'c1',
+            entityId: 'p1',
+            entityType: 'pilot',
+            targetName: 'Judge',
+            field: 'currentHP',
+            after: 4,
+            reason: 'Ejection burn',
+            state: 'proposed',
+            ts: Date.now(),
+            mine: true,
+            actorName: null,
+          },
+        ],
+      },
+      'table'
+    )
 
     // The Mediate door alone says who mediates: no stamp beside it.
     expect(screen.queryByText('You mediate')).toBeNull()
@@ -1343,5 +1358,33 @@ describe('Kith (ADR-070)', () => {
     })
     expect(mutations).toContainEqual({ name: 'kith.link', args: { gameId: 'g1', link: null } })
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Unlink' })).toBeNull())
+  })
+})
+
+describe('the tabs on the band (the Kith.town family’s campaign layout)', () => {
+  test('Overview, Crew and Table sit on the band, the open one marked, each its own address', async () => {
+    await renderHub({}, 'crew')
+    const row = within(screen.getByRole('navigation', { name: 'This Game' }))
+    const links = row.getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toEqual(['Overview', 'Crew', 'Table'])
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/campaigns/g1?tab=overview',
+      '/campaigns/g1?tab=crew',
+      '/campaigns/g1?tab=table',
+    ])
+    expect(links.map((link) => link.getAttribute('aria-current'))).toEqual([null, 'page', null])
+  })
+
+  test('a player’s Table says what lands there, with no Prep and no proposals sent', async () => {
+    await renderHub({}, 'table')
+    expect(screen.getByText(/What the Mediator asks of the crew lands here/)).toBeTruthy()
+    expect(heading('Prep')).toBeNull()
+    expect(heading('Proposals you sent')).toBeNull()
+  })
+
+  test('the crew and the Organizer’s invite are on Overview, where a new Game lands, and on Crew', async () => {
+    await renderHub({ 'games.get': { ...GAME, organizer: true } })
+    expect(heading('Crew')).toBeTruthy()
+    expect(heading('Invite link')).toBeTruthy()
   })
 })

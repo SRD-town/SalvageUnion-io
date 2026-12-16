@@ -37,8 +37,8 @@
 
 import { useRouter } from '@tanstack/react-router'
 import { PRODUCT } from 'game-domain/product'
-import { useEffect, useState } from 'react'
-import { Grid, PageShell } from '../../components/app'
+import { createElement, useEffect, useState } from 'react'
+import { PageShell } from '../../components/app'
 import { Button, Callout, Pending, SlabSection, Text } from '../../components/index'
 import { writeLastGame } from '../../lib/accountHint'
 import { PAGE_MEASURE } from '../../lib/pageMeasure'
@@ -59,7 +59,9 @@ import { GameBand } from './GameBand'
 import { GameKith } from './GameKith'
 import { GameRoster } from './GameRoster'
 import { GameSafety } from './GameSafety'
-import { HUB_BODY, HUB_COLUMNS, HUB_MAIN, HUB_SIDEBAR } from './hubStyles.model'
+import { GameTabs } from './GameTabs'
+import type { GameTab } from './gameTabs.model'
+import { HUB_BODY, HUB_MAIN, HUB_SIDEBAR } from './hubStyles.model'
 import { LastSession } from './LastSession'
 import { LaunchPlay } from './LaunchPlay'
 import { MediatorPrep } from './MediatorPrep'
@@ -72,6 +74,8 @@ type Game = NonNullable<GameCallResult<'games.get'>>
 
 type GameHubProps = {
   gameId: string
+  /** The open tab (`?tab=`); Overview by default. */
+  tab?: GameTab
 }
 
 /** The Stop Sign's banner leads the page: the sections start a block's gap under it. */
@@ -99,7 +103,7 @@ function NotInGame() {
 }
 
 /** The page's sections in the main column, and the table's people in a small sidebar. */
-function GameSections({ game }: { game: Game }) {
+function GameSections({ game, tab }: { game: Game; tab: GameTab }) {
   const gameId = game._id
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   // Probed rather than required: component tests render the page without a
@@ -109,55 +113,76 @@ function GameSections({ game }: { game: Game }) {
   const sign = useStopSign(gameId)
   const plans = useNextSession(game)
 
+  const crew = (
+    <GameRoster
+      gameId={gameId}
+      gameName={game.name}
+      pregens={game.organizer ? game.templateUnitIds : undefined}
+    />
+  )
+
+  // The invite URL is administrative, so only the Organizer sees it (ADR-030
+  // §3); the server refuses `invites.link` to anyone else. It stays on
+  // Overview, where a new Game lands, and is on Crew beside the crew.
+  const invite = game.organizer && (
+    <SlabSection
+      as="h2"
+      id="invite-link-heading"
+      title={playGamesCopy('inviteLink')}
+      panel
+      bodyStyle={HUB_BODY}
+    >
+      <InviteLink gameId={gameId} />
+    </SlabSection>
+  )
+
   return (
-    // Its crew is one manifest (`GameRoster`).
     <>
-      <div style={HUB_COLUMNS}>
-        <div style={HUB_MAIN}>
-          {/* The crew manifest leads the
-              page — what the table is made of — and everything that runs the
-              table (its people, the prep, the invite, safety) is the column
-              beside it. */}
-          {/* An ended session's recap leads the page until the next one starts (r6 C1). */}
-          <LastSession gameId={gameId} place="lead" plans={plans} />
-          <GameRoster
-            gameId={gameId}
-            gameName={game.name}
-            pregens={game.organizer ? game.templateUnitIds : undefined}
-          />
-          {/* What prepares the table and what fills it stand under the crew, in
-              the main column's room. */}
-          {(game.tableRunner || game.organizer) && (
-            // Two doors of one height, side by side while both fit.
-            <Grid min="16rem" gap={24} className="su-play-game-doors">
-              {/* The table runner's door to this Game's Prep (ADR-067 §3). */}
-              {game.tableRunner && <MediatorPrep gameId={gameId} />}
-              {/* The invite URL is administrative, so only the Organizer sees it
-                (ADR-030 §3); the server refuses `invites.link` to anyone else. */}
-              {game.organizer && (
-                // Its buttons are wider than the strip's room beside the title in
-                // this column, so they are the section's body, under its title.
-                <SlabSection
-                  as="h2"
-                  id="invite-link-heading"
-                  title={playGamesCopy('inviteLink')}
-                  panel
-                  className="su-play-game-door"
-                  bodyStyle={HUB_BODY}
-                >
-                  <InviteLink gameId={gameId} />
-                </SlabSection>
-              )}
-            </Grid>
+      {/* The layout every campaign page in the Kith.town family shares
+          (`st-campaign`): the open tab's sections, and the rail beside them. */}
+      {createElement(
+        'st-campaign',
+        { className: 'su-play-game', 'rail-label': playGamesCopy('theGame') },
+        <div key="main" style={HUB_MAIN}>
+          {tab === 'overview' && (
+            <>
+              {/* An ended session's recap leads the page until the next one starts (r6 C1). */}
+              <LastSession gameId={gameId} place="lead" plans={plans} />
+              {/* Renders nothing until the Mediator has asked something. */}
+              <ProposalInbox gameId={gameId} />
+              {/* The crew manifest: what the table is made of. */}
+              {crew}
+              {invite}
+              {/* The table's record, outside Play: nothing until the Game has been played. */}
+              <LastSession gameId={gameId} place="after" />
+            </>
           )}
-          {/* Renders nothing until the Mediator has asked something. */}
-          <ProposalInbox gameId={gameId} />
-          {/* `ops.sent` is the Mediator's alone (`requireMediator`). */}
-          {game.mediator && <ProposalsSent gameId={gameId} />}
-          {/* The table's record, outside Play: nothing until the Game has been played. */}
-          <LastSession gameId={gameId} place="after" />
-        </div>
-        <aside aria-labelledby="the-game-heading" style={HUB_SIDEBAR}>
+          {tab === 'crew' && (
+            <>
+              {crew}
+              {invite}
+            </>
+          )}
+          {tab === 'table' && (
+            <>
+              {/* The table runner's door to this Game's Prep (ADR-067 §3); a
+                  player is told what lands here. The Mediator always runs the
+                  table (`tableRunner`: the Mediator, or the Organizer while
+                  nobody mediates), so only players read the line. */}
+              {game.tableRunner ? (
+                <MediatorPrep gameId={gameId} />
+              ) : (
+                <Text>{playGamesCopy('tableForPlayers')}</Text>
+              )}
+              <ProposalInbox gameId={gameId} />
+              {/* `ops.sent` is the Mediator's alone (`requireMediator`). */}
+              {game.mediator && <ProposalsSent gameId={gameId} />}
+            </>
+          )}
+        </div>,
+        <div key="rail" slot="rail" style={HUB_SIDEBAR}>
+          {/* The table on Kith, which keeps its schedule (ADR-070), leads the rail. */}
+          <GameKith gameId={gameId} mediator={game.mediator} />
           <TheGame
             gameId={gameId}
             viewerId={viewerId}
@@ -170,12 +195,10 @@ function GameSections({ game }: { game: Game }) {
           />
           {/* A former Mediator's own notes, read-only; nothing for anyone who wrote none. */}
           {!game.tableRunner && <FormerNotes gameId={gameId} />}
-          {/* The table on Kith, which keeps its schedule (ADR-070). */}
-          <GameKith gameId={gameId} mediator={game.mediator} />
           {/* Safety runs last, so the two columns end together. */}
           <GameSafety sign={sign} />
-        </aside>
-      </div>
+        </div>
+      )}
 
       <DeleteGameDialog
         game={confirmingDelete ? game : null}
@@ -192,7 +215,10 @@ function GameSections({ game }: { game: Game }) {
   )
 }
 
-export function GameHub({ gameId }: GameHubProps) {
+export function GameHub({ gameId, tab = 'overview' }: GameHubProps) {
+  useEffect(() => {
+    import('kithtown/ui/campaign').catch(() => undefined)
+  }, [])
   // `games.get` rather than listMine-and-find: it distinguishes "still
   // loading" from "not a member" without fetching every table you are in.
   const game = useGamesQuery('games.get', { gameId: gameId })
@@ -215,6 +241,7 @@ export function GameHub({ gameId }: GameHubProps) {
           name={game ? game.name : 'Game'}
           mediator={game?.mediator}
           organizer={game?.organizer === true}
+          tabs={game ? <GameTabs gameId={gameId} tab={tab} /> : undefined}
           actions={
             game ? (
               <LaunchPlay
@@ -236,7 +263,7 @@ export function GameHub({ gameId }: GameHubProps) {
       ) : game === null ? (
         <NotInGame />
       ) : (
-        <GameSections game={game} />
+        <GameSections game={game} tab={tab} />
       )}
     </PageShell>
   )

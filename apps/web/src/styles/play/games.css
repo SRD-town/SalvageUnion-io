@@ -1,11 +1,51 @@
 /*
  * games.css — a Game's management pages (`play/games/`): its page and its Prep.
- * The two doors under the crew (Prep, Invite link) stand one height side by
- * side, their paper filling the row; the invite URL sits in a framed well.
+ * The page is the Kith.town family's campaign layout (`st-campaign`) in SU's
+ * look: the tabs on the band beside the name (`GameTabs`), the open tab's
+ * sections, the rail beside them. The invite URL sits in a framed well.
  */
 
-.su-play-game-doors > .su-play-game-door > .su-slab-section__body {
-  flex: 1 1 auto;
+/* The layout: the rail 18rem, the columns 24px apart. Until its script
+   loads the element is its children, laid out the same way. */
+/* The page's own type and colour, before the script loads and after: the
+   element's defaults are the kit's. */
+.su-play-game {
+  --st-campaign-rail: 18rem;
+  color: inherit;
+  display: block;
+  font: inherit;
+}
+
+/* The title and tabs are the band's, so the element's own top row is empty:
+   it takes no room, and the page body's padding stays the only space under
+   the band (§1.7). */
+.su-play-game::part(top) {
+  display: none;
+}
+
+.su-play-game:not(:defined) {
+  align-items: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-24);
+}
+
+.su-play-game::part(body) {
+  gap: var(--space-24);
+}
+
+/* The tabs: one row of ink controls a step apart, like the doors. The band's
+   aside lays its children out as a block, so the row says flex itself. */
+.su-rail.su-game-tabs {
+  display: flex;
+  gap: var(--space-8);
+}
+
+/* The open tab: an ink control like the rest, its words underlined in the
+   paper they are written in (the focus ring stays the control's own). */
+.su-game-tab[aria-current='page'] {
+  text-decoration: underline var(--bw-entity);
+  text-underline-offset: 0.3em;
 }
 
 /* The invite URL: one framed well on the panel's paper, selected whole. */
