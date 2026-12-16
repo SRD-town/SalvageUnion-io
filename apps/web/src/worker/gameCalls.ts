@@ -12,6 +12,7 @@ import { rooms } from './roomStubs'
 import type { SharedDb } from './shared/db'
 import type { CallDeps } from './shared/gameCalls'
 import { gameCall } from './shared/gameCalls'
+import { setUpAfter } from './shared/kith'
 import { crossOrigin } from './shared/refusals'
 
 type AccountStub = ReturnType<CallDeps['account']>
@@ -47,6 +48,8 @@ export async function serveGameCall(
   }
   try {
     const answer = await gameCall(said.name, said.args, who, deps)
+    // A Game it made gets its Kith.town side, after the answer (kith.md §1).
+    await setUpAfter(deps, who, { name: said.name, args: said.args, answer })
     if (answer === null) return new Response(null, { status: 404 })
     return new Response(JSON.stringify(answer), { headers })
   } catch (error) {
