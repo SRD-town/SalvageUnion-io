@@ -6,17 +6,27 @@ Discord side"), as Duality Town's ADR-006 did for its live tables. Kith
 (kith.town) is the campaign hub every Kith.town game site shares.
 
 1. **The link.** A Game names at most one Kith table, by its campaign id (`kith_links`,
-`migrations/0013_kith_links.sql`). Its Mediator pastes the table's kith.town
-address on the Game's page (`GameKith.tsx`, the `kith.link` call) and clears
-it to unlink. The Worker asks Kith, through the `KITH` service binding
-(`KithGateway`, as the Mediator's Discord id), that they run that table before
-it keeps the link. A Game that ends drops its link.
+`migrations/0013_kith_links.sql`). It is made on its own: a Game made here
+asks Kith for its side once it is saved (`setUpNewGame`, Kith's
+`POST /v1/site-campaigns` as the Mediator), and Kith links it back
+(`KithSite.adopt`) at once, or when the Mediator first signs in to Kith.town.
+Nothing is pasted, and there is no linking by hand to another table (Jrvs,
+Dec 16: no paste or transfer step); a Game made on kith.town first comes here
+by Kith's own provisioning (§6). A Game Kith itself asked for (`kith_provisions`) is
+not asked back. It is asked after New Game answers (`waitUntil`), so New Game
+never waits on Kith. It is tried twice; a Game made while Kith is away stays
+off it until a later back-port run picks it up (Kith's `backport.py`). The Mediator can
+take a Game off Kith (`kith.link` with no link, asked first); a
+`kith_unlinked` row (`migrations/0018_kith_unlinked.sql`), kept with the Game,
+then keeps Kith from linking it again. A Game that ends
+drops its link.
 
-2. **What it shows.** Every member sees Kith's section: the table's name linking to it on Kith, when
-it next plays and how many said in, maybe and out, and the last few played
-sessions with the recaps written on Kith. A member with a seat at the Kith
-table answers that session from here (`kith.answer`), which Kith keeps as their
-own answer. Every Game's page says "Powered by kith.town", linked or not.
+2. **What it shows.** Linked, the rail opens with the kit's Kith section
+(`<st-campaign-card variant="member">`, the same on every site): next session
+and who is coming, the reader's answer, the Discord channel, what is coming up
+and the last recap. A member with a seat at the Kith table answers from it
+(`kith.answer`), which Kith keeps as their own answer. Every Game's page says
+"Powered by kith.town", linked or not.
 
 3. **The channel.** When the Mediator links a Kith table they run and Kith
 names its Discord channel, that channel becomes the Game's, once
@@ -60,6 +70,6 @@ still run it (its Mediator), the Game is
 linked to that table (the channel bound into a gap as above) and its address
 answered; a Game already linked to another table keeps that link, and Kith is
 told why. It is done once (`kith_adoptions`, one per Game and per table), so
-an unlink since holds. Only its Mediator links it (a Game whose Organiser
+an unlink since holds; a Game taken off Kith (`kith_unlinked`) is refused. Only its Mediator links it (a Game whose Organiser
 stood in for a missing Mediator made them its Mediator when the role was
 retired, ADR-030 §3).

@@ -169,6 +169,8 @@ function ConnectedNewGameDialog({ open, onOpenChange, stay = false }: NewGameDia
       <div style={BODY}>
         <TableNameField name={you} />
         <Text variant="hint">{buildGamesCopy('youMediate')}</Text>
+        {/* Every new Game gets its Kith.town side on its own (Jrvs, Dec 16): say so, once. */}
+        <Text variant="hint">{buildGamesCopy('setUpOnKith')}</Text>
         <SlabSection as="h3" id="new-game-start" title={buildGamesCopy('startAGame')}>
           <div style={ROW}>
             <div style={GROW}>

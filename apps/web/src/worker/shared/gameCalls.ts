@@ -44,7 +44,7 @@ import type { SharedDb } from './db'
 import { CALL_ARGS } from './gameCallArgs'
 import { gameOfInvite, gamesOf, memberAccountNames, membershipOf } from './games'
 import type { KithIntent } from './kith'
-import { answerKith, kithCharacter, kithTable, linkKith } from './kith'
+import { answerKith, kithCharacter, kithTable, later, linkKith, setUpNewGame } from './kith'
 import { bindablePlaces, bindHere, bindPicked, launchAnswer } from './launchBinding'
 import { bringBack } from './rejoin'
 
@@ -65,6 +65,8 @@ export type CallDeps = {
   bot: BotRelay | undefined
   /** Kith's gateway (`wrangler.jsonc` `KITH`, ADR-070); unbound, a Game plays on without Kith. */
   kith?: KithBinding | undefined
+  /** Work to finish after the answer (the Worker's `waitUntil`); unset, it is awaited. */
+  defer?: ((work: Promise<unknown>) => void) | undefined
   newId(): string
 }
 
@@ -169,6 +171,7 @@ const kithDeps = (deps: CallDeps) => ({
   game: (gameId: string) => deps.game(gameId) as never,
   kith: deps.kith,
   bot: deps.bot,
+  defer: deps.defer,
 })
 
 const CALLS = {
@@ -231,10 +234,13 @@ const CALLS = {
   ) => {
     const gameId = deps.newId()
     const profile = await profileOf(deps, who)
-    return started(who, gameId, deps, async () => {
+    const made = await started(who, gameId, deps, async () => {
       // Its creator is its Mediator, the Game's GM (`roster.create`).
       await act(deps.game(gameId), who.discordId, 'create', { ...a, profile })
     })
+    // Saved: now its Kith.town side, made on its own after the answer.
+    await later(deps, setUpNewGame(kithDeps(deps), who, gameId, a.name))
+    return made
   },
   /** End the Game; `dropTemplateUnits` takes a template's untouched units with it. */
   'games.destroy': async (
@@ -356,9 +362,11 @@ const CALLS = {
   ) => {
     const gameId = deps.newId()
     const profile = await profileOf(deps, who)
-    return started(who, gameId, deps, async () => {
+    const made = await started(who, gameId, deps, async () => {
       await act(deps.game(gameId), who.discordId, 'createFromTemplate', { ...a, profile })
     })
+    await later(deps, setUpNewGame(kithDeps(deps), who, gameId, a.name ?? ''))
+    return made
   },
 
   'ownership.assign': async (

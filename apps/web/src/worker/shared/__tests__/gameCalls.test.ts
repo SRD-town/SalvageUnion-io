@@ -590,6 +590,9 @@ function fakeKith() {
       if (request.method !== 'GET') {
         const body = (await request.json()) as { intent?: string }
         writes.push({ viewer, method: request.method, path, body })
+        // A Game made here: Kith keeps a table for it (`hollow`, as if made for it).
+        if (path === '/site-campaigns')
+          return Response.json({ campaignId: 'hollow' }, { status: 201 })
         if (path === '/sessions/s-1/rsvp') entry.myIntent = body.intent ?? null
         if (path === '/homes/hollow/character') Object.assign(seat, body)
         return Response.json({ ok: true })
@@ -785,6 +788,57 @@ describe('a Game run on Kith (ADR-070)', () => {
     ).toBe(false)
   })
 
+  test('a Game made here asks Kith.town for its side at once, as its Mediator', async () => {
+    const { kith, gameId } = await linkedWorld()
+    expect(kith.writes.filter((w) => w.path === '/site-campaigns')).toEqual([
+      {
+        viewer: ORG.discordId,
+        method: 'POST',
+        path: '/site-campaigns',
+        body: { siteCampaignId: gameId, name: 'Tenacity' },
+      },
+    ])
+  })
+
+  test('Kith.town away, a Game is made all the same', async () => {
+    const w = world({ kith: { fetch: async () => Promise.reject(new Error('away')) } as never })
+    // The setup (and its one retry) runs after the answer; the Game is already made.
+    const made = await gameCall('games.create', { name: 'Alone' }, ORG, {
+      ...w.deps,
+      defer: () => undefined,
+    })
+    expect(made).toMatchObject({ ok: true })
+    const gameId = (made as { value: string }).value
+    expect(await w.call('kith.table', { gameId })).toEqual({ campaignId: null, table: null })
+  })
+
+  test('a new Game asks Kith after its answer where the Worker can', async () => {
+    const kith = fakeKith()
+    const deferred: Promise<unknown>[] = []
+    const w = world({ kith: kith.binding })
+    const gameId = await gameCall('games.create', { name: 'Later' }, ORG, {
+      ...w.deps,
+      defer: (work) => void deferred.push(work),
+    })
+    expect(gameId).toMatchObject({ ok: true })
+    expect(deferred).toHaveLength(1)
+    await Promise.all(deferred)
+    expect(kith.writes.filter((x) => x.path === '/site-campaigns')).toHaveLength(1)
+  })
+
+  test('a Game taken off Kith.town stays off: Kith adopting it later is refused', async () => {
+    const { call, deps, gameId } = await linkedWorld()
+    await call('kith.link', { gameId, link: 'hollow' })
+    await call('kith.link', { gameId, link: null })
+    await expect(
+      adopt(
+        { discordId: '111111111111111111', gameId, kithCampaignId: 'hollow' } as never,
+        { ...deps, sql: d1Sql(deps.db as never) } as never
+      )
+    ).rejects.toThrow('took that Game off Kith.town')
+    expect(await call('kith.table', { gameId })).toEqual({ campaignId: null, table: null })
+  })
+
   test('without the binding the Game reads as linked, with no table to show', async () => {
     const w = world()
     const gameId = (await w.call('games.create', { name: 'Quiet', mediator: true })) as string
@@ -806,6 +860,13 @@ describe('a Kith table made here too (ADR-070 §6)', () => {
     const deps = { ...w.deps, sql: d1Sql(w.db as never) }
     return { ...w, deps }
   }
+
+  test('never asks Kith back for a side of a Game Kith itself asked for', async () => {
+    const kith = fakeKith()
+    const w = world({ kith: kith.binding })
+    await provision(INPUT, { ...w.deps, sql: d1Sql(w.db as never) }, 5000)
+    expect(kith.writes.filter((x) => x.path === '/site-campaigns')).toEqual([])
+  })
 
   test('makes the Mediator an account, a Game named for the Kith table they mediate, linked to it', async () => {
     const { db, deps } = kithWorld()

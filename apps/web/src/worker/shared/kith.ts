@@ -16,6 +16,8 @@
  *     `/su bind` would).
  *   - `kith.answer` `{gameId, sessionId, intent}`: in, maybe or out for the
  *     Kith table's next session.
+ *
+ * A new Game gets its Kith.town side on its own (`setUpNewGame`).
  */
 
 import type { BotRelay } from 'game-domain/botWire'
@@ -61,12 +63,17 @@ export type KithDeps = {
   kith: KithBinding | undefined
   /** The bot's relay, which says what channels the Mediator can see. */
   bot: BotRelay | undefined
+  /** Work to finish after the answer (`waitUntil`); unset, it is awaited. */
+  defer?: ((work: Promise<unknown>) => void) | undefined
 }
 
 type Caller = { discordId: string }
 
 /** How long a call to Kith may take before Kith counts as away. */
 const KITH_TIMEOUT_MS = 8_000
+
+/** How long a new Game's Kith.town setup waits before its one retry. */
+const SETUP_RETRY_MS = 3_000
 
 /** Kith's gateway as these calls ask it, as `viewer`: a call that outlasts the timeout fails. */
 function gateway(kith: KithBinding, viewer: string): KithClient {
@@ -100,6 +107,16 @@ async function kithLinkOf(db: SharedDb, gameId: string): Promise<string | null> 
 /** A Kith table as `client` sees it, or null: Kith away or refusing leaves the Game without it. */
 const tableOf = (client: KithClient, campaignId: string) =>
   managedTable(client, campaignId).catch(() => null)
+
+/** The Game's name as its shared row has it, written when the room publishes. */
+async function gameName(db: SharedDb, gameId: string): Promise<string> {
+  const row = await db
+    .prepare('select name from games where game_id = ?1')
+    .bind(gameId)
+    .first<{ name: string }>()
+  if (row === null) throw new RoomRefusal(KITH_REFUSALS.notInGame)
+  return row.name
+}
 
 async function member(db: SharedDb, gameId: string, who: Caller) {
   const found = await membershipOf(db, gameId, who.discordId)
@@ -252,6 +269,16 @@ export async function kithTable(
   return { campaignId, table: await tableOf(gateway(deps.kith, who.discordId), campaignId) }
 }
 
+/** Run `work` after the answer where the Worker can, else now. Never throws. */
+export function later(deps: Pick<KithDeps, 'defer'>, work: Promise<unknown>): void | Promise<void> {
+  const settled = work.then(
+    () => undefined,
+    () => undefined
+  )
+  if (deps.defer) deps.defer(settled)
+  else return settled
+}
+
 /**
  * `kith.character`: put the viewer's pilot on their seat at the Game's Kith
  * table. The page asks it after it draws the table, so the read never waits
@@ -280,7 +307,18 @@ export async function linkKith(
   if (!mayBindChannel(seat)) throw new RoomRefusal(KITH_REFUSALS.notMediator)
   const link = (a.link ?? '').trim()
   if (link === '') {
-    await deps.db.prepare('delete from kith_links where game_id = ?1').bind(a.gameId).run()
+    // Only a Game that was on Kith is taken off it: a stray empty link changes nothing.
+    if ((await kithLinkOf(deps.db, a.gameId)) === null) return { campaignId: null, table: null }
+    await deps.db.batch([
+      deps.db.prepare('delete from kith_links where game_id = ?1').bind(a.gameId),
+      // Kith never links it again on its own (`KithSite.adopt`, `setUpNewGame`).
+      deps.db
+        .prepare(
+          `insert into kith_unlinked (game_id, unlinked_at) values (?1, ?2)
+           on conflict (game_id) do update set unlinked_at = excluded.unlinked_at`
+        )
+        .bind(a.gameId, now),
+    ])
     return { campaignId: null, table: null }
   }
   const campaignId = kithCampaignId(link)
@@ -300,6 +338,7 @@ export async function linkKith(
     )
     .bind(a.gameId, table.campaignId, now)
     .run()
+  await deps.db.prepare('delete from kith_unlinked where game_id = ?1').bind(a.gameId).run()
   await bindKithChannel(deps, who, a.gameId, table)
   return { campaignId: table.campaignId, table }
 }
@@ -328,4 +367,65 @@ export async function answerKith(
   // Kith has the answer; if it can't be read back, say the table as it was, answered.
   const after = await tableOf(client, campaignId)
   return { campaignId, table: after ?? { ...table, next: { ...table.next, myIntent: a.intent } } }
+}
+
+/**
+ * A Game made here gets its Kith.town side on its own (Jrvs, Dec 16): Kith
+ * makes a table for it in its Mediator's own circle and links it back here
+ * (Kith asks `KithSite.adopt`) at once if they use Kith.town, or the first
+ * time they sign in there. Asked after the Game is saved, after the answer
+ * (`CallDeps.defer`), so New Game never waits on Kith.
+ */
+async function setUpOnKith(
+  deps: Pick<KithDeps, 'kith'>,
+  who: Caller,
+  a: { gameId: string; name: string }
+): Promise<string | null> {
+  if (deps.kith === undefined) return null
+  const client = gateway(deps.kith, who.discordId)
+  const ask = () => client.siteCampaign({ siteCampaignId: a.gameId, name: a.name })
+  // Kith keeps one table per Game, so a second try after a stumble is safe.
+  for (const wait of [0, SETUP_RETRY_MS]) {
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait))
+    try {
+      return (await ask()).campaignId
+    } catch (error) {
+      // Refused (another GM's table, a bad name): asking again changes nothing.
+      if (error instanceof KithError && error.status < 500) return null
+    }
+  }
+  return null
+}
+
+/**
+ * A Game saved here (`games.create`, `templates.createGame`): its Kith.town
+ * side, under the name the room saved (it may tidy what was typed). Kith
+ * keeps one table per Game, so asking again is safe. Skipped for a Game Kith
+ * itself asked for (`kith_provisions`), one linked or adopted already, and
+ * one its Mediator took off Kith (`kith_unlinked`). Never throws: a Game never fails
+ * for Kith.
+ */
+export async function setUpNewGame(
+  deps: Pick<KithDeps, 'kith' | 'db'>,
+  who: Caller,
+  gameId: string,
+  typed: string
+): Promise<void> {
+  if (deps.kith === undefined) return
+  try {
+    const settled = await deps.db
+      .prepare(
+        `select exists (select 1 from kith_provisions where game_id = ?1)
+             or exists (select 1 from kith_links where game_id = ?1)
+             or exists (select 1 from kith_adoptions where game_id = ?1)
+             or exists (select 1 from kith_unlinked where game_id = ?1) as settled`
+      )
+      .bind(gameId)
+      .first<{ settled: number }>()
+    if (settled?.settled === 1) return
+    const name = await gameName(deps.db, gameId).catch(() => typed)
+    await setUpOnKith(deps, who, { gameId, name })
+  } catch (error) {
+    console.warn('[kith] a Game’s Kith.town side was not set up', error)
+  }
 }
