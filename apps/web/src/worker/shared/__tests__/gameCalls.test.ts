@@ -816,6 +816,19 @@ describe('a Game run on Kith (ADR-070)', () => {
     })
   })
 
+  test('the Mediator hides the section before Kith.town has linked the Game', async () => {
+    const { call, gameId } = await linkedWorld()
+    expect(await call('kith.hide', { gameId, hidden: true })).toEqual({
+      campaignId: null,
+      table: null,
+      hidden: true,
+    })
+    expect(await call('kith.hide', { gameId, hidden: false })).toEqual({
+      campaignId: null,
+      table: null,
+    })
+  })
+
   test('a channel the Mediator picked by hand stays the Game’s', async () => {
     const { call, gameId } = await linkedWorld()
     await call('channelBindings.bindPicked', { gameId, channelId: 'c-war' })
