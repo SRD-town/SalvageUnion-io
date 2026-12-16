@@ -39,8 +39,8 @@ import { expect, test } from './fixtures'
  *
  * ## Why it skips instead of failing when there is no worker
  *
- * `vite-plugin-pwa` emits a service worker for a **build**, not for the dev
- * server. CI serves the built bundle (`bun run preview`) and gets one; a developer
+ * The service worker is written over a **build** (`astro/build/serviceWorker.ts`),
+ * not served by the dev server. CI serves the built bundle (`bun run preview`) and gets one; a developer
  * running `bun run dev` does not. A spec that failed in the second case
  * would be telling the truth about the server and a lie about the app, and
  * would get skipped-by-deletion the first time it annoyed somebody.
@@ -48,29 +48,23 @@ import { expect, test } from './fixtures'
  * So it waits for a controlling worker and skips with a stated reason if none
  * arrives. **In CI it does not skip**, which is where it counts.
  *
- * ## The first load is never offline-capable, and that is not a bug
+ * ## The first load is not offline-capable yet, and that is not a bug
  *
- * Under `registerType: 'prompt'` a freshly installed worker does not claim the
- * page that installed it, so a visitor who arrives and immediately loses the
- * network gets nothing. Offline begins at the *second* navigation. That is the
- * deliberate trade documented in `astro.config.ts` — claiming the open page is
- * what deleted the precache it was still reading from — and these tests reload
- * once for exactly that reason rather than papering over it.
+ * The page that installs the worker was fetched before any worker existed:
+ * the worker claims it once it activates, but a visitor who arrives and
+ * immediately loses the network has nothing kept yet. Offline begins once the
+ * install has finished, and these tests reload once for exactly that reason
+ * rather than papering over it.
  */
 
 /**
  * Get the page to a state where a service worker is actually serving it.
  *
- * **A first load is never controlled, and that is by design.** The app runs
- * `registerType: 'prompt'`, which deliberately does not set `clientsClaim` — a
- * worker that claimed the open page would run `cleanupOutdatedCaches()` under
- * it and delete the precache it was still resolving chunks against. That is the
- * outage that made share links need four or five refreshes.
+ * **A first load is not controlled until the worker activates and claims it**,
+ * and a reload is the plainest way to be served by it.
  *
- * The consequence for a test is that `navigator.serviceWorker.controller` is
- * null on the first navigation no matter how long you wait for it. So: wait for
- * the registration to become *active*, reload, and only then expect a
- * controller. Checking control on the first load is how this spec first
+ * So: wait for the registration to become *active*, reload, and only then
+ * expect a controller. Checking control on the first load is how this spec first
  * reported "no service worker" against a build that had one.
  */
 async function ensureServiceWorkerControls(page: Page): Promise<boolean> {
@@ -91,7 +85,7 @@ async function ensureServiceWorkerControls(page: Page): Promise<boolean> {
 
 /**
  * A service worker controls the page (`ensureServiceWorkerControls`), or the
- * test ends: skipped on a dev server, where vite-plugin-pwa emits no worker,
+ * test ends: skipped on a dev server, which serves no worker,
  * and failed in CI. Never skippable in CI: unconditional, the skip went silent
  * exactly when the thing it proves broke, nightly green with the offline
  * guarantee unverified. The assertion says WHY the rest would fail: without
@@ -102,7 +96,7 @@ async function requireServiceWorker(page: Page): Promise<void> {
   const controlled = await ensureServiceWorkerControls(page)
   test.skip(
     !controlled && !process.env.CI,
-    'No service worker controls the page — this is a dev-server run, where vite-plugin-pwa emits none. Runs for real against the CI preview build.'
+    'No service worker controls the page — this is a dev-server run, which serves none. Runs for real against the CI preview build.'
   )
   expect(controlled, 'no service worker took control of the page').toBe(true)
 }

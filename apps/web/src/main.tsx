@@ -1,4 +1,3 @@
-import { registerSW } from 'virtual:pwa-register'
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router'
 import { StrictMode, startTransition } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -143,18 +142,18 @@ if (activityLaunch === null && document.documentElement.hasAttribute(SIGNED_OUT_
   renderApp(rootEl)
 }
 
-// The one service-worker registration: `virtual:pwa-register`, handed to
-// lib/sw/register.ts. `registerType: 'prompt'` (astro.config.ts) means a new
-// worker installs and then waits rather than claiming this page mid-session.
+// The one service-worker registration (lib/sw/register.ts). A new worker
+// installs and then waits while an app tab is open, rather than taking over
+// this page mid-session (`holdWhile`, src/pwa.ts).
 // A breaking deploy's build floor reloads an open tab at once
 // (lib/connection/buildFloor.ts); a compatible one waits for its next page
 // change (lib/sw/softUpdate.ts).
-// workbox-window hands register() a plain string: the default policy lets
-// `/sw.js` through (lib/trustedTypes.ts).
+// register() is handed a plain string: the default policy lets `/sw.js`
+// through (lib/trustedTypes.ts).
 installTrustedTypesPolicy()
 // The Activity's frame may register no service worker (Discord's proxy refuses it).
 if (activityLaunch === null)
-  registerServiceWorker(registerSW, {
+  registerServiceWorker({
     // This module IS the entry chunk, so its URL carries this build's content
     // hash — which is what the server's current shell is compared against.
     entryChunk: new URL(import.meta.url).pathname,

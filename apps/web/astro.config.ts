@@ -14,8 +14,6 @@ import { defineConfig } from 'astro/config'
 import { CHECKOUT_HEADER, CHECKOUT_ROOT, portFor } from 'gates/ports'
 import kithtown from 'kithtown/astro'
 import type { Plugin } from 'vite'
-import type { VitePluginPWAAPI } from 'vite-plugin-pwa'
-import { VitePWA } from 'vite-plugin-pwa'
 import { appGraph } from './astro/build/appGraph'
 import { appShellInDev, baseStylesheetModule } from './astro/build/appPlugins'
 import { appAnswersFrom } from './astro/build/appRoutes'
@@ -32,7 +30,6 @@ import { ROUTER_PLUGIN_OPTIONS } from './routeTree.config'
 import { API_V1_PATH, API_VERSION } from './src/lib/apiV1Paths'
 import { SITE_URL } from './src/lib/constants'
 import { SITE_NAME } from './src/lib/documentHead'
-import { SITE_WORKER, WORKBOX_OPTIONS } from './src/pwa'
 import { emitBaseStylesheet } from './src/styles/baseStylesheet'
 
 const HERE = import.meta.dirname
@@ -75,28 +72,6 @@ const clientOnly = (plugins: Plugin | Plugin[]): Plugin[] =>
   }))
 
 /**
- * The site's one service worker, at `/sw.js` (options and reasons:
- * `src/pwa.ts`). 'prompt', NOT 'autoUpdate': under 'autoUpdate' the plugin
- * force-assigns `skipWaiting` and `clientsClaim`, so a new worker would take
- * over an open builder tab and drop the precache entries it still reads from.
- * `public/sw-lifecycle.js` decides instead. Generated again over the finished
- * site (`site`), since the client pass ends before the pages are written.
- */
-const pwa = VitePWA({
-  // The client's half of the output, where the site is (the adapter puts the
-  // Worker in `dist/server`, which Vite would default to).
-  outDir: join(HERE, 'dist/client'),
-  registerType: 'prompt',
-  injectRegister: false,
-  filename: SITE_WORKER.url.slice(1),
-  scope: SITE_WORKER.scope,
-  manifest: false,
-  workbox: WORKBOX_OPTIONS,
-})
-const pwaApi = (): VitePluginPWAAPI | undefined =>
-  pwa.find((plugin) => plugin.name === 'vite-plugin-pwa')?.api as VitePluginPWAAPI | undefined
-
-/**
  * Entries keep their exports but may gain more (`allow-extension`): Astro's
  * `exports-only` refuses the chunk groups' `includeDependenciesRecursively:
  * false`, which keeps an app group from pulling in the reference site's
@@ -135,7 +110,7 @@ export default defineConfig({
     islandDirectives(),
     workerRoutes(),
     devWorker(),
-    site({ pwa: pwaApi, appAnswers: APP_ANSWERS }),
+    site({ appAnswers: APP_ANSWERS }),
     // The sitemap, `/api/info.json` (from `astro/build/game.ts`), the baseline
     // response headers and the build's refusals (`kithtown/astro`), after `site` so they read the pages
     // as they deploy. `llms.txt` is the site's own endpoint, on `kithtown/api`.
@@ -171,7 +146,6 @@ export default defineConfig({
       ...clientOnly(emitBaseStylesheet()),
       ...clientOnly(graph.plugin),
       ...entrySignatures,
-      ...clientOnly(pwa),
     ],
     // Dev only: pre-bundle every entry point of salvageunion-reference in one
     // pass. Its ORM singletons (the per-schema LazyModels `preload` fills)
