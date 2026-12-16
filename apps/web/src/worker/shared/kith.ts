@@ -23,6 +23,7 @@ import { publicPath } from 'game-domain/entityKinds'
 import { mayBindChannel } from 'game-domain/games/discord'
 import { pilotLabelOf } from 'game-domain/pilotLabel'
 import type { KithBinding, KithClient, ManagedTable } from 'kithtown/client'
+import { isDiscordId } from 'kithtown/worker/auth'
 import type { KithIntent } from 'kithtown/worker/kith'
 import {
   answerKithSession,
@@ -322,5 +323,84 @@ export async function noteKithRemoval(
     await write.run()
   } catch (error) {
     console.warn(`[kith] seat removal for ${gameId} not ${removed ? 'noted' : 'cleared'}`, error)
+  }
+}
+
+/**
+ * The Game linked to a Kith table, and its Mediator's Discord id. More than one Game here
+ * may link one table (a link is per Game): then which is the table's is
+ * unknown, and `'ambiguous'` says so.
+ */
+export async function gameFor(
+  db: SharedDb,
+  kithCampaignId: string
+): Promise<{ gameId: string; mediator: string | null } | null | 'ambiguous'> {
+  const { results } = await db
+    .prepare(
+      `select k.game_id, m.discord_id, (exists (select 1 from kith_provisions p
+         where p.kith_campaign_id = ?1 and p.game_id = k.game_id
+           and p.discord_id = m.discord_id)
+         or exists (select 1 from kith_adoptions a
+         where a.kith_campaign_id = ?1 and a.game_id = k.game_id
+           and a.discord_id = m.discord_id)) as provisioned
+       from kith_links k
+       join games g on g.game_id = k.game_id
+       left join memberships m on m.game_id = k.game_id and m.mediator = 1
+       where k.kith_campaign_id = ?1 order by k.linked_at, k.game_id`
+    )
+    .bind(kithCampaignId)
+    .all<{ game_id: string; discord_id: string | null; provisioned: number }>()
+  const games = new Set(results.map((r) => r.game_id))
+  // Several linked: the one Kith made (or adopted) here for the table now (a Game made again after its
+  // Mediator left the first leaves that one linked for those still in it).
+  const named = results.filter((r) => r.provisioned === 1)
+  const pick =
+    games.size === 1 ? results : new Set(named.map((r) => r.game_id)).size === 1 ? named : null
+  const [first] = pick ?? []
+  if (games.size === 0) return null
+  if (first === undefined) return 'ambiguous'
+  return { gameId: first.game_id, mediator: first.discord_id }
+}
+
+/**
+ * A player who joined by the Game's own invite takes their seat at the linked
+ * Kith table too (kith.md §8). Only from the Game Kith reads (`KithSite.seated`
+ * answers for it), since Kith checks the seat there first. Best effort: Kith
+ * away or refusing never undoes the join here.
+ */
+export async function seatOnKith(
+  deps: {
+    db: SharedDb
+    kith?: KithBinding | undefined
+    waitUntil?: (work: Promise<unknown>) => void
+  },
+  gameId: string,
+  discordId: string
+): Promise<void> {
+  const { db, kith, waitUntil } = deps
+  if (kith === undefined || !isDiscordId(discordId)) return
+  // Kith calls back here (`KithSite.seated`) to check: after the answer, where the request allows.
+  const seating = seatAt(db, kith, gameId, discordId)
+  if (waitUntil) waitUntil(seating)
+  else await seating
+}
+
+async function seatAt(
+  db: SharedDb,
+  kith: KithBinding,
+  gameId: string,
+  discordId: string
+): Promise<void> {
+  try {
+    const link = await db
+      .prepare('select kith_campaign_id from kith_links where game_id = ?1')
+      .bind(gameId)
+      .first<{ kith_campaign_id: string }>()
+    if (link === null) return
+    const game = await gameFor(db, link.kith_campaign_id)
+    if (game === null || game === 'ambiguous' || game.gameId !== gameId) return
+    await siteGateway(kith, discordId).seat(link.kith_campaign_id)
+  } catch (error) {
+    console.warn(`[kith] seat at the Kith table for ${gameId} failed`, error)
   }
 }

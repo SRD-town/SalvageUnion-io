@@ -53,7 +53,12 @@ import { deleteRoomAccount } from './shared/accountDeletion'
 import type { SharedDb } from './shared/db'
 import { isSharedPath, serveShared } from './sharedRoutes'
 
-type Serve = (request: Request, env: Env) => Promise<Response>
+/** `waitUntil`: the request's, for work that outlives the answer. */
+type Serve = (
+  request: Request,
+  env: Env,
+  waitUntil?: (work: Promise<unknown>) => void
+) => Promise<Response>
 
 /** Sign-in: Discord's OAuth, the session, and account export and deletion. */
 async function auth(request: Request, env: Env): Promise<Response> {
@@ -119,13 +124,17 @@ async function unavailablePage(request: Request, env: Env, plain: Response): Pro
 const SIGN_IN_UNAVAILABLE_PAGE = '/sign-in-unavailable/'
 
 /** `/__rooms/*`: the rooms answer for themselves. */
-function roomsRoute(request: Request, env: Env): Promise<Response> {
+function roomsRoute(
+  request: Request,
+  env: Env,
+  waitUntil?: (work: Promise<unknown>) => void
+): Promise<Response> {
   const { pathname } = new URL(request.url)
   if (pathname === ROOMS_HEALTH_PATH && request.method === 'GET') return serveRoomsHealth()
   const gameId = gameOfSocketPath(pathname)
   if (gameId !== null) return serveGameSocket(request, gameId, env)
   if (pathname === accountSocketPath()) return serveAccountSocket(request, env)
-  if (pathname === ROOMS_CALL_PATH) return serveGameCall(request, env)
+  if (pathname === ROOMS_CALL_PATH) return serveGameCall(request, env, undefined, waitUntil)
   if (isAccountPath(pathname)) return serveAccount(request, env)
   return serveMiss(request, env)
 }

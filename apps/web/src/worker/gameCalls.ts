@@ -26,7 +26,8 @@ export async function serveGameCall(
     ADMIN_DISCORD_IDS?: string
     DISCORD_CLIENT_ID?: string
   },
-  identify: (request: Request, env: { SHARED: SharedDb }) => Promise<Identity | null> = identityOf
+  identify: (request: Request, env: { SHARED: SharedDb }) => Promise<Identity | null> = identityOf,
+  waitUntil?: (work: Promise<unknown>) => void
 ): Promise<Response> {
   const headers = { 'content-type': 'application/json', 'cache-control': 'no-store' }
   if (request.method !== 'POST') return new Response(null, { status: 405 })
@@ -42,6 +43,7 @@ export async function serveGameCall(
     bot: env.BOT,
     kith: env.KITH,
     newId: () => crypto.randomUUID(),
+    ...(waitUntil ? { waitUntil } : {}),
   }
   try {
     const answer = await gameCall(said.name, said.args, who, deps)
