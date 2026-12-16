@@ -96,6 +96,7 @@ export async function exportedRows(
     feedback,
     provisions,
     adoptions,
+    seatAnswers,
   ] = await Promise.all([
     homebrewShelf(db).reportsBy(discordId),
     all<{ game_id: string; mediator: number }>(
@@ -169,6 +170,10 @@ export async function exportedRows(
       'select kith_campaign_id, game_id, adopted_at from kith_adoptions where discord_id = ?1 order by adopted_at',
       discordId
     ),
+    all<{ kith_campaign_id: string; game_id: string; answered_at: number }>(
+      'select kith_campaign_id, game_id, answered_at from kith_seat_asks where discord_id = ?1 order by answered_at',
+      discordId
+    ),
   ])
   const roleOf = new Map(roles.map((g) => [g.game_id, g]))
   // D1 binds at most 100 values a query, so a long-running Mediator's Games go in batches.
@@ -239,6 +244,11 @@ export async function exportedRows(
       kithTable: k.kith_campaign_id,
       gameId: k.game_id,
       adoptedAt: k.adopted_at,
+    })),
+    kithSeatAnswers: seatAnswers.map((k) => ({
+      kithTable: k.kith_campaign_id,
+      gameId: k.game_id,
+      answeredAt: k.answered_at,
     })),
   }
 }

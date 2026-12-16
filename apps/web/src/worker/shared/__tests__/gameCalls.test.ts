@@ -688,6 +688,14 @@ const KITH_BOT = {
     }),
 }
 
+/** A Game its Mediator took off Kith.town before that was retired: its link gone, its row kept. */
+async function takenOffBefore(db: CallDeps['db'], gameId: string) {
+  await db.batch([
+    db.prepare('delete from kith_links where game_id = ?1').bind(gameId),
+    db.prepare('insert into kith_unlinked (game_id, unlinked_at) values (?1, 1)').bind(gameId),
+  ])
+}
+
 describe('a Game run on Kith (ADR-070)', () => {
   const bot = KITH_BOT
 
@@ -956,10 +964,21 @@ describe('a Game run on Kith (ADR-070)', () => {
     expect(kith.writes.filter((x) => x.path === '/site-campaigns')).toHaveLength(1)
   })
 
+  test('a Mediator can no longer take a Game off Kith.town, only hide its section', async () => {
+    const { call, deps, gameId } = await linkedWorld()
+    await call('kith.link', { gameId, link: 'hollow' })
+    expect(await gameCall('kith.link', { gameId, link: null, off: true }, ORG, deps)).toEqual({
+      ok: false,
+      refusal:
+        'A Game can’t be taken off Kith.town, which keeps every campaign. Its Mediator can hide its Kith.town section instead.',
+    })
+    expect(await call('kith.table', { gameId })).toMatchObject({ campaignId: 'hollow' })
+  })
+
   test('a Game taken off Kith.town stays off: Kith adopting it later is refused', async () => {
     const { call, deps, gameId } = await linkedWorld()
     await call('kith.link', { gameId, link: 'hollow' })
-    await call('kith.link', { gameId, link: null, off: true })
+    await takenOffBefore(deps.db, gameId)
     await expect(
       adopt(
         { discordId: '111111111111111111', gameId, kithCampaignId: 'hollow' } as never,
@@ -975,7 +994,7 @@ describe('a Game run on Kith (ADR-070)', () => {
 
   test('a Game taken off Kith.town is not linked again by hand', async () => {
     const { call, deps, gameId } = await linkedWorld()
-    await call('kith.link', { gameId, link: null, off: true })
+    await takenOffBefore(deps.db, gameId)
     expect(await gameCall('kith.link', { gameId, link: 'hollow' }, ORG, deps as never)).toEqual({
       ok: false,
       refusal: 'Its Mediator took this Game off Kith.town for good.',
@@ -983,10 +1002,10 @@ describe('a Game run on Kith (ADR-070)', () => {
     expect(await call('kith.table', { gameId })).toMatchObject({ off: true })
   })
 
-  test('a Game Kith has not linked yet can be taken off it too, before its Mediator signs in there', async () => {
+  test('a Game taken off before Kith linked it stays off too', async () => {
     const { call, deps, gameId } = await linkedWorld()
     expect(await call('kith.table', { gameId })).toEqual({ campaignId: null, table: null })
-    await call('kith.link', { gameId, link: null, off: true })
+    await takenOffBefore(deps.db, gameId)
     expect(await call('kith.table', { gameId })).toMatchObject({ off: true })
     await expect(
       adopt(

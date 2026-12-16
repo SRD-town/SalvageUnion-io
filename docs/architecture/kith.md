@@ -19,7 +19,7 @@ off it until a later back-port run picks it up (Kith's `backport.py`). The Media
 take a Game off Kith.town (Jrvs, Dec 16: every campaign is kept there); they can only hide
 its section from the Game's page, for everyone, and show it again (`kith.hide`, a
 `kith_hidden` row, `migrations/0021_kith_hidden.sql`). Games taken off before that
-(`kith.link` with no link and `off`, no longer offered on the page) keep their
+(`kith.link` with no link and `off`, now refused) keep their
 `kith_unlinked` row (`migrations/0019_kith_unlinked.sql`), which keeps Kith from
 linking them again. A Game that ends drops its link.
 

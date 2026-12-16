@@ -52,6 +52,8 @@ const KITH_REFUSALS = {
   notFound: 'Kith.town has no such table you can see, or can’t be reached just now.',
   notYours: 'Only someone who runs that table on Kith.town can link this Game to it.',
   notMediator: 'Only the Game’s Mediator can link it to Kith.',
+  cantTakeOff:
+    'A Game can’t be taken off Kith.town, which keeps every campaign. Its Mediator can hide its Kith.town section instead.',
   notMediatorHide: 'Only the Game’s Mediator can hide or show its Kith.town section.',
   notLinked: 'This Game is not linked to a Kith.town table.',
   notNext: 'That is not the Kith.town table’s next session.',
@@ -333,25 +335,14 @@ export async function linkKith(
   const seat = await member(deps.db, a.gameId, who)
   if (!mayBindChannel(seat)) throw new RoomRefusal(KITH_REFUSALS.notMediator)
   const link = (a.link ?? '').trim()
-  // A blank link alone (an older page's Unlink) only unlinks; `off` takes it off for good.
+  // A blank link alone (an older page's Unlink) only unlinks: Kith may link it again.
   if (link === '' && a.off !== true) {
     await deps.db.prepare('delete from kith_links where game_id = ?1').bind(a.gameId).run()
     return { campaignId: null, table: null }
   }
-  if (link === '') {
-    // Linked or not yet (Kith links it once its Mediator signs in there), it stays off.
-    await deps.db.batch([
-      deps.db.prepare('delete from kith_links where game_id = ?1').bind(a.gameId),
-      // Kith never links it again on its own (`KithSite.adopt`, `setUpNewGame`).
-      deps.db
-        .prepare(
-          `insert into kith_unlinked (game_id, unlinked_at) values (?1, ?2)
-           on conflict (game_id) do update set unlinked_at = excluded.unlinked_at`
-        )
-        .bind(a.gameId, now),
-    ])
-    return { campaignId: null, table: null, off: true }
-  }
+  // A Mediator can't take a Game off Kith.town any more (Jrvs, Dec 16: every campaign is kept
+  // there), only hide its section (`kith.hide`). Games taken off before stay off.
+  if (link === '') throw new RoomRefusal(KITH_REFUSALS.cantTakeOff)
   const off = await deps.db
     .prepare('select 1 as off from kith_unlinked where game_id = ?1')
     .bind(a.gameId)

@@ -285,8 +285,12 @@ describe('the account’s routes', () => {
     await run(
       "insert into feedback (sender, source, kind, text, created_at) values ('discord:d-1', 'site', 'report', 'Broke', 9), ('user:u-1', 'site', 'suggestion', 'Old', 10), ('discord:d-2', 'site', 'report', 'Not mine', 11)"
     )
+    await run(
+      "insert into kith_seat_asks (game_id, discord_id, kith_campaign_id, answered_at) values ('g-1', 'd-1', 'kith-1', 8), ('g-1', 'd-2', 'kith-1', 9)"
+    )
     const mine = await accountExportOf({ SHARED: db as never }, PLAYER)
     expect(mine.games).toEqual([{ gameId: 'g-1', mediator: true, kithTable: 'kith-1' }])
+    expect(mine.kithSeatAnswers).toEqual([{ kithTable: 'kith-1', gameId: 'g-1', answeredAt: 8 }])
     expect(mine.homebrew).toEqual([
       { appId: 'hb-d-1', chassis: 'c', name: 'Lark', madeBy: 'rosa', sharedAt: 5, body: { a: 1 } },
     ])
