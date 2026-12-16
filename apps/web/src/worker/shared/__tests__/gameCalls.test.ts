@@ -789,6 +789,33 @@ describe('a Game run on Kith (ADR-070)', () => {
     })
   })
 
+  test('the Mediator hides the Kith.town section for everyone and shows it again; a player may not', async () => {
+    const { call, deps, gameId } = await linkedWorld()
+    await call('kith.link', { gameId, link: 'hollow' })
+    expect(await gameCall('kith.hide', { gameId, hidden: true }, PLAYER, deps)).toEqual({
+      ok: false,
+      refusal: 'Only the Game’s Mediator can hide or show its Kith.town section.',
+    })
+    expect(await call('kith.hide', { gameId, hidden: true })).toEqual({
+      campaignId: 'hollow',
+      table: null,
+      hidden: true,
+    })
+    // Still run on Kith.town: only the section is hidden, for the player too.
+    expect(await call('kith.table', { gameId }, PLAYER)).toEqual({
+      campaignId: 'hollow',
+      table: null,
+      hidden: true,
+    })
+    expect(await call('kith.hide', { gameId, hidden: false })).toMatchObject({
+      campaignId: 'hollow',
+      table: { name: 'The Hollow Crown' },
+    })
+    expect(await call('kith.table', { gameId }, PLAYER)).toMatchObject({
+      table: { name: 'The Hollow Crown' },
+    })
+  })
+
   test('a channel the Mediator picked by hand stays the Game’s', async () => {
     const { call, gameId } = await linkedWorld()
     await call('channelBindings.bindPicked', { gameId, channelId: 'c-war' })

@@ -15,11 +15,13 @@ Dec 16: no paste or transfer step); a Game made on kith.town first comes here
 by Kith's own provisioning (§6). A Game Kith itself asked for (`kith_provisions`) is
 not asked back. It is asked after New Game answers (`waitUntil`), so New Game
 never waits on Kith. It is tried twice; a Game made while Kith is away stays
-off it until a later back-port run picks it up (Kith's `backport.py`). The Mediator can
-take a Game off Kith, linked or not yet linked (`kith.link` with no link and `off`, asked first; no link alone only unlinks); a
-`kith_unlinked` row (`migrations/0019_kith_unlinked.sql`), kept with the Game,
-then keeps Kith from linking it again. A Game that ends
-drops its link.
+off it until a later back-port run picks it up (Kith's `backport.py`). The Mediator can't
+take a Game off Kith.town (Jrvs, Dec 16: every campaign is kept there); they can only hide
+its section from the Game's page, for everyone, and show it again (`kith.hide`, a
+`kith_hidden` row, `migrations/0021_kith_hidden.sql`). Games taken off before that
+(`kith.link` with no link and `off`, no longer offered on the page) keep their
+`kith_unlinked` row (`migrations/0019_kith_unlinked.sql`), which keeps Kith from
+linking them again. A Game that ends drops its link.
 
 2. **What it shows.** Linked, the rail opens with the kit's Kith section
 (`<st-campaign-card variant="member">`, the same on every site): next session

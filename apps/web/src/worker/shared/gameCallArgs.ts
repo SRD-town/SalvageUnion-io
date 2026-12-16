@@ -64,6 +64,7 @@ export const CALL_ARGS = {
     link: z.string().max(500).nullable(),
     off: z.literal(true).optional(),
   }),
+  'kith.hide': GAME.extend({ hidden: z.boolean() }),
   'kith.answer': GAME.extend({
     sessionId: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),
     intent: z.enum(['in', 'maybe', 'out']),

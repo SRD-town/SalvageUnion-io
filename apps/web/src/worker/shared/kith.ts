@@ -14,6 +14,8 @@
  *     (its kith.town address), or unlinks it (`link` blank or null). Linking
  *     binds its Discord channel to the Game when the Game has none (as
  *     `/su bind` would).
+ *   - `kith.hide` `{gameId, hidden}`: the Mediator hides the Game's Kith.town
+ *     section from its page, or shows it again; the Game stays run there.
  *   - `kith.answer` `{gameId, sessionId, intent}`: in, maybe or out for the
  *     Kith table's next session.
  *
@@ -50,6 +52,7 @@ const KITH_REFUSALS = {
   notFound: 'Kith.town has no such table you can see, or can’t be reached just now.',
   notYours: 'Only someone who runs that table on Kith.town can link this Game to it.',
   notMediator: 'Only the Game’s Mediator can link it to Kith.',
+  notMediatorHide: 'Only the Game’s Mediator can hide or show its Kith.town section.',
   notLinked: 'This Game is not linked to a Kith.town table.',
   notNext: 'That is not the Kith.town table’s next session.',
   notInGame: 'That Game could not be found, or you are not in it.',
@@ -240,8 +243,26 @@ export async function bindLinkedChannel(
  * unlinked, when Kith is away, or when it won't show it to this viewer, which
  * `managedTable` does not tell apart).
  */
-/** `off`: its Mediator took the Game off Kith.town (`kith_unlinked`), for good. */
-export type KithSide = { campaignId: string | null; table: ManagedTable | null; off?: true }
+/**
+ * `off`: its Mediator took the Game off Kith.town (`kith_unlinked`), for good,
+ * as the page allowed before the section could be hidden. `hidden`: its Mediator
+ * hid the section (`kith_hidden`); the Game is still run on Kith.town.
+ */
+export type KithSide = {
+  campaignId: string | null
+  table: ManagedTable | null
+  off?: true
+  hidden?: true
+}
+
+/** Whether the Game's Mediator hid its Kith.town section. */
+async function kithHidden(db: SharedDb, gameId: string): Promise<boolean> {
+  const row = await db
+    .prepare('select 1 as hidden from kith_hidden where game_id = ?1')
+    .bind(gameId)
+    .first()
+  return row !== null
+}
 
 /** `kith.table`: the Kith table the Game is linked to, as the viewer sees it there. */
 export async function kithTable(
@@ -258,6 +279,8 @@ export async function kithTable(
       .first<{ off: number }>()
     return off === null ? { campaignId, table: null } : { campaignId, table: null, off: true }
   }
+  // Hidden by its Mediator: nobody's page asks Kith.town for it.
+  if (await kithHidden(deps.db, a.gameId)) return { campaignId, table: null, hidden: true }
   if (deps.kith === undefined) return { campaignId, table: null }
   const kith = notingHidden(deps.kith)
   const client = gateway(kith.binding, who.discordId)
@@ -352,6 +375,31 @@ export async function linkKith(
   if ((await kithLinkOf(deps.db, a.gameId)) !== table.campaignId) throw new RoomRefusal(TAKEN_OFF)
   await bindKithChannel(deps, who, a.gameId, table)
   return { campaignId: table.campaignId, table }
+}
+
+/**
+ * `kith.hide`: the Mediator hides the Game's Kith.town section from its page,
+ * for everyone, or shows it again. The Game stays run on Kith.town (Jrvs, Dec
+ * 16: a Mediator can't turn that off, only hide the section). The section again.
+ */
+export async function hideKith(
+  deps: KithDeps,
+  who: Caller,
+  a: { gameId: string; hidden: boolean },
+  now = Date.now()
+): Promise<KithSide> {
+  const seat = await member(deps.db, a.gameId, who)
+  if (!mayBindChannel(seat)) throw new RoomRefusal(KITH_REFUSALS.notMediatorHide)
+  await (a.hidden
+    ? deps.db
+        .prepare(
+          `insert into kith_hidden (game_id, hidden_at) values (?1, ?2)
+           on conflict (game_id) do update set hidden_at = excluded.hidden_at`
+        )
+        .bind(a.gameId, now)
+    : deps.db.prepare('delete from kith_hidden where game_id = ?1').bind(a.gameId)
+  ).run()
+  return kithTable(deps, who, a)
 }
 
 /** `kith.answer`: in, maybe or out for the Kith table's next session; the table again. */
