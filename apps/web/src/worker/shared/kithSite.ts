@@ -230,15 +230,22 @@ export async function provision(
     .first<{ kith_campaign_id: string | null; off: number }>()
   const linked = current?.kith_campaign_id ?? null
   if (current?.off !== 1 && (linked === null || linked === input.kithCampaignId)) {
+    // An unlink landing between that read and this write still wins.
     await deps.db
       .prepare(
-        `insert into kith_links (game_id, kith_campaign_id, linked_at) values (?1, ?2, ?3)
+        `insert into kith_links (game_id, kith_campaign_id, linked_at)
+         select ?1, ?2, ?3 where not exists (select 1 from kith_unlinked where game_id = ?1)
          on conflict (game_id) do nothing`
       )
       .bind(gameId, input.kithCampaignId, now)
       .run()
+    const held = await deps.db
+      .prepare('select kith_campaign_id from kith_links where game_id = ?1')
+      .bind(gameId)
+      .first<{ kith_campaign_id: string }>()
     const kithDeps = { db: deps.db, game: deps.game as never, kith: deps.kith, bot: deps.bot }
-    await bindLinkedChannel(kithDeps, who, gameId, input.kithCampaignId)
+    if (held?.kith_campaign_id === input.kithCampaignId)
+      await bindLinkedChannel(kithDeps, who, gameId, input.kithCampaignId)
   }
   await deps.db
     .prepare('update kith_provisions set linked_at = ?3 where discord_id = ?1 and game_id = ?2')

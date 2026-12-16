@@ -859,6 +859,16 @@ describe('a Game run on Kith (ADR-070)', () => {
     })
   })
 
+  test('a Game taken off Kith.town is not linked again by hand', async () => {
+    const { call, deps, gameId } = await linkedWorld()
+    await call('kith.link', { gameId, link: null })
+    expect(await gameCall('kith.link', { gameId, link: 'hollow' }, ORG, deps as never)).toEqual({
+      ok: false,
+      refusal: 'Its Mediator took this Game off Kith.town for good.',
+    })
+    expect(await call('kith.table', { gameId })).toMatchObject({ off: true })
+  })
+
   test('a Game Kith has not linked yet can be taken off it too, before its Mediator signs in there', async () => {
     const { call, deps, gameId } = await linkedWorld()
     expect(await call('kith.table', { gameId })).toEqual({ campaignId: null, table: null })

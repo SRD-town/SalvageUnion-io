@@ -78,6 +78,9 @@ type Caller = { discordId: string }
 /** Kith's gateway as these calls ask it, as `viewer`: a call that outlasts the kit's timeout fails. */
 const gateway = (kith: KithBinding, viewer: string): KithClient => siteGateway(kith, viewer)
 
+/** A Game its Mediator took off Kith.town stays off it. */
+const TAKEN_OFF = 'Its Mediator took this Game off Kith.town for good.'
+
 /** How long a new Game's Kith.town setup waits before its one retry. */
 const SETUP_RETRY_MS = 3_000
 
@@ -309,6 +312,12 @@ export async function linkKith(
     ])
     return { campaignId: null, table: null, off: true }
   }
+  const off = await deps.db
+    .prepare('select 1 as off from kith_unlinked where game_id = ?1')
+    .bind(a.gameId)
+    .first()
+  // Taken off for good (the dialog says so): no call puts it back.
+  if (off !== null) throw new RoomRefusal(TAKEN_OFF)
   const table = await linkKithTable(deps.kith, who.discordId, link).catch(refusalOf)
   // Linking the table it already has again changes nothing, so an unbind since holds.
   if ((await kithLinkOf(deps.db, a.gameId)) === table.campaignId)
@@ -321,7 +330,6 @@ export async function linkKith(
     )
     .bind(a.gameId, table.campaignId, now)
     .run()
-  await deps.db.prepare('delete from kith_unlinked where game_id = ?1').bind(a.gameId).run()
   await bindKithChannel(deps, who, a.gameId, table)
   return { campaignId: table.campaignId, table }
 }
