@@ -4,7 +4,7 @@ import { MarkdownSection } from './app'
 import { SlabSection, Stack } from './index'
 
 type ColophonProps = {
-  /** Raw contents of the repo-root `ABOUT_JRVS.md` (left column, top). */
+  /** Raw markdown of the shared bio, jrvs-works/about's `about.md` via the kit's `loadAbout` (left column, top). */
   aboutMarkdown: string
   /** Raw contents of the repo-root `LLM_STATEMENT.md` (right column). */
   llmMarkdown: string

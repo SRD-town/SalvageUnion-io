@@ -84,7 +84,6 @@ jobs:
               - 'bunfig.toml'
               # root prose rendered by the site and asserted on by
               # src/components tests
-              - 'ABOUT_JRVS.md'
               - 'LLM_STATEMENT.md'
               - 'SPECIAL_THANKS.md'
             # The site (the reference pages and the app), one workspace and

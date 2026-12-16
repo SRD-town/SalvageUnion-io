@@ -2,14 +2,19 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { render, screen } from '@testing-library/react'
+import { ABOUT_FALLBACK } from 'kithtown'
 import { MarkdownSection } from '../MarkdownSection'
 import { parseInline, parseMarkdownSection } from '../parseMarkdownSection'
 
 /** The repo-root prose documents both about pages render. */
-const DOCS = ['ABOUT_JRVS.md', 'LLM_STATEMENT.md', 'SPECIAL_THANKS.md'].map((name) => ({
-  name,
-  markdown: readFileSync(join(import.meta.dir, '../../../../../..', name), 'utf8'),
-}))
+const DOCS = [
+  // The bio is jrvs-works/about's, through the kit; the kit's own copy keeps this offline.
+  { name: 'about.md', markdown: ABOUT_FALLBACK },
+  ...['LLM_STATEMENT.md', 'SPECIAL_THANKS.md'].map((name) => ({
+    name,
+    markdown: readFileSync(join(import.meta.dir, '../../../../../..', name), 'utf8'),
+  })),
+]
 
 /** The prose of a block, for assertions that don't care about list vs paragraph. */
 const textsOf = (content: ReturnType<typeof parseMarkdownSection>): string[] =>

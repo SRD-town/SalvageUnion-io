@@ -2,7 +2,7 @@
   The canonical LLM statement for this project.
 
   Rendered verbatim in the colophon on the About page both tools share,
-  alongside `ABOUT_JRVS.md` — srd's `/about` (`apps/web/src/reference/pages/about.page.tsx`,
+  alongside the shared bio (jrvs-works/about, through the kit) — srd's `/about` (`apps/web/src/reference/pages/about.page.tsx`,
   read at build time with node:fs). The app links there and keeps no copy.
 
   Format contract (see `apps/web/src/components/markdownSection/`): one `#`
