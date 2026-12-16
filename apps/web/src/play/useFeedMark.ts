@@ -9,13 +9,29 @@ import { useEffect, useRef, useState } from 'react'
 import type { FeedEntry } from './feed.model'
 import { feedOutOfSight, newestFromOthers, raisesMark } from './feedMark.model'
 
-/** The Feed section's box in the window, or null while no pane on the screen holds it. */
+/**
+ * The kit's region a slotted element shows in (`st-live`'s main, side or
+ * bottom), which scrolls and clips it; null outside the dashboard.
+ */
+function regionOf(el: Element): HTMLElement | null {
+  return el.closest('[slot], st-live > *')?.assignedSlot?.parentElement ?? null
+}
+
+/**
+ * The part of the Feed section's box on the screen, in the window: clipped
+ * to the region that scrolls it. Null while no pane on the screen holds it,
+ * or its region shows none of it.
+ */
 function feedBox(feedId: string): { top: number; bottom: number } | null {
   const feed = document.getElementById(feedId)
   if (feed === null) return null
   const { top, bottom } = feed.getBoundingClientRect()
   // A pane kept but not shown has no box at all.
-  return top === 0 && bottom === 0 ? null : { top, bottom }
+  if (top === 0 && bottom === 0) return null
+  const region = regionOf(feed)?.getBoundingClientRect()
+  if (!region) return { top, bottom }
+  const seen = { top: Math.max(top, region.top), bottom: Math.min(bottom, region.bottom) }
+  return seen.top < seen.bottom ? seen : null
 }
 
 export function useFeedMark(
@@ -39,9 +55,19 @@ export function useFeedMark(
     const check = () => {
       if (!feedOutOfSight(feedBox(feedId), window.innerHeight)) setShown(false)
     }
-    // Capture: the panes scroll, not the window.
+    // Capture: the panes scroll, not the window; the kit's regions scroll in
+    // its shadow root, whose scrolls never reach the window. Every region, so
+    // the Feed moving between them (crossing `lg`) changes nothing.
+    const regions = [
+      ...(document.querySelector('st-live')?.shadowRoot?.querySelectorAll<HTMLElement>('[part]') ??
+        []),
+    ]
     window.addEventListener('scroll', check, { capture: true, passive: true })
-    return () => window.removeEventListener('scroll', check, { capture: true })
+    for (const region of regions) region.addEventListener('scroll', check, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', check, { capture: true })
+      for (const region of regions) region.removeEventListener('scroll', check)
+    }
   }, [shown, feedId])
   return { shown, clear: () => setShown(false) }
 }

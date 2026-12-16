@@ -160,7 +160,9 @@ const tab = (name: string) => within(tabRow('Play')).getByRole('tab', { name })
 
 /** The open pane: the one tabpanel not hidden. */
 function openPanel(): HTMLElement {
-  const open = screen.getAllByRole('tabpanel').filter((p) => !p.hidden)
+  const open = screen
+    .getAllByRole('tabpanel')
+    .filter((p) => !p.hidden && !p.hasAttribute('data-live-shut'))
   expect(open).toHaveLength(1)
   return open[0] as HTMLElement
 }

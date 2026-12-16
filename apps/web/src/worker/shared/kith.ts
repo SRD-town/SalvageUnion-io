@@ -23,15 +23,7 @@ import { publicPath } from 'game-domain/entityKinds'
 import { mayBindChannel } from 'game-domain/games/discord'
 import { pilotLabelOf } from 'game-domain/pilotLabel'
 import type { KithBinding, KithClient, ManagedTable } from 'kithtown/client'
-import type { KithIntent } from 'kithtown/worker/kith'
-import {
-  answerKithSession,
-  KithRefusal,
-  kithTableOf,
-  linkKithTable,
-  siteGateway,
-  syncKithSeat,
-} from 'kithtown/worker/kith'
+import { KithError, kithCampaignId, kithGateway, managedTable } from 'kithtown/client'
 import type { GameActAnswer } from '../../rooms/game/acts'
 import { RoomRefusal } from '../../rooms/refusal'
 import { bindChannel, bindingBy } from './channelBindings'
@@ -51,7 +43,10 @@ const KITH_REFUSALS = {
   notInGame: 'That Game could not be found, or you are not in it.',
 } as const
 
-export type { KithIntent }
+export type KithIntent = 'in' | 'maybe' | 'out'
+
+/** Kith's limit on a character's name (CHARACTER_LIMITS in Kith's hub/characters.ts). */
+const KITH_NAME_LIMIT = 80
 
 /** salvageunion.io, where a shared pilot's sheet is read. */
 const SITE_ORIGIN = 'https://salvageunion.io'
@@ -70,14 +65,27 @@ export type KithDeps = {
 
 type Caller = { discordId: string }
 
-/** Kith's gateway as these calls ask it, as `viewer`: a call that outlasts the kit's timeout fails. */
-const gateway = (kith: KithBinding, viewer: string): KithClient => siteGateway(kith, viewer)
+/** How long a call to Kith may take before Kith counts as away. */
+const KITH_TIMEOUT_MS = 8_000
 
-/** A kit refusal in this site's words, as the player reads it. */
-function refusalOf(error: unknown): never {
-  if (!(error instanceof KithRefusal)) throw error
-  if (error.code === 'kith') throw new RoomRefusal(error.message)
-  throw new RoomRefusal(KITH_REFUSALS[error.code])
+/** Kith's gateway as these calls ask it, as `viewer`: a call that outlasts the timeout fails. */
+function gateway(kith: KithBinding, viewer: string): KithClient {
+  return kithGateway(
+    {
+      fetch: (request) =>
+        new Promise<Response>((resolve, reject) => {
+          const timer = setTimeout(
+            () => reject(new Error('Kith.town did not answer in time')),
+            KITH_TIMEOUT_MS
+          )
+          kith
+            .fetch(request)
+            .then(resolve, reject)
+            .finally(() => clearTimeout(timer))
+        }),
+    },
+    viewer
+  )
 }
 
 /** The Kith campaign a Game is linked to, or null. */
@@ -89,7 +97,9 @@ async function kithLinkOf(db: SharedDb, gameId: string): Promise<string | null> 
   return row?.kith_campaign_id ?? null
 }
 
-const tableOf = kithTableOf
+/** A Kith table as `client` sees it, or null: Kith away or refusing leaves the Game without it. */
+const tableOf = (client: KithClient, campaignId: string) =>
+  managedTable(client, campaignId).catch(() => null)
 
 async function member(db: SharedDb, gameId: string, who: Caller) {
   const found = await membershipOf(db, gameId, who.discordId)
@@ -163,27 +173,37 @@ async function pilotOf(
     .bind(pilot.id)
     .first<{ yes: number }>()
   return {
-    name: pilot.name,
+    name: pilot.name.slice(0, KITH_NAME_LIMIT),
     sheetUrl: shared === null ? null : `${SITE_ORIGIN}${publicPath('pilot', pilot.id, pilot.name)}`,
   }
 }
 
 /**
  * Put the viewer's pilot on their player's seat at the Kith table (Jrvs: "name
- * auto, sheet link if shared"), as the kit's `syncKithSeat` does: what Kith
- * holds is the record, a description written there is kept, and nothing goes
- * on a GM's seat. Best effort: Kith refusing or away changes nothing here.
+ * auto, sheet link if shared"), when the seat Kith holds says otherwise: what
+ * Kith holds is the record, so a seat cleared or edited there is put right,
+ * and a description written there is kept. Nothing for a GM's seat, which
+ * holds no character. Best effort: Kith refusing or away changes nothing here.
  */
 async function syncKithCharacter(
   deps: KithDeps,
   who: Caller,
   gameId: string,
-  campaignId: string
+  campaignId: string,
+  client: KithClient
 ): Promise<void> {
   try {
     const pilot = await pilotOf(deps, who, gameId)
     if (pilot === null) return
-    await syncKithSeat(deps.kith, who.discordId, campaignId, pilot)
+    const { roster } = await client.roster(campaignId)
+    const seat = roster.find((s) => s.mine && s.role === 'player')
+    if (seat === undefined) return
+    if (seat.character === pilot.name && seat.sheetUrl === pilot.sheetUrl) return
+    await client.character(campaignId, {
+      name: pilot.name,
+      sheetUrl: pilot.sheetUrl,
+      description: seat.description,
+    })
   } catch (error) {
     console.warn('[kith] putting a pilot on its Kith seat failed', error)
   }
@@ -245,7 +265,7 @@ export async function kithCharacter(
   await member(deps.db, a.gameId, who)
   const campaignId = await kithLinkOf(deps.db, a.gameId)
   if (campaignId === null || deps.kith === undefined) return null
-  await syncKithCharacter(deps, who, a.gameId, campaignId)
+  await syncKithCharacter(deps, who, a.gameId, campaignId, gateway(deps.kith, who.discordId))
   return null
 }
 
@@ -263,7 +283,12 @@ export async function linkKith(
     await deps.db.prepare('delete from kith_links where game_id = ?1').bind(a.gameId).run()
     return { campaignId: null, table: null }
   }
-  const table = await linkKithTable(deps.kith, who.discordId, link).catch(refusalOf)
+  const campaignId = kithCampaignId(link)
+  if (campaignId === undefined) throw new RoomRefusal(KITH_REFUSALS.notALink)
+  if (deps.kith === undefined) throw new RoomRefusal(KITH_REFUSALS.unreachable)
+  const table = await tableOf(gateway(deps.kith, who.discordId), campaignId)
+  if (table === null) throw new RoomRefusal(KITH_REFUSALS.notFound)
+  if (!table.runs) throw new RoomRefusal(KITH_REFUSALS.notYours)
   // Linking the table it already has again changes nothing, so an unbind since holds.
   if ((await kithLinkOf(deps.db, a.gameId)) === table.campaignId)
     return { campaignId: table.campaignId, table }
@@ -287,14 +312,22 @@ export async function answerKith(
 ): Promise<KithSide> {
   await member(deps.db, a.gameId, who)
   const campaignId = await kithLinkOf(deps.db, a.gameId)
-  const table = await answerKithSession(
-    deps.kith,
-    who.discordId,
-    campaignId,
-    a.sessionId,
-    a.intent
-  ).catch(refusalOf)
-  return { campaignId, table }
+  if (campaignId === null) throw new RoomRefusal(KITH_REFUSALS.notLinked)
+  if (deps.kith === undefined) throw new RoomRefusal(KITH_REFUSALS.unreachable)
+  const client = gateway(deps.kith, who.discordId)
+  const table = await tableOf(client, campaignId)
+  if (table === null) throw new RoomRefusal(KITH_REFUSALS.unreachable)
+  if (table.next === null || table.next.sessionId !== a.sessionId)
+    throw new RoomRefusal(KITH_REFUSALS.notNext)
+  try {
+    await client.rsvp(a.sessionId, { intent: a.intent })
+  } catch (error) {
+    if (error instanceof KithError && error.status < 500) throw new RoomRefusal(error.message)
+    throw new RoomRefusal(KITH_REFUSALS.unreachable)
+  }
+  // Kith has the answer; if it can't be read back, say the table as it was, answered.
+  const after = await tableOf(client, campaignId)
+  return { campaignId, table: after ?? { ...table, next: { ...table.next, myIntent: a.intent } } }
 }
 
 /**

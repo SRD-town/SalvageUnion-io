@@ -20,14 +20,6 @@
  */
 import { accountIdOf, saveAccount } from 'kithtown/worker/auth'
 import type { Sql } from 'kithtown/worker/d1'
-import type { AdoptInput, ProvisionInput } from 'kithtown/worker/kith'
-import {
-  adoptInput,
-  DISCORD_ID,
-  KITH_CAMPAIGN_ID,
-  ProvisionRefusal,
-  provisionInput,
-} from 'kithtown/worker/kith'
 import type { SharedDb } from './db'
 import type { CallDeps } from './gameCalls'
 import { gameCall } from './gameCalls'
@@ -35,17 +27,41 @@ import { bindLinkedChannel } from './kith'
 
 const SITE_ORIGIN = 'https://salvageunion.io'
 
-export type { AdoptInput, ProvisionInput }
-export { ProvisionRefusal }
+/** What Kith knows of the Mediator and the table they made there. */
+export type ProvisionInput = {
+  /** Their Discord id: the one key both products share. */
+  discordId: string
+  /** Their name and avatar on Discord, as Kith last saw them. */
+  name: string
+  avatarUrl: string | null
+  /** The Kith table's campaign id, and its name. */
+  kithCampaignId: string
+  campaignName: string
+}
 
 /** The Game made (or found) here for a Kith table. */
 export type Provisioned = { gameId: string; url: string }
+
+/** Why provisioning refused. Kith shows the Mediator the message. */
+export class ProvisionRefusal extends Error {
+  override name = 'ProvisionRefusal'
+}
 
 /**
  * Kith is trusted for the table: it asks only for a table its caller just made
  * there and runs, so the table is not read back from Kith here (as `linkKith`
  * reads it for a link made by hand on this site).
  */
+const DISCORD_ID = /^\d{1,20}$/
+/** A Discord avatar, as sign-in keeps one (`discordAvatar`): theirs, or Discord's default. */
+const avatarOf = (discordId: string, url: unknown): string | null =>
+  typeof url === 'string' &&
+  (url.startsWith(`https://cdn.discordapp.com/avatars/${discordId}/`) ||
+    url.startsWith('https://cdn.discordapp.com/embed/avatars/'))
+    ? url
+    : null
+/** Kith's campaign ids (`kithtown/client`'s `kithCampaignId`). */
+const KITH_CAMPAIGN_ID = /^[A-Za-z0-9_-]{1,64}$/
 /** As long as a Game's name may be. */
 const MAX_NAME = 80
 
@@ -57,14 +73,21 @@ export type KithSiteDeps = Omit<CallDeps, 'newId'> & {
 
 const gameUrl = (gameId: string) => `${SITE_ORIGIN}/campaigns/${gameId}`
 
-/** The kit's input check, its one refusal that names Kith said as this site names it. */
-function inOurWords<T>(check: () => T): T {
-  try {
-    return check()
-  } catch (error) {
-    if (error instanceof ProvisionRefusal && error.message === 'Not a Kith table')
-      throw new ProvisionRefusal('Not a Kith.town table')
-    throw error
+/** The input, checked: an RPC caller's types are not enforced on the wire. */
+function checked(input: ProvisionInput): ProvisionInput {
+  const { discordId, name, avatarUrl, kithCampaignId, campaignName } = input ?? {}
+  if (typeof discordId !== 'string' || !DISCORD_ID.test(discordId))
+    throw new ProvisionRefusal('Not a Discord account')
+  if (typeof kithCampaignId !== 'string' || !KITH_CAMPAIGN_ID.test(kithCampaignId))
+    throw new ProvisionRefusal('Not a Kith.town table')
+  if (typeof campaignName !== 'string' || campaignName.trim() === '')
+    throw new ProvisionRefusal('A Game needs a name')
+  return {
+    discordId,
+    kithCampaignId,
+    campaignName,
+    name: typeof name === 'string' ? name : '',
+    avatarUrl: avatarOf(discordId, avatarUrl),
   }
 }
 
@@ -143,11 +166,11 @@ async function claimed(
  * again, finishes that same Game, and two calls at once make one.
  */
 export async function provision(
-  raw: unknown,
+  raw: ProvisionInput,
   deps: KithSiteDeps,
   now: number = Date.now()
 ): Promise<Provisioned> {
-  const input = inOurWords(() => provisionInput(raw, { game: 'Game' }))
+  const input = checked(raw)
   const accountId = await accountOf(deps.sql, input, now)
   /** Whether the chosen Game is made and theirs already: then it is not made again. */
   let theirs = false
@@ -242,6 +265,14 @@ export async function provision(
   return { gameId, url: gameUrl(gameId) }
 }
 
+/** A Game made here alone, and the Kith table Kith has made for it since. */
+export type AdoptInput = {
+  /** Its Mediator's Discord id: whoever Kith made the table for. */
+  discordId: string
+  gameId: string
+  kithCampaignId: string
+}
+
 /**
  * Whether `?2` runs Game `?1` for Kith: its Mediator, the Game's GM, who is
  * who Kith made the table for. (A Game whose Organiser stood in for a missing
@@ -263,11 +294,16 @@ type Adoption = { game_id: string; kith_campaign_id: string; bound: number }
  * answers as it stands, so an unlink or unbind since holds.
  */
 export async function adopt(
-  raw: unknown,
+  raw: AdoptInput,
   deps: KithSiteDeps,
   now: number = Date.now()
 ): Promise<Provisioned> {
-  const { discordId, gameId, kithCampaignId } = inOurWords(() => adoptInput(raw, { game: 'Game' }))
+  const { discordId, gameId, kithCampaignId } = raw ?? {}
+  if (typeof discordId !== 'string' || !DISCORD_ID.test(discordId))
+    throw new ProvisionRefusal('Not a Discord account')
+  if (typeof kithCampaignId !== 'string' || !KITH_CAMPAIGN_ID.test(kithCampaignId))
+    throw new ProvisionRefusal('Not a Kith.town table')
+  if (typeof gameId !== 'string' || gameId === '') throw new ProvisionRefusal('Not a Game')
   const adoption = () =>
     deps.db
       .prepare(
@@ -424,9 +460,7 @@ export async function seat(
     .bind(game.gameId, discordId)
     .first()
   if (removed !== null) throw new ProvisionRefusal('The Mediator removed them from that Game here')
-  const input = inOurWords(() =>
-    provisionInput({ ...raw, discordId, kithCampaignId, campaignName: '-' }, { game: 'Game' })
-  )
+  const input = checked({ ...raw, discordId, kithCampaignId, campaignName: '-' })
   const accountId = await accountOf(deps.sql, input, now)
   /** The Game's invite as its Mediator would get it now, minted if it has none. */
   const minted = async (): Promise<string> => {
