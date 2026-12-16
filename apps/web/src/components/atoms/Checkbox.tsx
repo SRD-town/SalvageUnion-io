@@ -39,7 +39,7 @@ const WORDS_ROW = {
  * `st-checkbox[native]` is `display: contents` (partials/atoms-fields.css).
  */
 function kit(control: ReactNode) {
-  return createElement('st-checkbox', { native: '' }, control)
+  return createElement('st-checkbox', { native: true }, control)
 }
 
 /**

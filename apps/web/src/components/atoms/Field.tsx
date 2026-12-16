@@ -258,7 +258,7 @@ function KitField({
   style: CSSProperties
   children: ReactNode
 }) {
-  return createElement('st-field', { native: '', class: className, style }, children)
+  return createElement('st-field', { native: true, class: className, style }, children)
 }
 
 /**
@@ -589,10 +589,10 @@ export function Select({ className, chevron = false, ref, ...props }: SelectProp
       {...props}
     />
   )
-  if (!chevron) return createElement('st-select', { native: '' }, select)
+  if (!chevron) return createElement('st-select', { native: true }, select)
   return createElement(
     'st-select',
-    { native: '', 'data-chevron': '', style: CHEVRON_WRAP },
+    { native: true, 'data-chevron': '', style: CHEVRON_WRAP },
     select,
     <ChevronDown key="chevron" aria-hidden="true" size={iconSize.compact} style={CHEVRON} />
   )

@@ -151,7 +151,7 @@ export function Box({
   return createElement(
     'st-box',
     {
-      native: '',
+      native: true,
       role: role ?? LANDMARK[as === 'section' && !label ? 'div' : as],
       'aria-label': as === 'section' ? label : undefined,
       class: cn(ROW_ROOT, 'su-box', className),

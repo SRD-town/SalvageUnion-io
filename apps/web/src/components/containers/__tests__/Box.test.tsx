@@ -2,6 +2,13 @@ import { describe, expect, test } from 'bun:test'
 import { render, screen } from '@testing-library/react'
 import { Box } from '../Box'
 
+/** Native whether or not another test registered the kit element: a defined
+ * element holds `native` as its property (reflected only after its update),
+ * an undefined one as the attribute. */
+const isNative = (el: Element | null | undefined): boolean =>
+  (el as { native?: unknown } | null | undefined)?.native === true ||
+  el?.hasAttribute('native') === true
+
 describe('Box', () => {
   test('is the square frame around a padded paper body, with no head of its own', () => {
     const { container } = render(
@@ -52,7 +59,7 @@ describe('Box', () => {
     )
     const root = container.firstElementChild
     expect(root?.tagName).toBe('ST-BOX')
-    expect(root?.hasAttribute('native')).toBe(true)
+    expect(isNative(root)).toBe(true)
     expect(root?.getAttribute('role')).toBe('article')
     expect(root?.classList.contains('su-box')).toBe(true)
     expect(root?.classList.contains('extra')).toBe(true)

@@ -17,6 +17,13 @@ import { StepButton } from '../SmallButtons'
 import { StatusBadge } from '../StatusBadge'
 import { SlabLookProvider } from '../slabLook'
 
+/** Native whether or not another test registered the kit element: a defined
+ * element holds `native` as its property (reflected only after its update),
+ * an undefined one as the attribute. */
+const isNative = (el: Element | null | undefined): boolean =>
+  (el as { native?: unknown } | null | undefined)?.native === true ||
+  el?.hasAttribute('native') === true
+
 function rootEl(container: Element): HTMLElement {
   const el = container.firstElementChild
   if (!(el instanceof HTMLElement)) throw new Error('expected an HTMLElement root')
@@ -77,7 +84,7 @@ describe('Field / Input', () => {
   test("a Select sits in the kit's select, native; with a chevron the host is its wrapper", () => {
     const plain = render(<Select aria-label="role" />).container.firstElementChild
     expect(plain?.tagName).toBe('ST-SELECT')
-    expect(plain?.hasAttribute('native')).toBe(true)
+    expect(isNative(plain)).toBe(true)
     expect(plain?.hasAttribute('data-chevron')).toBe(false)
     expect(plain?.firstElementChild?.tagName).toBe('SELECT')
     const host = render(<Select aria-label="tier" chevron />).container.firstElementChild
