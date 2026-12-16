@@ -9,7 +9,7 @@
  * Muted text on the light grounds is `--color-wk-muted` (5.13:1 on
  * band-cream, 5.73:1 on paper), never an ink alpha (contrast.test.ts).
  *
- * The layout shell is `.su-play-root`/`.su-play-frame` (frame.css), before
+ * The layout shell is `.su-play-root` around the kit's `st-live` (`.su-play-frame`, frame.css), before
  * this file in `play.css`.
  */
 

@@ -38,6 +38,7 @@ import {
   tokens,
 } from '../components/index'
 import { playCopy } from '../messages/play'
+import { afterKit } from './afterKit.model'
 import type { ChannelOwner, PlayBinding } from './channels.model'
 import { readRoster } from './mediator/encounterRoster.model'
 import { PlayChannelRow } from './PlayChannelRow'
@@ -109,10 +110,13 @@ export function PlayTables({
   )
   useEffect(() => {
     if (asked === 0) return
-    const shown = hostRef.current?.querySelector('.su-roll')
-    if (shown && typeof shown.scrollIntoView === 'function')
-      shown.scrollIntoView({ block: 'nearest' })
-    shown?.querySelector<HTMLElement>('button:not([disabled])')?.focus()
+    const shown = hostRef.current?.querySelector('.su-roll') ?? null
+    // Once the kit has opened the pane's region.
+    afterKit(shown, () => {
+      if (shown && typeof shown.scrollIntoView === 'function')
+        shown.scrollIntoView({ block: 'nearest' })
+      shown?.querySelector<HTMLElement>('button:not([disabled])')?.focus()
+    })
   }, [asked])
   const tables = SalvageUnionReference.RollTables.all()
   const found = findTables(

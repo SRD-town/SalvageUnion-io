@@ -41,6 +41,7 @@ import { playCopy } from '../messages/play'
 import { mediatorCopy } from '../messages/play-mediator'
 import { routesCopy } from '../messages/routes'
 import { useSync } from '../replica/syncContext'
+import { afterKit } from './afterKit.model'
 import { hereOf } from './mediator/mediatorTable.model'
 import { PlayGameStateSwitch } from './mediator/PlayGameStateSwitch'
 import { PlayMediatorBarActions } from './mediator/PlayMediatorBarActions'
@@ -138,7 +139,9 @@ export function PlayMediatorCockpit({ gameId, gameName, rollFor }: PlayMediatorC
 
   useEffect(() => {
     if (!focusTo || (!wide && tab !== 'propose')) return
-    toRef.current?.focus()
+    // Once the kit has opened the pane's region.
+    const to = toRef.current
+    afterKit(to, () => to?.focus())
     setFocusTo(false)
   }, [focusTo, tab, wide])
   // Propose's "Go to its SP": the crawler's own vital on the Table (r6 B13).
@@ -150,7 +153,8 @@ export function PlayMediatorCockpit({ gameId, gameName, rollFor }: PlayMediatorC
       `[aria-label="${playCopy('crawler', { name: crawlerName })}"]`
     )
     const gauge = box?.querySelector<HTMLElement>('.su-vital-gauge__value-button')
-    ;(gauge ?? box?.querySelector<HTMLElement>('button'))?.focus()
+    const target = gauge ?? box?.querySelector<HTMLElement>('button')
+    afterKit(target ?? null, () => target?.focus())
     setToCrawler(false)
   }, [toCrawler, tab, wide, crawlerName])
 
