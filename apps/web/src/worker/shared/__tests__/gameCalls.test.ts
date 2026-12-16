@@ -739,11 +739,11 @@ describe('a Game run on Kith (ADR-070)', () => {
     )
     expect(await gameCall('kith.link', { gameId, link: 'hollow' }, PLAYER, deps)).toEqual({
       ok: false,
-      refusal: 'Only someone who runs that table on Kith can link this Game to it.',
+      refusal: 'Only someone who runs that table on Kith.town can link this Game to it.',
     })
     expect(
       await gameCall('kith.link', { gameId, link: 'https://example.com/x' }, PLAYER, deps)
-    ).toMatchObject({ ok: false, refusal: expect.stringContaining('not a Kith table') })
+    ).toMatchObject({ ok: false, refusal: expect.stringContaining('not a Kith.town table') })
   })
 
   test('a seated player answers the next session, and their pilot goes on their seat once', async () => {
@@ -1099,7 +1099,7 @@ describe('a Game made here alone, linked to the Kith table back-ported for it (A
     await db.prepare("insert into kith_links values (?1, 'theirs', 1)").bind(gameId).run()
     await expect(
       adopt({ discordId: ME.discordId, gameId, kithCampaignId: 'alone' }, deps)
-    ).rejects.toThrow('That Game is linked to another Kith table')
+    ).rejects.toThrow('That Game is linked to another Kith.town table')
     expect((await linkOf(db, gameId))?.kith_campaign_id).toBe('theirs')
     const claimed = await db
       .prepare('select count(*) as n from kith_adoptions')
@@ -1135,7 +1135,7 @@ describe('a Game made here alone, linked to the Kith table back-ported for it (A
     expect(await linkOf(db, gameId)).toBeNull()
     const other = (await call('games.create', { name: 'Other' }, ME)) as string
     await expect(adopt({ ...input, gameId: other }, deps)).rejects.toThrow(
-      'That Kith table is another Game’s'
+      'That Kith.town table is another Game’s'
     )
   })
 
@@ -1164,7 +1164,9 @@ describe('a Game made here alone, linked to the Kith table back-ported for it (A
     const { deps } = kithWorld()
     const ok = { discordId: '111111111111111111', gameId: 'g', kithCampaignId: 'alone' }
     await expect(adopt({ ...ok, discordId: 'nope' }, deps)).rejects.toThrow('Not a Discord account')
-    await expect(adopt({ ...ok, kithCampaignId: 'a b' }, deps)).rejects.toThrow('Not a Kith table')
+    await expect(adopt({ ...ok, kithCampaignId: 'a b' }, deps)).rejects.toThrow(
+      'Not a Kith.town table'
+    )
     await expect(adopt({ ...ok, gameId: '' }, deps)).rejects.toThrow('Not a Game')
   })
 })

@@ -79,7 +79,7 @@ function checked(input: ProvisionInput): ProvisionInput {
   if (typeof discordId !== 'string' || !DISCORD_ID.test(discordId))
     throw new ProvisionRefusal('Not a Discord account')
   if (typeof kithCampaignId !== 'string' || !KITH_CAMPAIGN_ID.test(kithCampaignId))
-    throw new ProvisionRefusal('Not a Kith table')
+    throw new ProvisionRefusal('Not a Kith.town table')
   if (typeof campaignName !== 'string' || campaignName.trim() === '')
     throw new ProvisionRefusal('A Game needs a name')
   return {
@@ -299,7 +299,7 @@ export async function adopt(
   if (typeof discordId !== 'string' || !DISCORD_ID.test(discordId))
     throw new ProvisionRefusal('Not a Discord account')
   if (typeof kithCampaignId !== 'string' || !KITH_CAMPAIGN_ID.test(kithCampaignId))
-    throw new ProvisionRefusal('Not a Kith table')
+    throw new ProvisionRefusal('Not a Kith.town table')
   if (typeof gameId !== 'string' || gameId === '') throw new ProvisionRefusal('Not a Game')
   const adoption = () =>
     deps.db
@@ -312,9 +312,9 @@ export async function adopt(
   /** The adoption standing for this Game and table, or why it can't be. */
   const standing = (rows: Adoption[]) => {
     if (rows.some((r) => r.game_id !== gameId))
-      throw new ProvisionRefusal('That Kith table is another Game’s')
+      throw new ProvisionRefusal('That Kith.town table is another Game’s')
     if (rows.some((r) => r.kith_campaign_id !== kithCampaignId))
-      throw new ProvisionRefusal('That Game was linked to another Kith table')
+      throw new ProvisionRefusal('That Game was linked to another Kith.town table')
     return rows.length > 0
   }
   const before = await adoption()
@@ -329,7 +329,7 @@ export async function adopt(
       .bind(gameId)
       .first<{ kith_campaign_id: string }>()
     if (linked !== null && linked.kith_campaign_id !== kithCampaignId)
-      throw new ProvisionRefusal('That Game is linked to another Kith table')
+      throw new ProvisionRefusal('That Game is linked to another Kith.town table')
     // Claimed and linked in one batch, both only while they run it and it has no other
     // link: a Game ending at the same moment (its rows gone in one batch too) leaves neither.
     await deps.db.batch([
