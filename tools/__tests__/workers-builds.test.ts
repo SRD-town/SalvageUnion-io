@@ -107,6 +107,24 @@ describe('the commands', () => {
     expect(calls[1]?.env).toEqual({ VITE_COMMIT_REF: 'sha1', VITE_SITE_ORIGIN: '' })
   })
 
+  it("on a CI runner, installs Playwright's Chromium first: the build photographs the reference cards", () => {
+    const { sh, ran } = fakeShell(GIT)
+    expect(cli(['build'], { CI: 'true', WORKERS_CI_BRANCH: 'main' }, sh)).toBe(0)
+    expect(ran()).toEqual([
+      'bunx playwright install chromium --only-shell',
+      'bun --filter web build',
+    ])
+  })
+
+  it('on Workers Builds (WORKERS_CI, no CI), installs it too', () => {
+    const { sh, ran } = fakeShell(GIT)
+    expect(cli(['build'], { WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main' }, sh)).toBe(0)
+    expect(ran()).toEqual([
+      'bunx playwright install chromium --only-shell',
+      'bun --filter web build',
+    ])
+  })
+
   it("builds a branch git names for that branch's Preview", () => {
     const { sh, calls } = fakeShell({ ...GIT, 'git rev-parse --abbrev-ref HEAD': 'feat/x\n' })
     expect(cli(['build'], {}, sh)).toBe(0)

@@ -34,8 +34,8 @@ type EntityPageHead = {
   assetUrl: string | undefined
   /**
    * The entity's own link-preview card, absolute (`ogImagePath`): its
-   * `og:image`, its art inside it when it has art, rendered on request by the
-   * Worker (`src/worker/referenceOgImage.ts`).
+   * `og:image`, its art inside it when it has art, drawn at build
+   * (`astro/build/ogCards.ts`).
    */
   cardImage: string
   /** The link preview's words and colour (`ogMetaFor`). */
@@ -123,8 +123,8 @@ export function entityPageHead(head: EntityPageHead): DocumentMeta {
 
   // Every entity previews as its own 1200 × 630 card, its art inside it when
   // it has art: a portrait under `summary_large_image` is cropped to a strip
-  // with no name. The Worker renders the card on its first request and falls
-  // back to the site-wide default when it cannot be drawn.
+  // with no name. The build draws every card (`astro/build/ogCards.ts`), and
+  // fails rather than ship a page whose card it could not draw.
   //
   // The preload MUST carry the same srcset/sizes as the <img>, or it selects a
   // different candidate and the page downloads both files. See `cardImageSizes`.

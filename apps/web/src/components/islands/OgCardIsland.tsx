@@ -16,8 +16,8 @@ import { BrandCard, OgCard } from '../index'
  *
  * Renders the entity's link preview, `OgCard`: the same
  * ChapterBand, stat boxes and Union bar the pages are built from, at its own
- * 1200 × 630, so the Worker's Browser Rendering screenshot
- * (`src/worker/referenceOgImage.ts`) and the gallery photograph it 1:1. It replaced
+ * 1200 × 630, so the build (`astro/build/ogCards.ts`) and the
+ * gallery photograph it 1:1. It replaced
  * the screenshot of the Catalog tile: the card keeps that pipeline's reason
  * (the preview is drawn by the page's own parts, so it cannot drift from
  * them) at the size a link preview is drawn.
@@ -151,7 +151,7 @@ const SRD_KICKER = islandsCopy('referenceAndCharacterManager')
 
 /**
  * Deliberately NOT wrapped in `IslandErrorBoundary`: this is rendered by the
- * Worker's screenshot and the gallery, never hydrated in a user's browser, so a
+ * build's screenshots and the gallery, never hydrated in a user's browser, so a
  * boundary would have no one to protect. The boundary is for islands that
  * resolve reference data at runtime.
  */

@@ -95,6 +95,11 @@ function build(env: BuildEnv, sh: Shell): void {
   console.log(
     `Building ${branch} at ${vars.VITE_COMMIT_REF} for ${vars.VITE_SITE_ORIGIN || 'production'}`
   )
+  // The build photographs every reference card in Chromium (apps/web/astro/build/ogCards.ts):
+  // the deploy runner has none until this. Workers Builds sets WORKERS_CI (CI too, on a
+  // GitHub runner). A laptop's build uses its own (gates/lib/chromium).
+  if (env.CI || env.WORKERS_CI)
+    sh.run(['bunx', 'playwright', 'install', 'chromium', '--only-shell'])
   sh.run(['bun', '--filter', 'web', 'build'], { env: vars })
 }
 

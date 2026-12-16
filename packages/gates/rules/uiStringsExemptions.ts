@@ -79,11 +79,6 @@ export const EXEMPTIONS: readonly StringExemption[] = [
       "A 404's plain-text body for a machine client (server status text, outside the catalogue by messages.md §3) and a `cache-control` header value.",
   },
   {
-    file: 'apps/web/src/worker/referenceOgImage.ts',
-    strings: ['public, max-age=86400'],
-    reason: "A reference card picture's `cache-control` header value.",
-  },
-  {
     file: 'apps/web/src/worker/miss.ts',
     strings: ['Not found', 'public, max-age=86400'],
     reason:

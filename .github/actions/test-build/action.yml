@@ -39,6 +39,11 @@ runs:
         WRANGLER_SEND_METRICS: 'false'
       run: bunx wrangler d1 migrations apply SHARED --local
 
+    # The build photographs every reference page's link-preview card in
+    # Chromium (`apps/web/astro/build/ogCards.ts`).
+    - name: Set up Playwright
+      uses: ./.github/actions/playwright
+
     # `build` does not typecheck: ci.yml's static-checks typechecks every
     # workspace, and nothing here is a type gate. Playwright's CI webServer
     # reuses an existing `apps/web/dist`, so this build is what the browser

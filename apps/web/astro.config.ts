@@ -22,6 +22,7 @@ import { DEV_STATE, devWorker } from './astro/build/devWorker'
 import { FONTS } from './astro/build/fonts'
 import { GAME } from './astro/build/game'
 import { islandDirectives } from './astro/build/islandDirectives'
+import { ogCardPreviews } from './astro/build/ogCards'
 import { referenceStamp } from './astro/build/referenceStamp'
 import { site } from './astro/build/site'
 import { SITEMAP } from './astro/build/sitemap'
@@ -119,6 +120,8 @@ export default defineConfig({
       game: { ...GAME, site: SITE_URL },
       info: { name: SITE_NAME, api: { version: API_VERSION, path: API_V1_PATH } },
       sitemap: SITEMAP,
+      // Every reference page's link-preview card, photographed at build (`astro/build/ogCards.ts`).
+      previews: ogCardPreviews,
       // The Kith.town baseline headers, in front of public/_headers.
       headers: true,
       refuse: {
