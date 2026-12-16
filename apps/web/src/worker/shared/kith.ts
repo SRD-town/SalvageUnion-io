@@ -249,7 +249,7 @@ export async function kithTable(
   who: Caller,
   a: { gameId: string }
 ): Promise<KithSide> {
-  await member(deps.db, a.gameId, who)
+  const seat = await member(deps.db, a.gameId, who)
   const campaignId = await kithLinkOf(deps.db, a.gameId)
   if (campaignId === null) {
     const off = await deps.db
@@ -259,7 +259,14 @@ export async function kithTable(
     return off === null ? { campaignId, table: null } : { campaignId, table: null, off: true }
   }
   if (deps.kith === undefined) return { campaignId, table: null }
-  return { campaignId, table: await tableOf(gateway(deps.kith, who.discordId), campaignId) }
+  const client = gateway(deps.kith, who.discordId)
+  const table = await tableOf(client, campaignId)
+  if (table !== null || mayBindChannel(seat)) return { campaignId, table }
+  // A player seated here whom Kith.town won't show the table to yet (they joined
+  // before a seat here was a seat there, or that seat missed): seated there now,
+  // so the section shows for every player as for the Mediator, then read again.
+  if (!(await seatAt(deps.db, deps.kith, a.gameId, who.discordId))) return { campaignId, table }
+  return { campaignId, table: await tableOf(client, campaignId) }
 }
 
 /** Run `work` after the answer where the Worker can, else now. Never throws. */
@@ -448,23 +455,27 @@ export async function seatOnKith(
   else await seating
 }
 
+/** Seat `discordId` at the Game's Kith table; whether Kith seated them. Never throws. */
 async function seatAt(
   db: SharedDb,
   kith: KithBinding,
   gameId: string,
   discordId: string
-): Promise<void> {
+): Promise<boolean> {
+  if (!isDiscordId(discordId)) return false
   try {
     const link = await db
       .prepare('select kith_campaign_id from kith_links where game_id = ?1')
       .bind(gameId)
       .first<{ kith_campaign_id: string }>()
-    if (link === null) return
+    if (link === null) return false
     const game = await gameFor(db, link.kith_campaign_id)
-    if (game === null || game === 'ambiguous' || game.gameId !== gameId) return
+    if (game === null || game === 'ambiguous' || game.gameId !== gameId) return false
     await siteGateway(kith, discordId).seat(link.kith_campaign_id)
+    return true
   } catch (error) {
     console.warn(`[kith] seat at the Kith table for ${gameId} failed`, error)
+    return false
   }
 }
 
