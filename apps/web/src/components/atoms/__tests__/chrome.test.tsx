@@ -73,6 +73,18 @@ describe('Field / Input', () => {
     expect(icon?.getAttribute('aria-hidden')).toBe('true')
     expect(container.textContent).not.toContain('▾')
   })
+
+  test("a Select sits in the kit's select, native; with a chevron the host is its wrapper", () => {
+    const plain = render(<Select aria-label="role" />).container.firstElementChild
+    expect(plain?.tagName).toBe('ST-SELECT')
+    expect(plain?.hasAttribute('native')).toBe(true)
+    expect(plain?.hasAttribute('data-chevron')).toBe(false)
+    expect(plain?.firstElementChild?.tagName).toBe('SELECT')
+    const host = render(<Select aria-label="tier" chevron />).container.firstElementChild
+    expect(host?.tagName).toBe('ST-SELECT')
+    expect(host?.hasAttribute('data-chevron')).toBe(true)
+    expect(host?.querySelector(':scope > select')).not.toBeNull()
+  })
 })
 
 describe('Field — typeset read state', () => {

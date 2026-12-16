@@ -571,6 +571,12 @@ const CHEVRON = {
  * native disclosure affordance. Its skin is `.su-text-input` + `.su-select`, all of
  * it a class, so compact call-sites can override the padding via `className`;
  * `chevron` swaps the native arrow for the styled faux-select one.
+ *
+ * It sits in the kit's select (`kithtown/ui`'s `st-select`, native): the
+ * select stays in the page with SU's classes and the browser's behaviour, and
+ * works without script, so the element's code never loads. The host is
+ * `display: contents` (partials/atoms-fields.css), or, with `chevron`, the
+ * chevron's positioned wrapper.
  */
 export function Select({ className, chevron = false, ref, ...props }: SelectProps) {
   const select = (
@@ -585,11 +591,11 @@ export function Select({ className, chevron = false, ref, ...props }: SelectProp
       {...props}
     />
   )
-  if (!chevron) return select
-  return (
-    <span style={CHEVRON_WRAP}>
-      {select}
-      <ChevronDown aria-hidden="true" size={iconSize.compact} style={CHEVRON} />
-    </span>
+  if (!chevron) return createElement('st-select', { native: '' }, select)
+  return createElement(
+    'st-select',
+    { native: '', 'data-chevron': '', style: CHEVRON_WRAP },
+    select,
+    <ChevronDown key="chevron" aria-hidden="true" size={iconSize.compact} style={CHEVRON} />
   )
 }

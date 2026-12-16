@@ -84,15 +84,15 @@
   }
 
   /* A select there is the line's width too, as the buttons over it are, its
-     chevron's wrapper (`Select`) with it. */
+     chevron's wrapper (`Select`'s st-select) with it. */
   .su-chapter-band[data-aside='controls']
     .su-chapter-band__row[data-chip-fill]
     > .su-chapter-band__aside
-    > :is(select, span:has(> select)),
+    > st-select[data-chevron],
   .su-chapter-band[data-aside='controls']
     .su-chapter-band__row[data-chip-fill]
     > .su-chapter-band__aside
-    > span
+    > st-select
     > select {
     display: block;
     width: 100%;
