@@ -1,4 +1,4 @@
-import { kithAccountSettings } from 'kithtown'
+import { kithAccountSettings } from 'kithtown/core/privacy'
 import type { CSSProperties, ReactNode } from 'react'
 import { useRef, useState } from 'react'
 import { Cluster, ConfirmDialog, FieldError, PageShell } from '../../components/app'

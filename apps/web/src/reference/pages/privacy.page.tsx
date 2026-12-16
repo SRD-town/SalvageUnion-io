@@ -6,7 +6,7 @@
  * A plain static document, in the two bot policies' dress: no islands, no data.
  */
 
-import { privacyBasics } from 'kithtown'
+import { privacyBasics } from 'kithtown/core/privacy'
 import { InlineRef, Slab } from '../../components/index'
 import { space } from '../../design/tokens'
 import { appPath } from '../../lib/appBase'
