@@ -40,7 +40,7 @@ const LIST = {
  * `[label](href)` links are the only inline markdown interpreted.
  *
  * The prose is NOT held here: it lives in a repo-root document
- * (`ABOUT_JRVS.md`, `LLM_STATEMENT.md`, `SPECIAL_THANKS.md`) and is passed in raw, so the two sites
+ * (the shared bio from jrvs-works/about, `LLM_STATEMENT.md`, `SPECIAL_THANKS.md`) and is passed in raw, so the two sites
  * cannot drift apart and the wording can be edited without touching component
  * code. The library stays data-source agnostic, and each app reads the file
  * the way its build allows (the reference site via `node:fs`, the app via a Vite `?raw` import).

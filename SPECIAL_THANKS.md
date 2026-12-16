@@ -2,7 +2,7 @@
   The project's acknowledgements.
 
   Rendered verbatim in the colophon on the About page both tools share,
-  between `ABOUT_JRVS.md` and the Ko-fi support block — srd's `/about`
+  between the shared bio (jrvs-works/about) and the Ko-fi support block — srd's `/about`
   (`apps/web/src/reference/pages/about.page.tsx`, read at build time with node:fs). The app
   links there and keeps no copy.
 

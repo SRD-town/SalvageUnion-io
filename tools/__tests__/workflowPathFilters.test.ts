@@ -40,7 +40,6 @@ jobs:
               - 'tsconfig*.json'
               - '.github/workflows/**'
               - '.github/actions/**'
-              - 'ABOUT_JRVS.md'
               - 'LLM_STATEMENT.md'
               - 'SPECIAL_THANKS.md'
             workers:
