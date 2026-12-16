@@ -68,6 +68,19 @@ export type AuthDeps = {
 }
 
 /**
+ * Sign in with Kith: Kith is the central account, and this site signs in
+ * through it, tying each account to Kith's (`migrations/0017`). Somebody
+ * without Discord is named as Kith names them (`centralNames`), so they are
+ * one and the same on both, and Kith's calls find their account here by it.
+ */
+export const HAND_OFF = {
+  self: 'salvageunion',
+  sites: { [KITH.name]: KITH.handOff },
+  trusts: KITH.name,
+  centralNames: true,
+} as const
+
+/**
  * Who a Worker route's caller is. `discordId` is never null: the rooms key
  * people by it, so a test account (no Discord) answers a stable stand-in,
  * `test:` and the SHA-256 of its email, which no Discord id can equal.
@@ -102,9 +115,7 @@ function authFor(deps: AuthDeps): Auth {
     callbackOrigin: deps.callbackOrigin,
     previewSuffix: PREVIEW_SUFFIX,
     testSignIn: deps.testAuth,
-    // Sign in with Kith: Kith is the central account, and this site signs in
-    // through it, tying each account to Kith's (`migrations/0017`).
-    handOff: { self: 'salvageunion', sites: { [KITH.name]: KITH.handOff }, trusts: KITH.name },
+    handOff: HAND_OFF,
     ...(deps.now ? { now: deps.now } : {}),
   })
 }

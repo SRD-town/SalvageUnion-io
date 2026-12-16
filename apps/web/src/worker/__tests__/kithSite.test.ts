@@ -24,7 +24,7 @@ describe('KithSite', () => {
     const site = new KithSite({ props: { caller: 'kith' } } as never, { SHARED: testDb() } as never)
     expect(await site.provision({ ...INPUT, discordId: 'nope' })).toEqual({
       ok: false,
-      refusal: 'Not a Discord account',
+      refusal: 'Not a Kith.town account',
     })
   })
 
@@ -95,6 +95,15 @@ describe('KithSite.account', () => {
       held: false,
       url: 'https://salvageunion.io/build/settings',
     })
+    // Somebody without Discord: by their Kith account, as Kith names them, or as an older name.
+    await d1Sql(db as never).run(
+      "insert into accounts (account_id, discord_id, central_id, name, created_at, updated_at) values ('u-2', null, 'kith:k-2', 'Riley', 1, 1)"
+    )
+    expect((await site.account({ discordId: 'account:k-2' })).held).toBe(true)
+    expect(
+      (await site.account({ discordId: '333333333333333333', aliases: ['account:k-2'] })).held
+    ).toBe(true)
+    expect((await site.account({ discordId: 'account:u-2' })).held).toBe(false)
   })
 })
 

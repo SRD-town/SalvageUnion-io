@@ -6,8 +6,7 @@
 
 import type { KithBinding } from 'kithtown/client'
 import { KithError } from 'kithtown/client'
-import { isDiscordId } from 'kithtown/worker/auth'
-import { siteGateway } from 'kithtown/worker/kith'
+import { isKithPerson, siteGateway } from 'kithtown/worker/kith'
 import type { SharedDb } from './db'
 
 /**
@@ -98,7 +97,7 @@ export async function seatOnKith(
   discordId: string
 ): Promise<void> {
   const { db, kith, waitUntil } = deps
-  if (kith === undefined || !isDiscordId(discordId)) return
+  if (kith === undefined || !isKithPerson(discordId)) return
   // Kith calls back here (`KithSite.seated`) to check: after the answer, where the request allows.
   const seating = seatAt(db, kith, gameId, discordId)
   if (waitUntil) waitUntil(seating)
@@ -137,7 +136,7 @@ export async function seatAt(
   discordId: string,
   { unasked = false }: { unasked?: boolean } = {}
 ): Promise<boolean> {
-  if (!isDiscordId(discordId)) return false
+  if (!isKithPerson(discordId)) return false
   try {
     const link = await db
       .prepare('select kith_campaign_id from kith_links where game_id = ?1')
