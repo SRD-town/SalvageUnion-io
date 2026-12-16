@@ -410,6 +410,9 @@ export const pagesCopy = messages({
     'SalvageUnion.io counts page loads with Cloudflare Web Analytics. Each page loads a small script from Cloudflare that reports the page’s address, the page that linked to it and how quickly it loaded. Cloudflare states that it sets no cookies for this and does not follow you across sites. We see totals, never a person.',
   sitePrivacyDiscord:
     '— signs you in. Your use of Discord is governed by Discord’s Privacy Policy.',
+  kithTown: 'Kith.town',
+  sitePrivacyKith:
+    '— the campaign hub this site is part of. When you make a Game, its name, its id here and your Discord user ID go to Kith.town, which keeps a table for it (seen by nobody until you sign in there) for its schedule, answers and recaps. Its Mediator can take a Game off Kith.town from the Game’s page; Kith.town’s own Delete my data removes what it holds about you.',
   sitePrivacyCloudflare:
     '— hosts SalvageUnion.io, stores what is listed above, logs its errors and counts its page loads.',
   koFi: 'Ko-fi',

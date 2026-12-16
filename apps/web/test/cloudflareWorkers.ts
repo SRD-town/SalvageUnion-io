@@ -8,6 +8,7 @@ import { mock } from 'bun:test'
 
 mock.module('cloudflare:workers', () => ({
   exports: {},
+  waitUntil: (work: Promise<unknown>) => void work.catch(() => undefined),
   DurableObject: class {
     constructor(
       readonly ctx: unknown,

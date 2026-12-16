@@ -13,6 +13,8 @@ export const buildGamesCopy = messages({
   gameName: 'Game name',
   templateNamedAs: 'Named {name} unless you name it above.',
   comesWithCrawler: 'Your crawler: {crawler}',
+  setUpOnKith:
+    'Kith.town, which keeps schedules and recaps for game sites, gets this Game ready on its own: nothing to link, and the Game is all here whether you use Kith.town or not.',
   joiningAFriendsGameOpen: 'Joining a friend’s Game? Open the invite link they sent you.',
   newGame2: '+ New Game',
   youMediate:

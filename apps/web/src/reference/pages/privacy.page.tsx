@@ -170,6 +170,9 @@ function page(): PageResult {
                 <strong>{pagesCopy('discord')}</strong> {pagesCopy('sitePrivacyDiscord')}
               </li>
               <li>
+                <strong>{pagesCopy('kithTown')}</strong> {pagesCopy('sitePrivacyKith')}
+              </li>
+              <li>
                 <strong>{pagesCopy('cloudflare')}</strong> {pagesCopy('sitePrivacyCloudflare')}
               </li>
               <li>
