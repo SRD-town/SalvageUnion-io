@@ -77,3 +77,7 @@ not clear it (the row is the Game's, dropped when the Game ends). Kith seats onl
 Mediator it checked runs the table (`gm`). `KithSite.seated` tells
 Kith whether someone plays in the linked Game, and who mediates it, so Kith
 checks this site's word before seating on Kith a player who joined here.
+The other way round, a player who joins by the Game's own invite is seated at
+the linked Kith table too (`seatOnKith`: `client.seat`, kept alive past the
+answer by the request's `waitUntil`; best effort, only from the Game Kith
+reads, never for an account with no Discord).

@@ -31,7 +31,7 @@ import {
 import type { SharedDb } from './db'
 import type { CallDeps } from './gameCalls'
 import { gameCall } from './gameCalls'
-import { bindLinkedChannel } from './kith'
+import { bindLinkedChannel, gameFor } from './kith'
 
 const SITE_ORIGIN = 'https://salvageunion.io'
 
@@ -343,42 +343,6 @@ export async function adopt(
 export type SeatInput = Omit<ProvisionInput, 'campaignName'> & {
   /** The Game's Mediator, as `seated` named them and Kith checked they run the Kith table. */
   gm: string
-}
-
-/**
- * The Game linked to a Kith table, and its Mediator's Discord id. More than one Game here
- * may link one table (a link is per Game): then which is the table's is
- * unknown, and `'ambiguous'` says so.
- */
-async function gameFor(
-  db: SharedDb,
-  kithCampaignId: string
-): Promise<{ gameId: string; mediator: string | null } | null | 'ambiguous'> {
-  const { results } = await db
-    .prepare(
-      `select k.game_id, m.discord_id, (exists (select 1 from kith_provisions p
-         where p.kith_campaign_id = ?1 and p.game_id = k.game_id
-           and p.discord_id = m.discord_id)
-         or exists (select 1 from kith_adoptions a
-         where a.kith_campaign_id = ?1 and a.game_id = k.game_id
-           and a.discord_id = m.discord_id)) as provisioned
-       from kith_links k
-       join games g on g.game_id = k.game_id
-       left join memberships m on m.game_id = k.game_id and m.mediator = 1
-       where k.kith_campaign_id = ?1 order by k.linked_at, k.game_id`
-    )
-    .bind(kithCampaignId)
-    .all<{ game_id: string; discord_id: string | null; provisioned: number }>()
-  const games = new Set(results.map((r) => r.game_id))
-  // Several linked: the one Kith made (or adopted) here for the table now (a Game made again after its
-  // Mediator left the first leaves that one linked for those still in it).
-  const named = results.filter((r) => r.provisioned === 1)
-  const pick =
-    games.size === 1 ? results : new Set(named.map((r) => r.game_id)).size === 1 ? named : null
-  const [first] = pick ?? []
-  if (games.size === 0) return null
-  if (first === undefined) return 'ambiguous'
-  return { gameId: first.game_id, mediator: first.discord_id }
 }
 
 /**

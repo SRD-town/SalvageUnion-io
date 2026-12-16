@@ -1333,6 +1333,43 @@ describe('a player seated here because they joined the Kith table (ADR-070 §6)'
     expect(await seat(RILEY, deps)).toEqual(made)
   })
 
+  test('seats a player who joins by the Game’s own invite at the Kith table too, kept alive past the answer', async () => {
+    const { db, deps, call } = kithWorld()
+    const made = await provision(GM, deps)
+    const me = {
+      discordId: GM.discordId,
+      accountId: (await accountIdOf(deps.sql, GM.discordId)) ?? '',
+    }
+    const code = (await call('invites.link', { gameId: made.gameId }, me)) as string
+    const asked: string[] = []
+    const later: Promise<unknown>[] = []
+    let up = true
+    const kith = {
+      fetch: async (request: Request) => {
+        if (!up) throw new TypeError('Network connection lost.')
+        asked.push(
+          `${request.method} ${new URL(request.url).pathname} ${request.headers.get('kith-viewer')}`
+        )
+        return Response.json({ seated: true })
+      },
+    }
+    const redeem = (who: { discordId: string; accountId: string }) =>
+      gameCall('invites.redeem', { code }, who, {
+        ...deps,
+        kith: kith as never,
+        waitUntil: (work) => later.push(work),
+      })
+    expect((await redeem({ discordId: RILEY.discordId, accountId: 'a-riley' }))?.ok).toBe(true)
+    expect(later).toHaveLength(1)
+    await Promise.all(later)
+    expect(asked).toEqual([`PUT /v1/campaigns/${GM.kithCampaignId}/seat ${RILEY.discordId}`])
+    // Kith away: the join here stands.
+    up = false
+    expect((await redeem({ discordId: '444444444444444444', accountId: 'a-sam' }))?.ok).toBe(true)
+    await Promise.all(later)
+    expect(await memberOf(db, made.gameId, '444444444444444444')).toEqual({ mediator: 0 })
+  })
+
   test('tries again with the room’s own code when the shared copy trails a reset', async () => {
     const { db, deps } = kithWorld()
     const made = await provision(GM, deps)

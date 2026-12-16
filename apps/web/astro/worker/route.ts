@@ -9,5 +9,14 @@ import type { Env } from '../../src/worker/env'
 import { SERVE } from '../../src/worker/routes'
 import { workerRouteAt } from '../../src/worker/routeTable'
 
-export const ALL: APIRoute = ({ request, routePattern }) =>
-  SERVE[workerRouteAt(routePattern)](request, env as unknown as Env)
+/** The adapter's `locals.cfContext` (`@astrojs/cloudflare`), typed here: this tsconfig has the DOM's globals, not workerd's. */
+type CfLocals = { cfContext?: { waitUntil(work: Promise<unknown>): void } }
+
+export const ALL: APIRoute = ({ request, routePattern, locals }) => {
+  const ctx = (locals as CfLocals).cfContext
+  return SERVE[workerRouteAt(routePattern)](
+    request,
+    env as unknown as Env,
+    ctx ? (work) => ctx.waitUntil(work) : undefined
+  )
+}
