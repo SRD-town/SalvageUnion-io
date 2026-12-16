@@ -191,6 +191,7 @@ export function CrawlerLiveSheet({
     <>
       <LiveSheet
         variant="crawler"
+        pages
         name={crawler.name}
         strip={strip}
         segments={segments}

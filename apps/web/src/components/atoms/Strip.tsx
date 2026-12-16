@@ -21,6 +21,7 @@
 import { Minus, Plus } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { useContext } from 'react'
+import { createPortal } from 'react-dom'
 import * as tokens from '../../design/tokens'
 import { cn } from '../../lib/cn'
 import { atomsCopy } from '../../messages/components-atoms'
@@ -31,6 +32,7 @@ import { NumeralField } from './NumeralField'
 import { trackSegmentState } from './pipRows'
 import { RuleBreakMark } from './RuleBreakMark'
 import { StatMeaningContext } from './statMeaning'
+import { useStripSlot } from './stripSlot'
 import { VitalMax } from './VitalMax'
 import type { PhoneVital } from './vitalControl'
 import { meterColumns, useVitalControl } from './vitalControl'
@@ -317,7 +319,10 @@ export function Strip({
   /** A shared page's: on a phone the vitals sit in one short row (r5 C18). */
   compact?: boolean
 }) {
-  return (
+  // On a Live Sheet the strip is the shared layout's stats row (`LiveSheet`);
+  // a shared page's compact row stays under the body's lead (r5 C18).
+  const slot = useStripSlot()
+  const strip = (
     <div className="su-dash-top" data-print-keep="">
       {/* biome-ignore lint/a11y/useSemanticElements: a labelled group, not a landmark */}
       <div
@@ -348,4 +353,5 @@ export function Strip({
       </div>
     </div>
   )
+  return slot && !compact ? createPortal(strip, slot) : strip
 }

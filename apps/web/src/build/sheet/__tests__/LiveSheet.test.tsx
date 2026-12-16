@@ -1,11 +1,11 @@
 /**
  * Tests for the LiveSheet shell (the binding):
- * - condense = sticky bar + MiniStat strip, fade-in driven by an
- *   IntersectionObserver threshold with aria-hidden + pointer-events gating
+ * - condense = sticky bar + MiniStat strip, shown while the shared sheet
+ *   layout (`st-sheet`) is `compact`, with aria-hidden + pointer-events gating
  * - the strip, the variant's tone and the phone fold
  */
 
-import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { describe, expect, mock, test } from 'bun:test'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import type { EntityRef } from 'salvageunion-reference'
 import { SalvageUnionReference, toEntityModel } from 'salvageunion-reference'
@@ -15,50 +15,18 @@ import { LiveSheet } from '../LiveSheet'
 
 const ENGINEER = { label: 'Class', name: 'Engineer' }
 
-// ---------------------------------------------------------------------------
-// IntersectionObserver mock — happy-dom has no IO; capture the callback so a
-// test can drive the hero in/out of view.
-// ---------------------------------------------------------------------------
-
-let observerCallbacks: IntersectionObserverCallback[] = []
-
-class MockIntersectionObserver implements IntersectionObserver {
-  readonly root: Element | Document | null = null
-  readonly rootMargin = '0px'
-  readonly scrollMargin = '0px'
-  readonly thresholds: ReadonlyArray<number> = []
-  constructor(cb: IntersectionObserverCallback) {
-    observerCallbacks.push(cb)
-  }
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-  takeRecords(): IntersectionObserverEntry[] {
-    return []
-  }
+/**
+ * Scrolls the sheet's stats away (or back): the kit's `st-sheet` reflects it
+ * as its `compact` attribute, which the sheet watches.
+ */
+async function condense(on: boolean) {
+  const sheet = must(document.querySelector<HTMLElement>('st-sheet'), 'st-sheet')
+  await act(async () => {
+    if (on) sheet.setAttribute('compact', '')
+    else sheet.removeAttribute('compact')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
 }
-
-/** Inert observer instance handed to callbacks as their second argument. */
-const observerStub: IntersectionObserver = {
-  root: null,
-  rootMargin: '0px',
-  scrollMargin: '0px',
-  thresholds: [],
-  observe: () => {},
-  unobserve: () => {},
-  disconnect: () => {},
-  takeRecords: () => [],
-}
-
-/** The component only reads `isIntersecting` — single narrowing assertion. */
-function ioEntry(isIntersecting: boolean): IntersectionObserverEntry {
-  return { isIntersecting } as IntersectionObserverEntry
-}
-
-beforeEach(() => {
-  observerCallbacks = []
-  globalThis.IntersectionObserver = MockIntersectionObserver
-})
 
 function renderShell(props: Partial<Parameters<typeof LiveSheet>[0]> = {}) {
   return render(
@@ -110,18 +78,16 @@ describe('LiveSheet — landmarks', () => {
 })
 
 describe('LiveSheet — no bar at rest', () => {
-  test('there is no back link, and the bar takes no room until the band scrolls away', () => {
+  test('there is no back link, and the bar shows only once the stats row scrolls away', async () => {
     renderShell()
     expect(screen.queryByRole('link', { name: /back to/i })).toBeNull()
     const section = must(
       document.querySelector<HTMLElement>('section[aria-label="Sheet controls"]')
     )
     expect(section.style.visibility).toBe('hidden')
-    expect(section.style.position).toBe('absolute')
-    expect(must(section.parentElement).style.height).toBe('0px')
-    act(() => {
-      must(observerCallbacks[0])([ioEntry(false)], observerStub)
-    })
+    // It is the kit's bar slot, which hangs from a zero-height sticky holder.
+    expect(section.getAttribute('slot')).toBe('bar')
+    await condense(true)
     expect(section.style.visibility).toBe('visible')
   })
 })
@@ -140,11 +106,9 @@ describe('LiveSheet — condensed identity (name stamp)', () => {
     expect(screen.queryByText('Pilot')).toBeNull()
   })
 
-  test('the name fades in once the hero scrolls out of view', () => {
+  test('the name fades in once the hero scrolls out of view', async () => {
     renderShell()
-    act(() => {
-      must(observerCallbacks[0])([ioEntry(false)], observerStub)
-    })
+    await condense(true)
     expect(bar().getByText('Mara Vex').closest('[aria-hidden="false"]')).not.toBeNull()
   })
 })
@@ -235,12 +199,12 @@ describe('LiveSheet — the chapter band', () => {
     expect(title.compareDocumentPosition(corner) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
   })
 
-  test('nothing shows between the Union bar and the band: the band takes back the sentinel’s 1px', () => {
+  test('nothing shows between the Union bar and the band: it is the sheet’s head', () => {
     renderShell()
     const band = must(document.querySelector<HTMLElement>('.su-chapter-band'))
-    const sentinel = must(band.previousElementSibling as HTMLElement | null)
-    expect(sentinel.style.height).toBe('1px')
-    expect(sentinel.style.marginBottom).toBe('-1px')
+    const head = must(band.parentElement)
+    expect(head.getAttribute('slot')).toBe('head')
+    expect(band.previousElementSibling).toBeNull()
   })
 
   test('a sheet with no controls has no corner', () => {
@@ -269,16 +233,14 @@ describe('LiveSheet — the chapter band', () => {
 })
 
 describe('LiveSheet — the condensed bar’s linked units', () => {
-  test('each other unit is its header-only Mini, linking to its sheet, never a chip', () => {
+  test('each other unit is its header-only Mini, linking to its sheet, never a chip', async () => {
     renderShell({
       segments: [
         { key: 'pilot', label: 'Pilot', name: 'Mara Vex', href: '/pilots/p', active: true },
         { key: 'mech', label: 'Mech', name: 'Iron Jaw', href: '/mechs/m', active: false },
       ],
     })
-    act(() => {
-      must(observerCallbacks[0])([ioEntry(false)], observerStub)
-    })
+    await condense(true)
     const link = bar().getByRole('link', { name: /Iron Jaw/ })
     expect(link.getAttribute('href')).toContain('/mechs/m')
     expect(link.hasAttribute('data-tag')).toBe(false)
@@ -287,11 +249,9 @@ describe('LiveSheet — the condensed bar’s linked units', () => {
     expect(bar().queryByRole('link', { name: /Mara Vex/ })).toBeNull()
   })
 
-  test('the condensed name wraps rather than cutting to "…" (C5)', () => {
+  test('the condensed name wraps rather than cutting to "…" (C5)', async () => {
     renderShell()
-    act(() => {
-      must(observerCallbacks[0])([ioEntry(false)], observerStub)
-    })
+    await condense(true)
     const stamp = bar().getByText('Mara Vex')
     // Its stylesheet rule wraps it; nothing inline holds it to one line.
     expect(stamp.closest('.su-sheet-bar__name')).toBeTruthy()
@@ -318,13 +278,9 @@ describe('LiveSheet — condense strip gating', () => {
     expect(wrapper.style.opacity).toBe('0')
   })
 
-  test('hero scrolled out: strip fades in, aria-hidden lifts, pointer events return', () => {
+  test('hero scrolled out: strip fades in, aria-hidden lifts, pointer events return', async () => {
     renderShell()
-    expect(observerCallbacks.length).toBe(1)
-
-    act(() => {
-      must(observerCallbacks[0])([ioEntry(false)], observerStub)
-    })
+    await condense(true)
 
     const wrapper = stripWrapper()
     expect(wrapper.getAttribute('aria-hidden')).toBe('false')
@@ -336,14 +292,10 @@ describe('LiveSheet — condense strip gating', () => {
     expect(bar().getByText('Pilot').closest('.su-sheet-bar__name')).toBeTruthy()
   })
 
-  test('hero back in view: strip hides again', () => {
+  test('hero back in view: strip hides again', async () => {
     renderShell()
-    act(() => {
-      must(observerCallbacks[0])([ioEntry(false)], observerStub)
-    })
-    act(() => {
-      must(observerCallbacks[0])([ioEntry(true)], observerStub)
-    })
+    await condense(true)
+    await condense(false)
     expect(stripWrapper().getAttribute('aria-hidden')).toBe('true')
     expect(bar().queryByText('Mara Vex')).toBeNull()
   })
@@ -356,11 +308,9 @@ describe('LiveSheet — condense strip gating', () => {
 })
 
 describe('LiveSheet — strip values', () => {
-  test('the strip shows each item as value/max', () => {
+  test('the strip shows each item as value/max', async () => {
     renderShell()
-    act(() => {
-      must(observerCallbacks[0])([ioEntry(false)], observerStub)
-    })
+    await condense(true)
     expect(figure('7/10')).toBeTruthy()
     expect(figure('0/6')).toBeTruthy()
   })
@@ -370,16 +320,14 @@ describe('LiveSheet — strip values', () => {
     expect(container.querySelector('.su-sheet--pilot')).toBeTruthy()
   })
 
-  test('mobilePriority:false strip items fold below sm', () => {
+  test('mobilePriority:false strip items fold below sm', async () => {
     renderShell({
       strip: [
         { key: 'sp', label: 'SP', value: 5, max: 8 },
         { key: 'ep', label: 'EP', value: 3, max: 4, mobilePriority: false },
       ],
     })
-    act(() => {
-      must(observerCallbacks[0])([ioEntry(false)], observerStub)
-    })
+    await condense(true)
     // Priority readout always visible; non-priority carries the fold class
     // (`.su-sheet-live-stat-fold`: hidden, inline-flex from sm). It rides the
     // outer stat cell (the value text's parent).

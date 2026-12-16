@@ -101,6 +101,12 @@ export const buildSheetCopy = messages({
     'No changes recorded yet. Edits to this {entityType} will appear here.',
   proposed: 'Proposed',
   changeLog: 'Change Log',
+  sheetTab: 'Sheet',
+  storyTab: 'Story',
+  logTab: 'Log',
+  sheetPages: 'Sheet pages',
+  story: 'Story',
+  noStoryYet: 'Nothing written yet. Edit the sheet to add it.',
   changeHistoryFor: 'Change history for {entityName}',
   theChangeLogIsKept:
     'The Change Log is kept with your account. It shows here while you are connected.',

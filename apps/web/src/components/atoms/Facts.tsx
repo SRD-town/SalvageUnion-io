@@ -78,7 +78,8 @@ export function Prose({
 }: {
   /** The text, a paragraph a blank line. */
   text?: string | undefined
-  lines?: number
+  /** How many lines show before "More"; `'all'` shows the whole text. */
+  lines?: number | 'all'
   /** In place of `text`: prose already set (`TraitProse`). */
   children?: ReactNode
 }) {
@@ -89,7 +90,7 @@ export function Prose({
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-measured when the text or the fold changes
   useEffect(() => {
     const node = ref.current
-    if (!node || open) return
+    if (!node || open || lines === 'all') return
     setClipped(node.scrollHeight > node.clientHeight + 1)
   }, [text, open, lines])
   const paragraphs = (text ?? '').split(/\n\s*\n/).filter((part) => part.trim() !== '')
@@ -99,8 +100,8 @@ export function Prose({
       <div
         ref={ref}
         className="su-dash-prose"
-        data-clamp={open ? undefined : ''}
-        style={{ '--lines': lines } as CSSVarStyle}
+        data-clamp={open || lines === 'all' ? undefined : ''}
+        style={lines === 'all' ? undefined : ({ '--lines': lines } as CSSVarStyle)}
       >
         {children ?? paragraphs.map((part) => <p key={part}>{part}</p>)}
       </div>

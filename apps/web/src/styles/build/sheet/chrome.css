@@ -241,3 +241,58 @@
     box-shadow: inset 0 var(--space-24) 0 0 var(--color-paper);
   }
 }
+
+/* ---- The shared sheet layout (kithtown's st-sheet, `LiveSheet`) ---- */
+/* SU draws every part: the band is the whole top, the strip the stats row, the
+   condensed bar hangs from the kit's sticky holder, and the body is as it was. */
+.su-kit-sheet {
+  display: block;
+  color: inherit;
+  font: inherit;
+}
+
+.su-kit-sheet::part(top) {
+  display: block;
+}
+
+.su-kit-sheet::part(stats),
+.su-kit-sheet::part(body) {
+  margin-block-start: 0;
+  gap: 0;
+}
+
+/* The body and strip keep block flow, as before the kit: a wide ledger row
+   never widens a grid track past the screen. */
+.su-kit-sheet::part(page),
+.su-kit-sheet::part(stats) {
+  display: block;
+}
+
+/* The band heads the strip's paper (as `.su-page-gutters:has(.su-mast)` above,
+   now that the strip is the stats row beside it), and the strip keeps the
+   body's gutters, which its own bleed undoes. */
+.su-kit-sheet:has(.su-mast) > .su-sheet-head > :is(.su-chapter-band, .su-chapter-band__overflow) {
+  background-color: var(--color-paper);
+}
+
+.su-sheet-stats__strip {
+  padding-inline: var(--su-page-gutter-inline);
+}
+
+/* Before the element upgrades its light DOM is plain flow: no bar yet. */
+.su-kit-sheet:not(:defined) > [slot='bar'] {
+  display: none;
+}
+
+/* Sheet · Story · Log, right of the name on the band; once it left the band
+   for the page's first row (`data-fill-out`, C2b) only its copy shows. */
+.su-sheet-pages:not([data-fill-out]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+/* The strip sits in the sheet's stats row, on the band: the body's top padding is the grid's. */
+.su-kit-sheet:has(.su-sheet-stats__strip > .su-dash-top) .su-sheet-live-body {
+  padding-top: 0;
+}

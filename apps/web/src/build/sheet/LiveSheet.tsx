@@ -21,9 +21,9 @@
  */
 
 import type { SheetKind } from 'game-domain/entityKinds'
-import type { CSSProperties, ReactNode, RefObject } from 'react'
-import { useContext, useEffect, useRef, useState } from 'react'
-import { StatMeanings } from '../../components/app'
+import type { CSSProperties, ReactNode } from 'react'
+import { createElement, useContext, useEffect, useState } from 'react'
+import { StatMeanings, StripSlot } from '../../components/app'
 import type { EntitySurfaceValue } from '../../components/index'
 import {
   Button,
@@ -43,18 +43,27 @@ import {
 import { buildSheetCopy } from '../../messages/build-sheet'
 import type { BandStamp, PatternStamp } from './bandStamps.model'
 import {
-  BAR_ANCHOR,
   BAR_END,
   BAR_HIDDEN,
   BAR_SHOWN,
   STRIP_HIDDEN,
   STRIP_SHOWN,
 } from './liveSheetBarStyles.model'
+import { usePrinting } from './printing.model'
 import { RailActs } from './RailActs'
 import { SheetBannerContext } from './readOnlyBanner.model'
 import { SaveSign } from './SaveSign'
 import { SheetBarStrip } from './SheetBarStrip'
+import { SheetPages } from './SheetPages'
 import { swapHere, useSheetEmbed } from './sheetEmbed.model'
+import type { SheetTab } from './sheetTab.model'
+import {
+  SHEET_TABS,
+  SheetLogContext,
+  SheetOwnsPage,
+  SheetTabContext,
+  useSheetTabFromAddress,
+} from './sheetTab.model'
 import type { SheetBand } from './sheetViewProps.model'
 
 /** The band's strip draws only the host's stamps: the unit's own chips are its body's. */
@@ -189,6 +198,8 @@ type LiveSheetProps = {
    * `fromPattern` relation's alone: with no pattern to name there is no chip.
    */
   quoted?: boolean
+  /** Its pages, Sheet · Story · Log, right of the name: a unit whose dash draws each one. */
+  pages?: boolean
 }
 
 /** As tall as its content; `#root`'s column keeps the foot on the window's edge. */
@@ -202,14 +213,6 @@ const SEGMENTS = {
 
 const SEGMENT = { flex: '1 1 0%' } satisfies CSSProperties
 
-// The band pulls back over its 1px, so no strip of page ground shows between
-// the Union bar and the band (the band paints over it: it is positioned).
-const SENTINEL = {
-  height: '1px',
-  marginBottom: '-1px', // design-tokens-ignore(raw-spacing): a fit, the sentinel takes back its own 1px
-  width: '100%',
-} satisfies CSSProperties
-
 const BODY_FRAME = { position: 'relative' } satisfies CSSProperties
 
 /** The unit-out line sits over the body, a block's gap above its first region. */
@@ -221,33 +224,27 @@ const OUT_NOTE = {
 } satisfies CSSProperties
 
 /**
- * True once `target` has scrolled out of the viewport's top. A plain
- * threshold observer; environments without IntersectionObserver (happy-dom,
- * very old browsers) simply never condense.
+ * True while the shared sheet layout (`st-sheet`) shows its sticky bar: the
+ * strip has scrolled away. The element reflects it as its `compact` attribute.
  */
-function useCondensed(target: RefObject<HTMLElement | null>): boolean {
-  const [condensed, setCondensed] = useState(false)
-
+function useCompact(sheet: HTMLElement | null): boolean {
+  const [compact, setCompact] = useState(false)
   useEffect(() => {
-    const el = target.current
-    if (!el || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[entries.length - 1]
-        if (entry) setCondensed(!entry.isIntersecting)
-      },
-      // No top inset: the sentinel sits under the Union bar, which is not
-      // sticky, so at rest it is the bar's height from the viewport's top. An
-      // inset of the sheet bar's own height (58px) took a 56px Union bar's
-      // sentinel for scrolled away, and condensed the bar over the band's
-      // corner at rest.
-      { rootMargin: '0px', threshold: 0 }
-    )
-    observer.observe(el)
+    if (!sheet) return
+    const read = () => setCompact(sheet.hasAttribute('compact'))
+    read()
+    const observer = new MutationObserver(read)
+    observer.observe(sheet, { attributes: true, attributeFilter: ['compact'] })
     return () => observer.disconnect()
-  }, [target])
+  }, [sheet])
+  return compact
+}
 
-  return condensed
+/** Loads `st-sheet` once, off the app's entry chunk (its Lit stays in its own). */
+function useKitSheet(): void {
+  useEffect(() => {
+    void import('kithtown/ui/sheet').catch(() => undefined)
+  }, [])
 }
 
 export function LiveSheet({
@@ -268,19 +265,32 @@ export function LiveSheet({
   out,
   userMade,
   quoted = false,
+  pages = false,
 }: LiveSheetProps) {
-  // A 1px sentinel beneath the bar, NOT the identity block: the bar seams and
-  // fills the moment you scroll past IT, not once a whole region clears.
-  const topRef = useRef<HTMLDivElement | null>(null)
+  // The shared sheet layout (kithtown's st-sheet): the band, the strip as its
+  // stats row (drawn there by `Strip`, a portal), the sticky bar and the body.
+  useKitSheet()
+  const [sheet, setSheet] = useState<HTMLElement | null>(null)
+  const [stats, setStats] = useState<HTMLElement | null>(null)
   // The one sticky bar, at every width: the name and the vitals in brief.
-  const condensed = useCondensed(topRef)
+  const condensed = useCompact(sheet)
+  // Sheet · Story · Log; Log only where the viewer may write (`Sheet` gives it).
+  const log = useContext(SheetLogContext)
+  const { tab: asked, path } = useSheetTabFromAddress()
+  const tabs = SHEET_TABS.filter((tab) => tab !== 'log' || log !== null)
+  const embed = useSheetEmbed()
+  const ownsPage = useContext(SheetOwnsPage)
+  // Its pages, where it is a unit's own page (not inside Play's).
+  const paged = pages && ownsPage && !embed
+  const tab: SheetTab = paged && tabs.includes(asked) ? asked : 'sheet'
+  // Paper is always the Sheet page, whichever page Print was pressed on.
+  const shown: SheetTab = usePrinting() ? 'sheet' : tab
 
   // A name the player already typed in quotes is not quoted twice.
   const bare = name.replace(/^["“”']+|["“”']+$/g, '')
   const title = quoted ? `“${bare === '' ? name : bare}”` : name
   const game = band?.game
   // Inside another screen (Play's sheet pane): no `<main>`, and the phone switch swaps there.
-  const embed = useSheetEmbed()
   const Root = embed ? 'div' : 'main'
   const banner = useContext(SheetBannerContext)
 
@@ -311,8 +321,11 @@ export function LiveSheet({
           mech or pilot tone over paper made a pale blue-grey or pink bar that
           sat off the closed palette (ruleset §4.1). The entity's tone stays in
           the hero below. */}
-      <div style={BAR_ANCHOR}>
+      {createElement(
+        'st-sheet',
+        { ref: setSheet, class: 'su-kit-sheet' },
         <section
+          slot="bar"
           aria-label={buildSheetCopy('sheetControls')}
           aria-hidden={!condensed}
           data-print="hide"
@@ -376,186 +389,192 @@ export function LiveSheet({
               />
             </div>
           )}
-        </section>
-      </div>
+        </section>,
 
-      {/* Condense sentinel — the moment this scrolls under the sticky bar, the
-          bar seams (border + shadow) and fills (name + vitals). */}
-      <div ref={topRef} aria-hidden="true" style={SENTINEL} />
-
-      {/* The chapter band: the sheet's one h1, notched into a band
-          in its own tone with the speckle behind it. The controls — Read |
-          Edit where the viewer may write, "Make a copy", Share and "⋯" — sit
-          in its top-right corner. Right of the name (EDL E20), what it is
-          built as, and on a phone the Pilot/Mech/Crawler switch, below the
-          name there. Full-bleed, like the SRD's. */}
-      <ChapterBand
-        tone={BAND_TONE[variant]}
-        userMade={userMade !== undefined}
-        asideAt="notch"
-        corner={
-          band?.actions || actions ? (
-            // The acts ride the area rail.
-            <RailActs>
-              {/* Quiet unless one of the sheet's own saves is slow (K18). */}
-              {actions && <SaveSign />}
-              {band?.actions}
-              {actions}
-            </RailActs>
-          ) : undefined
-        }
-        aside={
-          <>
-            {/* One `Chips` strip (C2), each stamp in its class's lane: the
+        <div slot="head" className="su-sheet-head su-page-gutters">
+          <ChapterBand
+            tone={BAND_TONE[variant]}
+            userMade={userMade !== undefined}
+            asideAt="notch"
+            corner={
+              band?.actions || actions ? (
+                // The acts ride the area rail.
+                <RailActs>
+                  {/* Quiet unless one of the sheet's own saves is slow (K18). */}
+                  {actions && <SaveSign />}
+                  {band?.actions}
+                  {actions}
+                </RailActs>
+              ) : undefined
+            }
+            aside={
+              <>
+                {/* One `Chips` strip (C2), each stamp in its class's lane: the
                 marks, the rank, what it is built as and who made it (the
                 relations), then the unit-out state. Nothing to stamp, none. */}
-            <Chips
-              className="su-entity-stamps su-sheet-band-stamps"
-              size="compact"
-              chips={NO_CHIPS}
-              marks={
-                <>
-                  {(userMade || source === 'homebrew') && <HomebrewStamp size="full" />}
-                  {source === 'starter' && <Stat label={buildSheetCopy('starterKit')} />}
-                </>
-              }
-              nodes={{
-                rank,
-                // The strip's last slot (C8): chips never part for a control.
-                menu: kindAction,
-                relation: (
-                  <>
-                    {stamp &&
-                      (stamp.entityRef ? (
-                        <Tag
-                          tag={relation('stamp', stamp.label, stamp.entityRef.name, {
-                            ref: stamp.entityRef,
-                          })}
-                          linkable
-                          wrap
-                        />
-                      ) : (
-                        <Stat label={stamp.label} value={stamp.name} wrap />
-                      ))}
-                    {fromPattern &&
-                      (fromPattern.href || fromPattern.page ? (
-                        <Tag
-                          tag={relation(
-                            'pattern',
-                            buildSheetCopy('pattern'),
-                            patternName(fromPattern),
-                            {
-                              href: fromPattern.href,
-                              page: fromPattern.page,
-                            }
-                          )}
-                          linkable
-                          wrap
-                        />
-                      ) : (
-                        <Stat
-                          label={buildSheetCopy('pattern')}
-                          value={patternName(fromPattern)}
-                          wrap
-                        />
-                      ))}
-                    {/* What differs is the body's first line, with what to do about it (r6 E2). */}
-                    {userMade && (
-                      <Stat label={buildSheetCopy('madeBy')} value={userMade.madeBy} wrap />
-                    )}
-                    {game && (
-                      <Tag
-                        tag={relation('game', buildSheetCopy('game'), game.name, game)}
-                        linkable
-                        wrap
-                      />
-                    )}
-                  </>
-                ),
-              }}
-              state={out && <Stat label={out.stamp} state="critical" wrap />}
-            />
-            {band?.doorNote && <Text variant="note">{band.doorNote}</Text>}
-            {/* The phone's segmented Pilot/Mech/Crawler switch, full width
+                <Chips
+                  className="su-entity-stamps su-sheet-band-stamps"
+                  size="compact"
+                  chips={NO_CHIPS}
+                  marks={
+                    <>
+                      {(userMade || source === 'homebrew') && <HomebrewStamp size="full" />}
+                      {source === 'starter' && <Stat label={buildSheetCopy('starterKit')} />}
+                    </>
+                  }
+                  nodes={{
+                    rank,
+                    // The strip's last slot (C8): chips never part for a control.
+                    menu: kindAction,
+                    relation: (
+                      <>
+                        {stamp &&
+                          (stamp.entityRef ? (
+                            <Tag
+                              tag={relation('stamp', stamp.label, stamp.entityRef.name, {
+                                ref: stamp.entityRef,
+                              })}
+                              linkable
+                              wrap
+                            />
+                          ) : (
+                            <Stat label={stamp.label} value={stamp.name} wrap />
+                          ))}
+                        {fromPattern &&
+                          (fromPattern.href || fromPattern.page ? (
+                            <Tag
+                              tag={relation(
+                                'pattern',
+                                buildSheetCopy('pattern'),
+                                patternName(fromPattern),
+                                {
+                                  href: fromPattern.href,
+                                  page: fromPattern.page,
+                                }
+                              )}
+                              linkable
+                              wrap
+                            />
+                          ) : (
+                            <Stat
+                              label={buildSheetCopy('pattern')}
+                              value={patternName(fromPattern)}
+                              wrap
+                            />
+                          ))}
+                        {/* What differs is the body's first line, with what to do about it (r6 E2). */}
+                        {userMade && (
+                          <Stat label={buildSheetCopy('madeBy')} value={userMade.madeBy} wrap />
+                        )}
+                        {game && (
+                          <Tag
+                            tag={relation('game', buildSheetCopy('game'), game.name, game)}
+                            linkable
+                            wrap
+                          />
+                        )}
+                      </>
+                    ),
+                  }}
+                  state={out && <Stat label={out.stamp} state="critical" wrap />}
+                />
+                {/* Inside Play's pane the cockpit owns the address: no pages there. */}
+                {paged && <SheetPages tabs={tabs} here={tab} path={path} />}
+                {band?.doorNote && <Text variant="note">{band.doorNote}</Text>}
+                {/* The phone's segmented Pilot/Mech/Crawler switch, full width
                 under the name so it stays thumb-reachable. The active segment
                 is the sheet being viewed (an ink plate, never rust: a
                 here-state is ink); the others navigate to their wired
                 counterpart's sheet. */}
-            {segments && segments.length > 1 && (
-              <nav
-                aria-label={buildSheetCopy('assignedSheets')}
-                className="su-sheet-live-segments"
-                // Its copy works as it does (links; the here-state is inert),
-                // so where it leaves the name too little it takes the page's
-                // first row, under the name (`chipFill.ts`).
-                data-fill-copy=""
-                style={SEGMENTS}
-              >
-                {segments.map((segment) =>
-                  segment.active ? (
-                    // The sheet you are on: marked, and no link (there is
-                    // nowhere to go); an ink plate, as a here-state is ink.
-                    <Button
-                      key={segment.key}
-                      aria-current="page"
-                      variant="ink"
-                      size="compact"
-                      className="su-page-action"
-                      style={SEGMENT}
-                    >
-                      {segment.label}
-                    </Button>
-                  ) : (
-                    <Button
-                      key={segment.key}
-                      {...(swapHere(embed, segment.key, segment.id) ?? { href: segment.href })}
-                      size="compact"
-                      className="su-page-action"
-                      style={SEGMENT}
-                    >
-                      {segment.label}
-                    </Button>
-                  )
+                {segments && segments.length > 1 && (
+                  <nav
+                    aria-label={buildSheetCopy('assignedSheets')}
+                    className="su-sheet-live-segments"
+                    // Its copy works as it does (links; the here-state is inert),
+                    // so where it leaves the name too little it takes the page's
+                    // first row, under the name (`chipFill.ts`).
+                    data-fill-copy=""
+                    style={SEGMENTS}
+                  >
+                    {segments.map((segment) =>
+                      segment.active ? (
+                        // The sheet you are on: marked, and no link (there is
+                        // nowhere to go); an ink plate, as a here-state is ink.
+                        <Button
+                          key={segment.key}
+                          aria-current="page"
+                          variant="ink"
+                          size="compact"
+                          className="su-page-action"
+                          style={SEGMENT}
+                        >
+                          {segment.label}
+                        </Button>
+                      ) : (
+                        <Button
+                          key={segment.key}
+                          {...(swapHere(embed, segment.key, segment.id) ?? { href: segment.href })}
+                          size="compact"
+                          className="su-page-action"
+                          style={SEGMENT}
+                        >
+                          {segment.label}
+                        </Button>
+                      )
+                    )}
+                  </nav>
                 )}
-              </nav>
+              </>
+            }
+          >
+            {title}
+            {/* "Stumpy · Mara Voss", to the eye and to a screen reader alike (r6 E20). */}
+            {nameAside && (
+              <>
+                {' '}
+                <span className="su-title-aka">
+                  {buildSheetCopy('titleAka', { name: nameAside })}
+                </span>
+              </>
             )}
-          </>
-        }
-      >
-        {title}
-        {/* "Stumpy · Mara Voss", to the eye and to a screen reader alike (r6 E20). */}
-        {nameAside && (
-          <>
-            {' '}
-            <span className="su-title-aka">{buildSheetCopy('titleAka', { name: nameAside })}</span>
-          </>
-        )}
-        {/* The kind is never stamped (EDL E9): the h1 says it to screen readers. */}
-        <KindLabel kind={KIND_LABEL[variant]} />
-      </ChapterBand>
+            {/* The kind is never stamped (EDL E9): the h1 says it to screen readers. */}
+            <KindLabel kind={KIND_LABEL[variant]} />
+          </ChapterBand>
+        </div>,
 
-      {/* A public sheet's read-only banner, under the band at every width (r7 G1). */}
-      {banner}
+        // A public sheet's read-only banner, under the band at every width (r7 G1),
+        // then the strip, which `Strip` draws here.
+        <div slot="stats" className="su-sheet-stats">
+          {banner}
+          <div ref={setStats} className="su-sheet-stats__strip" />
+        </div>,
 
-      {/* Body slabs. The body owns the hero, so it takes the hero's top
-          padding. */}
-      <div style={BODY_FRAME}>
-        <div className="su-sheet-live-body">
-          {/* A sheet is a play surface you read down, not an index you
+        // Body slabs. The body owns the hero, so it takes the hero's top padding.
+        <div style={BODY_FRAME}>
+          <div className="su-sheet-live-body">
+            {/* A sheet is a play surface you read down, not an index you
               navigate out of: its cards' feet link no books (`referenceLinks`). */}
-          <EntitySurfaceProvider value={NO_REFERENCE_LINK}>
-            {out && (
-              // A state the sheet is in, not an error: a polite status (chrome K8).
-              <p role="status" style={OUT_NOTE}>
-                {out.note}
-              </p>
-            )}
-            {lead}
-            {/* A stat's label opens what the number means (r4 E21). */}
-            <StatMeanings>{renderBody()}</StatMeanings>
-          </EntitySurfaceProvider>
+            <EntitySurfaceProvider value={NO_REFERENCE_LINK}>
+              {out && (
+                // A state the sheet is in, not an error: a polite status (chrome K8).
+                <p role="status" style={OUT_NOTE}>
+                  {out.note}
+                </p>
+              )}
+              {lead}
+              {/* A stat's label opens what the number means (r4 E21). */}
+              <StatMeanings>
+                <StripSlot.Provider value={stats}>
+                  <SheetTabContext.Provider value={shown}>
+                    {/* Once the stats row is there, so the strip mounts in it once. */}
+                    {stats && (shown === 'log' ? log : renderBody())}
+                  </SheetTabContext.Provider>
+                </StripSlot.Provider>
+              </StatMeanings>
+            </EntitySurfaceProvider>
+          </div>
         </div>
-      </div>
+      )}
     </Root>
   )
 }

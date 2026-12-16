@@ -17,6 +17,7 @@ import {
   sheetDataFromListing,
 } from '../build/sheet/readOnlySheetStore.model'
 import { Sheet } from '../build/sheet/Sheet'
+import { SheetOwnsPage } from '../build/sheet/sheetTab.model'
 import { Callout, ModalShell, Pending } from '../components/index'
 import { playCopy } from '../messages/play'
 import { useGameListing } from '../replica/gameListing'
@@ -58,7 +59,10 @@ function CrewSheetBody({ gameId, pilotId }: { gameId: string; pilotId: string })
       <Callout>{playCopy('youAreReadingACrewmates')}</Callout>
       {/* Laid out for the dialog, not the window (`styles/play/sheet.css`). */}
       <div className="su-play-sheet">
-        <Sheet kind="pilot" id={pilotId} store={store} readOnly />
+        {/* Inside Play's page: the Sheet page alone, Play's address untouched. */}
+        <SheetOwnsPage.Provider value={false}>
+          <Sheet kind="pilot" id={pilotId} store={store} readOnly />
+        </SheetOwnsPage.Provider>
       </div>
     </>
   )

@@ -11,17 +11,10 @@ import { tokens } from '../../components/index'
 const BAR_HEIGHT_PX = 48
 
 /**
- * The sticky bar's anchor: sticky at the top, but no height, so at rest the
- * page starts with the band and nothing above it.
+ * The bar, in the shared sheet layout's bar slot (`st-sheet`), which sticks it
+ * to the top with no height, so it hangs over the page. Its gutter
+ * (`.su-sheet-gutter`) widens at sm.
  */
-export const BAR_ANCHOR = {
-  height: 0,
-  position: 'sticky',
-  top: 0,
-  zIndex: tokens.layer.sticky,
-} satisfies CSSProperties
-
-/** The bar, over the page from its anchor. Its gutter (`.su-sheet-gutter`) widens at sm. */
 const BAR = {
   alignItems: 'center',
   // The band in brief, in the unit's own paint.
@@ -32,12 +25,11 @@ const BAR = {
   columnGap: tokens.space[16],
   // `display` is `.su-sheet-bar`'s, so paper's `data-print="hide"` passes it.
   flexWrap: 'wrap',
-  insetInline: 0,
   minHeight: `${BAR_HEIGHT_PX}px`,
   paddingBlock: tokens.space[4],
-  position: 'absolute',
+  position: 'relative',
   rowGap: tokens.space[4],
-  top: 0,
+  zIndex: tokens.layer.sticky,
   transitionDuration: 'var(--dur-fast)',
   transitionProperty: 'opacity, visibility, translate',
   transitionTimingFunction: tokens.ease,

@@ -131,6 +131,7 @@ export function MechLiveSheet({
   return (
     <LiveSheet
       variant="mech"
+      pages
       name={mech.name}
       quoted
       strip={strip}

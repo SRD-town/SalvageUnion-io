@@ -11,6 +11,7 @@
 import type { ReactNode } from 'react'
 import type { SlabCount } from '../../components/index'
 import { cn, SlabSection } from '../../components/index'
+import { buildSheetCopy } from '../../messages/build-sheet'
 
 export function Dash({ children, cols = 3 }: { children: ReactNode; cols?: 2 | 3 }) {
   return (
@@ -64,5 +65,40 @@ export function DashGroup({
     >
       {children}
     </SlabSection>
+  )
+}
+
+/**
+ * The sheet's Story page (`?tab=story`): the unit's words in full, under its
+ * strip (`strip`, where the dash draws it). Its short lines stay on the strip
+ * as well; a sheet says them twice.
+ */
+export function DashStory({
+  strip,
+  lines,
+  about,
+}: {
+  strip?: ReactNode
+  lines?: ReactNode
+  about?: ReactNode
+}) {
+  return (
+    <>
+      {strip}
+      <div className="su-dash su-dash-story" data-cols={2}>
+        <div className="su-dash__col su-dash__col--wide">
+          <DashGroup title={buildSheetCopy('story')}>
+            {lines || about ? (
+              <>
+                {lines}
+                {about}
+              </>
+            ) : (
+              <p className="su-dash-quiet">{buildSheetCopy('noStoryYet')}</p>
+            )}
+          </DashGroup>
+        </div>
+      </div>
+    </>
   )
 }
