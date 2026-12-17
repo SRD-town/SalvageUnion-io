@@ -34,32 +34,21 @@ export function SheetPages({
       data-fill-copy=""
       data-print="hide"
     >
-      {tabs.map((tab) =>
-        pick ? (
-          <Button
-            key={tab}
-            type="button"
-            onClick={() => pick(tab)}
-            aria-current={tab === here ? 'true' : undefined}
-            variant={tab === here ? 'ink' : undefined}
-            size="compact"
-            className="su-page-action"
-          >
-            {TAB_LABEL[tab]}
-          </Button>
-        ) : (
-          <Button
-            key={tab}
-            href={sheetTabHref(path, tab)}
-            aria-current={tab === here ? 'page' : undefined}
-            variant={tab === here ? 'ink' : undefined}
-            size="compact"
-            className="su-page-action"
-          >
-            {TAB_LABEL[tab]}
-          </Button>
-        )
-      )}
+      {tabs.map((tab) => (
+        <Button
+          key={tab}
+          {...(pick
+            ? { type: 'button', onClick: () => pick(tab) }
+            : { href: sheetTabHref(path, tab) })}
+          // A link's here-state is its page; a button's, the shown one of the set.
+          aria-current={tab === here ? (pick ? true : 'page') : undefined}
+          variant={tab === here ? 'ink' : undefined}
+          size="compact"
+          className="su-page-action"
+        >
+          {TAB_LABEL[tab]}
+        </Button>
+      ))}
     </nav>
   )
 }
