@@ -63,7 +63,11 @@ function CrewSheetBody({ gameId, pilotId }: { gameId: string; pilotId: string })
           the note sits under the band, where a read-only sheet says so. */}
       <SheetOwnsPage.Provider value={false}>
         <SheetBannerContext.Provider
-          value={<Callout>{playCopy('youAreReadingACrewmates')}</Callout>}
+          value={
+            <div className="su-sheet-note">
+              <Callout>{playCopy('youAreReadingACrewmates')}</Callout>
+            </div>
+          }
         >
           <Sheet kind="pilot" id={pilotId} store={store} readOnly />
         </SheetBannerContext.Provider>
