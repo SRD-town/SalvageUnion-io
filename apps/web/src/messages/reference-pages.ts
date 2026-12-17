@@ -180,7 +180,7 @@ export const pagesCopy = messages({
   itNeverReadsMessagesIts:
     'It never reads messages — its only Discord capability is answering slash commands.',
   runningACampaign: 'Running a campaign?',
-  randsumDev: 'Randsum.dev',
+  randsum: 'RANDSUM',
   theCoreMechanic: 'The Core Mechanic',
   heat: 'Heat',
   mechDamage: 'Mech Damage',
@@ -327,7 +327,7 @@ export const pagesCopy = messages({
   theCharacterBuilderAnd: ', the character builder, and',
   theGameTableReadThe:
     ', the Game table: read the Starter Set with no account, and sign in with Discord to build. Sheets can be shared into Discord as live public links.',
-  diceRollingPoweredBy: 'Dice rolling powered by',
+  rollsBy: 'Rolls by',
   entityMetaWithStats:
     '{itemName} — {schemaName} for the Salvage Union TTRPG. {statLine}.{traitLine}',
   entityMeta: '{itemName}: {schemaName} reference for the Salvage Union tabletop RPG.',

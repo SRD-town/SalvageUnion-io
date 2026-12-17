@@ -314,16 +314,15 @@ function page(): PageResult {
 
         {/* Attribution */}
         <p style={ATTRIBUTION}>
-          {pagesCopy('diceRollingPoweredBy')}{' '}
+          {pagesCopy('rollsBy')}{' '}
           <InlineRef
             href="https://randsum.dev"
             target="_blank"
             rel="noopener noreferrer"
             style={BOLD}
           >
-            {pagesCopy('randsumDev')}
+            {pagesCopy('randsum')}
           </InlineRef>
-          .
         </p>
 
         {/* Legal */}

@@ -78,9 +78,9 @@ describe('the roll-table page, before a roll (the server markup)', () => {
     expect(screen.getAllByRole('list', { name: /^Core Mechanic table/ })).toHaveLength(1)
   })
 
-  test('credits Randsum under the table', () => {
+  test('credits RANDSUM under the table', () => {
     render(<RollTableView data={coreMechanic()} roll={null} />)
-    const credit = screen.getByRole('link', { name: 'Randsum.dev' })
+    const credit = screen.getByRole('link', { name: 'RANDSUM' })
     expect(credit.getAttribute('href')).toBe('https://randsum.dev')
   })
 
