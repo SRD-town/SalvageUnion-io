@@ -31,14 +31,18 @@
  * The band's line: the title's cut-out sits flush on the band's foot, so
  * every other item stands off it. Below `lg` the title has its own line
  * under the controls (the break, then the title, last in the line's order):
- * its text's own height, a little room above and below.
+ * its text's own height, a little room above and below. A Button's kit
+ * wrapper (`st-button`) is `display: contents`, so it has no box to lift: its
+ * button is the line's item, and takes the lift (and the no-shrink) itself.
  */
-.su-play-bar > :not(.su-play-bar__notch) {
+.su-play-bar > :not(.su-play-bar__notch, st-button),
+.su-play-bar > st-button > * {
   margin-bottom: var(--space-4);
 }
 
 /* Only the title gives way on a short line ("…", `PlayBar`); every control keeps its size. */
-.su-play-bar > :not(.su-play-bar__notch) {
+.su-play-bar > :not(.su-play-bar__notch, st-button),
+.su-play-bar > st-button > * {
   flex-shrink: 0;
 }
 
@@ -66,7 +70,8 @@
     padding: var(--space-12) var(--space-12) 0;
   }
 
-  .su-play-bar > :not(.su-play-bar__notch) {
+  .su-play-bar > :not(.su-play-bar__notch, st-button),
+  .su-play-bar > st-button > * {
     margin-bottom: var(--space-12);
   }
 
