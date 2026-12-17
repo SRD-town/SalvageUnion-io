@@ -1,5 +1,5 @@
 /**
- * GameKith — the Game's Kith.town section at the top of its rail (ADR-070).
+ * GameKith — the Game's Kith.town section, leading its Overview tab (ADR-070).
  * Kith.town keeps the Game's schedule underneath: a Game made here gets its
  * Kith.town side on its own, so nobody pastes or links anything. Linked,
  * every member sees the kit's Kith section (`<st-campaign-card
@@ -19,47 +19,29 @@ import { FieldError } from '../../components/app'
 import { Button, InlineRef, SlabSection, Text } from '../../components/index'
 import { useServerAction } from '../../lib/connection/useServerAction'
 import { playKithCopy } from '../../messages/play-kith'
-import type { GameCallResult } from '../../replica/roomCalls'
-import { roomCall, useGamesCall } from '../../replica/roomCalls'
+import { useGamesCall } from '../../replica/roomCalls'
 import { HUB_BODY } from './hubStyles.model'
+import type { KithSide as Side } from './useKithSide'
 
 /** Where a Game not yet on Kith.town points. */
 const KITH_HOME = 'https://kith.town/'
-
-type Side = GameCallResult<'kith.table'>
 
 /** Loads the kit's element; a failed load (a stale deploy) leaves the wrapper's plain host. */
 function define(): Promise<unknown> {
   return import('kithtown/ui/campaign-card').catch(() => undefined)
 }
 
-/**
- * The Game's Kith side, read once when the page opens and again after its own
- * Kith answers, never on every room change: each read asks Kith, and a table at
- * play changes its rooms many times a minute. Undefined until read.
- */
-function useKithSide(gameId: string) {
-  const [side, setSide] = useState<Side | undefined>(undefined)
-  useEffect(() => {
-    let live = true
-    roomCall('kith.table', { gameId }).then(
-      (read) => {
-        if (live) setSide(read)
-        // A seated player's pilot goes on their Kith seat, after the table is drawn.
-        if (read.table?.member) void roomCall('kith.character', { gameId }).catch(() => undefined)
-      },
-      // Not in the Game, or the call failed: no section to show.
-      () => live && setSide(undefined)
-    )
-    return () => {
-      live = false
-    }
-  }, [gameId])
-  return [side, setSide] as const
-}
-
-export function GameKith({ gameId, mediator }: { gameId: string; mediator: boolean }) {
-  const [side, setSide] = useKithSide(gameId)
+export function GameKith({
+  gameId,
+  mediator,
+  kith,
+}: {
+  gameId: string
+  mediator: boolean
+  /** The Game's Kith side, as `useKithSide` reads it. */
+  kith: readonly [Side | undefined, (side: Side | undefined) => void]
+}) {
+  const [side, setSide] = kith
   // Nothing while unknown: a section that could only guess.
   if (side === undefined) return null
   const { campaignId, table } = side

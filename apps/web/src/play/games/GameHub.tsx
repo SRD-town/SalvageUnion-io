@@ -11,7 +11,9 @@
  *     opens Play's Mediator screen (`/campaigns/$gameId/mediate`); **Play**
  *     (`LaunchPlay`) asks which pilot and opens Play for it, for a player and
  *     for a Mediator who also plays one here.
- *  1. A main column of sections. **Every member:** the Crew (`GameRoster`):
+ *  1. A main column of sections. **Every member:** on Overview, the Game's
+ *     home, Kith first (`GameKith`, ADR-070), the table on Kith that keeps
+ *     its schedule, under only an ended session's recap; then the Crew (`GameRoster`):
  *     one list, the crawler first, each pilot's seat (its HP, its mech) on
  *     its row, the head counting them; it links out to Build for anything
  *     about building (ADR-052 §3: Play only plays). Then the proposals
@@ -24,8 +26,7 @@
  *     page while it is up).
  *  2. A small sidebar: The Game (`TheGame`), the table's people as small
  *     cards, with the Mediator's Hand over, which the server refuses anyone
- *     else (`requireMediator`); then Kith (`GameKith`, ADR-070), the table
- *     on Kith that keeps its schedule. On a phone it drops below the main column.
+ *     else (`requireMediator`). On a phone it drops below the main column.
  *
  * Moving between Games is Play's, and joining one is an invite link
  * (`InviteScreen`), so nothing here is about choosing a table. Nothing here
@@ -68,6 +69,7 @@ import { MediatorPrep } from './MediatorPrep'
 import { ProposalInbox } from './ProposalInbox'
 import { ProposalsSent } from './ProposalsSent'
 import { TheGame } from './TheGame'
+import { useKithSide } from './useKithSide'
 import { useNextSession } from './useNextSession'
 
 type Game = NonNullable<GameCallResult<'games.get'>>
@@ -112,6 +114,8 @@ function GameSections({ game, tab }: { game: Game; tab: GameTab }) {
   const viewerId = useViewerId()
   const sign = useStopSign(gameId)
   const plans = useNextSession(game)
+  // Read on every tab, shown on Overview: a seated player's Kith seat is kept wherever they land.
+  const kith = useKithSide(gameId)
 
   const crew = (
     <GameRoster
@@ -148,6 +152,9 @@ function GameSections({ game, tab }: { game: Game; tab: GameTab }) {
             <>
               {/* An ended session's recap leads the page until the next one starts (r6 C1). */}
               <LastSession gameId={gameId} place="lead" plans={plans} />
+              {/* Then the table on Kith, which keeps its schedule (ADR-070): it
+                  leads the Game's home on every Kith.town site (Jrvs, Dec 17). */}
+              <GameKith gameId={gameId} mediator={game.mediator} kith={kith} />
               {/* Renders nothing until the Mediator has asked something. */}
               <ProposalInbox gameId={gameId} />
               {/* The crew manifest: what the table is made of. */}
@@ -179,8 +186,6 @@ function GameSections({ game, tab }: { game: Game; tab: GameTab }) {
           )}
         </div>,
         <div key="rail" slot="rail" style={HUB_SIDEBAR}>
-          {/* The table on Kith, which keeps its schedule (ADR-070), leads the rail. */}
-          <GameKith gameId={gameId} mediator={game.mediator} />
           <TheGame
             gameId={gameId}
             viewerId={viewerId}

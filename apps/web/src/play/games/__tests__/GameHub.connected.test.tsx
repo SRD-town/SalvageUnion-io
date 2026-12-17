@@ -45,10 +45,15 @@ const navigations: unknown[] = []
 // that resolve after it runs. See `serverMock.ts` for the capture/restore rules.
 /** The Game's Kith side (ADR-070), a read its section makes once, outside the room changes. */
 let kithSide: unknown = { campaignId: null, table: null }
+/** How many times the page read its Kith side. */
+let kithReads = 0
 
 const serverMocks = await installServerMocks({
   call: (name, args) => {
-    if (name === 'kith.table') return kithSide
+    if (name === 'kith.table') {
+      kithReads += 1
+      return kithSide
+    }
     mutations.push({ name, args })
     // A Kith write answers with the Game's Kith side as it now stands.
     if (name === 'kith.link' || name === 'kith.answer' || name === 'kith.hide') return kithSide
@@ -1281,6 +1286,21 @@ describe('Kith (ADR-070)', () => {
     // Its Mediator may hide the section, never take the Game off Kith.town.
     expect(screen.getByRole('button', { name: 'Hide the Kith.town section' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Stop running it/ })).toBeNull()
+  })
+
+  test("the Kith section leads the Game's home, in the main column, and no other tab", async () => {
+    await renderHub({ 'kith.table': { campaignId: 'hollow', table: HOLLOW } })
+    await waitFor(() => kithCard())
+    expect(theRail().contains(kithCard())).toBe(false)
+    const main = document.querySelector('st-campaign > :not([slot])')
+    expect(main?.firstElementChild?.contains(kithCard())).toBe(true)
+    cleanup()
+    // Another tab still reads the Kith side (a seated player's Kith seat is kept), and shows none of it.
+    kithReads = 0
+    await renderHub({ 'kith.table': { campaignId: 'hollow', table: HOLLOW } }, 'crew')
+    await screen.findByRole('table', { name: 'Crew' })
+    await waitFor(() => expect(kithReads).toBe(1))
+    expect(document.querySelector('st-campaign-card')).toBeNull()
   })
 
   test('a Game taken off Kith.town before says so, with nothing to hide', async () => {
