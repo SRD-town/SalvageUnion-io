@@ -56,13 +56,18 @@ export function writeOverflowRow(row: HTMLElement, out: readonly HTMLElement[]):
   row.hidden = out.length === 0
 }
 
-/** Which of an item's toggles are pressed, as one string: a copy shows the same. */
+/** Every toggle and here-state in an item (a sheet's in-place pages mark the shown one current). */
+const MARKED = '[aria-pressed], [aria-current]'
+
+/** Which of an item's toggles are pressed or current, as one string: a copy shows the same. */
 function pressedOf(item: HTMLElement): string {
-  return [
-    ...(item.matches('[aria-pressed]') ? [item] : []),
-    ...item.querySelectorAll('[aria-pressed]'),
-  ]
-    .map((el) => (el.getAttribute('aria-pressed') === 'true' ? '1' : '0'))
+  return [...(item.matches(MARKED) ? [item] : []), ...item.querySelectorAll(MARKED)]
+    .map((el) =>
+      el.getAttribute('aria-pressed') === 'true' ||
+      (el.hasAttribute('aria-current') && el.getAttribute('aria-current') !== 'false')
+        ? '1'
+        : '0'
+    )
     .join('')
 }
 
