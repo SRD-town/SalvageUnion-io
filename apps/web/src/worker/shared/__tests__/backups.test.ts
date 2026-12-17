@@ -39,6 +39,14 @@ describe('which rooms are backed up', () => {
   it('are every signed-in or seated Discord id, and every listed or joined Game', async () => {
     expect(await roomNames(seeded())).toEqual({ account: ['d-1', 'd-2'], game: ['g-1', 'g-2'] })
   })
+
+  it('include an account tied to Kith without Discord, by the name Kith gives it', async () => {
+    const db = seeded()
+    db.sqlite.exec(
+      "insert into accounts (account_id, central_id, created_at, updated_at) values ('a-3', 'kith:k-3', 1, 1)"
+    )
+    expect((await roomNames(db)).account).toEqual(['account:k-3', 'd-1', 'd-2'])
+  })
 })
 
 describe('the nightly backup', () => {

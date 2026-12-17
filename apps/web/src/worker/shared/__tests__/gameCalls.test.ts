@@ -16,7 +16,7 @@ import { GAME_ROOM } from '../../../rooms/schemas'
 import type { GameRoomStub } from '../../roomStubs'
 import type { CallDeps } from '../gameCalls'
 import { gameCall } from '../gameCalls'
-import { invitePreview } from '../games'
+import { invitePreview, memberAccountNames } from '../games'
 import { setUpAfter } from '../kith'
 import type { ProvisionInput } from '../kithSite'
 import { adopt, ProvisionRefusal, provision, seat, seated } from '../kithSite'
@@ -1419,10 +1419,12 @@ describe('a Game made here alone, linked to the Kith table back-ported for it (A
     expect(row?.bound).toBe(1)
   })
 
-  test('refuses what is not a Discord id, a Kith table or a Game', async () => {
+  test('refuses what is not a Kith.town account, a Kith table or a Game', async () => {
     const { deps } = kithWorld()
     const ok = { discordId: '111111111111111111', gameId: 'g', kithCampaignId: 'alone' }
-    await expect(adopt({ ...ok, discordId: 'nope' }, deps)).rejects.toThrow('Not a Discord account')
+    await expect(adopt({ ...ok, discordId: 'nope' }, deps)).rejects.toThrow(
+      'Not a Kith.town account'
+    )
     await expect(adopt({ ...ok, kithCampaignId: 'a b' }, deps)).rejects.toThrow(
       'Not a Kith.town table'
     )
@@ -1470,8 +1472,8 @@ describe('a player seated here because they joined the Kith table (ADR-070 §6)'
       .first<{ name: string }>()
     expect(account?.name).toBe('Riley')
     expect(notesOf(RILEY.discordId).has(made.gameId)).toBe(true)
-    expect(await seated(db, RILEY)).toEqual({ seated: true, gm: GM.discordId })
-    expect(await seated(db, { ...RILEY, discordId: GM.discordId })).toEqual({
+    expect(await seated(db, deps.sql, RILEY)).toEqual({ seated: true, gm: GM.discordId })
+    expect(await seated(db, deps.sql, { ...RILEY, discordId: GM.discordId })).toEqual({
       seated: false,
       gm: GM.discordId,
     })
@@ -1501,17 +1503,22 @@ describe('a player seated here because they joined the Kith table (ADR-070 §6)'
   test('refuses when nothing here, or more than one Game, is linked to the table', async () => {
     const { db, deps } = kithWorld()
     await expect(seat(RILEY, deps)).rejects.toThrow('No Game here is linked to that Kith table')
-    expect(await seated(db, RILEY)).toEqual({ seated: false, gm: null })
+    expect(await seated(db, deps.sql, RILEY)).toEqual({ seated: false, gm: null })
     await provision(GM, deps)
     await provision({ ...GM, discordId: '222222222222222222' }, deps)
     await expect(seat(RILEY, deps)).rejects.toThrow('More than one Game')
     await expect(seat(RILEY, deps)).rejects.toBeInstanceOf(ProvisionRefusal)
-    expect(await seated(db, RILEY)).toEqual({ seated: false, gm: null })
-    await expect(seat({ ...RILEY, discordId: 'x' }, deps)).rejects.toThrow('Not a Discord account')
+    expect(await seated(db, deps.sql, RILEY)).toEqual({ seated: false, gm: null })
+    await expect(seat({ ...RILEY, discordId: 'x' }, deps)).rejects.toThrow(
+      'Not a Kith.town account'
+    )
     await expect(seat({ ...RILEY, kithCampaignId: 'a b' }, deps)).rejects.toThrow(
       'Not a Kith table'
     )
-    expect(await seated(db, { ...RILEY, discordId: 'x' })).toEqual({ seated: false, gm: null })
+    expect(await seated(db, deps.sql, { ...RILEY, discordId: 'x' })).toEqual({
+      seated: false,
+      gm: null,
+    })
   })
 
   test('refuses unless the Game’s Mediator is the one Kith checked', async () => {
@@ -1526,6 +1533,38 @@ describe('a player seated here because they joined the Kith table (ADR-070 §6)'
     expect(await memberOf(db, made.gameId, RILEY.discordId)).toBeNull()
   })
 
+  test('seats somebody without Discord as Kith names them, and finds them by a Discord attached since', async () => {
+    const { db, deps } = kithWorld()
+    const made = await provision({ ...GM, discordId: 'account:k-gm' }, deps)
+    // Made ahead, tied to their Kith account, so their first Sign in with Kith lands in it.
+    const gm = await db
+      .prepare(
+        "select account_id, discord_id, central_id from accounts where central_id = 'kith:k-gm'"
+      )
+      .first<{ account_id: string; discord_id: string | null }>()
+    expect(gm?.discord_id).toBeNull()
+    expect(await memberOf(db, made.gameId, 'account:k-gm')).toEqual({ mediator: 1 })
+    const riley = { ...RILEY, discordId: 'account:k-riley', gm: 'account:k-gm' }
+    expect(await seat(riley, deps)).toEqual(made)
+    expect(await memberOf(db, made.gameId, 'account:k-riley')).toEqual({ mediator: 0 })
+    expect(await seated(db, deps.sql, riley)).toEqual({ seated: true, gm: 'account:k-gm' })
+    // Named in the Game's roster by their sign-in, as anybody with Discord is.
+    expect(
+      (await memberAccountNames(db, made.gameId)).find((m) => m.discordId === 'account:k-riley')
+        ?.name
+    ).toBe(RILEY.name)
+    // Riley attached Discord on Kith since: Kith names them by it, with their older name.
+    const attached = { ...riley, discordId: RILEY.discordId, aliases: ['account:k-riley'] }
+    expect(await seated(db, deps.sql, attached)).toEqual({ seated: true, gm: 'account:k-gm' })
+    expect(await seat(attached, deps)).toEqual(made)
+    const n = await db.prepare('select count(*) as n from memberships').first<{ n: number }>()
+    expect(n?.n).toBe(2)
+    // The GM likewise: the same Game, not a second one.
+    expect(
+      await provision({ ...GM, discordId: '111111111111111111', aliases: ['account:k-gm'] }, deps)
+    ).toEqual(made)
+  })
+
   test('takes the Game Kith made for the table over one linked by hand', async () => {
     const { db, deps, call } = kithWorld()
     const made = await provision(GM, deps)
@@ -1536,7 +1575,7 @@ describe('a player seated here because they joined the Kith table (ADR-070 §6)'
       .run()
     expect(await seat(RILEY, deps)).toEqual(made)
     expect(await memberOf(db, other, RILEY.discordId)).toBeNull()
-    expect(await seated(db, RILEY)).toEqual({ seated: true, gm: GM.discordId })
+    expect(await seated(db, deps.sql, RILEY)).toEqual({ seated: true, gm: GM.discordId })
   })
 
   test('takes the Game Kith adopted for the table over one linked by hand', async () => {

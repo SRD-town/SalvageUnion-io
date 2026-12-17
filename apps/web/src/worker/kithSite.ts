@@ -10,14 +10,17 @@ import type { BotRelay } from 'game-domain/botWire'
 import type { KithBinding } from 'kithtown/client'
 import { d1Sql } from 'kithtown/worker/d1'
 import type { KithSiteAnswer as Answer } from 'kithtown/worker/kith'
-import { kithSiteAnswer } from 'kithtown/worker/kith'
+import { kithNames, kithSiteAnswer } from 'kithtown/worker/kith'
 import type { GameRoomStub } from './roomStubs'
 import { rooms } from './roomStubs'
-import { accountByDiscordId } from './shared/accounts'
 import type { SharedDb } from './shared/db'
 import type { CallDeps } from './shared/gameCalls'
 import type { AdoptInput, Provisioned, ProvisionInput, SeatInput } from './shared/kithSite'
-import { adopt, provision, seat, seated } from './shared/kithSite'
+
+/** What Kith sends: its older names for the person (`aliases`) only from a Kith that sends them. */
+type FromKith<T extends { aliases?: string[] }> = Omit<T, 'aliases'> & { aliases?: string[] }
+
+import { adopt, personHere, provision, seat, seated } from './shared/kithSite'
 
 type KithSiteEnv = { SHARED: SharedDb; BOT?: BotRelay; KITH?: KithBinding }
 
@@ -37,7 +40,7 @@ export class KithSite extends WorkerEntrypoint<KithSiteEnv, { caller?: string }>
    * or find them. A refusal comes back as words for the Mediator; anything else
    * is logged here and reaches Kith as a bare failure, its text kept back.
    */
-  provision(input: ProvisionInput): Promise<KithSiteAnswer> {
+  provision(input: FromKith<ProvisionInput>): Promise<KithSiteAnswer> {
     return kithSiteAnswer(this.ctx.props, 'provision', () => provision(input, depsOf(this.env)))
   }
 
@@ -45,21 +48,19 @@ export class KithSite extends WorkerEntrypoint<KithSiteEnv, { caller?: string }>
    * Link a Game made here alone to the Kith table Kith made for it (Kith's
    * back-port), once its Mediator has signed in to Kith. Answered as `provision` is.
    */
-  adopt(input: AdoptInput): Promise<KithSiteAnswer> {
+  adopt(input: FromKith<AdoptInput>): Promise<KithSiteAnswer> {
     return kithSiteAnswer(this.ctx.props, 'adopt', () => adopt(input, depsOf(this.env)))
   }
 
   /**
-   * Whether `discordId` has an account here, for Kith's Account page, which
+   * Whether the person Kith names has an account here, for Kith's Account page, which
    * lists the person's site accounts and links each to its own page. Reads
    * only: nothing is made, and nothing of the account crosses but `held`.
    */
-  async account(input: { discordId: string }): Promise<KithSiteAccount> {
+  async account(input: { discordId: string; aliases?: string[] }): Promise<KithSiteAccount> {
     if (this.ctx.props?.caller !== 'kith') throw new Error('not_kith')
-    const found =
-      typeof input?.discordId === 'string' && input.discordId !== ''
-        ? await accountByDiscordId(this.env.SHARED, input.discordId)
-        : null
+    // By any name Kith gives them: their Discord id, or their Kith account without Discord.
+    const found = await personHere(d1Sql(this.env.SHARED), kithNames(input))
     return { held: found !== null, url: ACCOUNT_PAGE }
   }
 
@@ -75,12 +76,12 @@ export class KithSite extends WorkerEntrypoint<KithSiteEnv, { caller?: string }>
    * Whether somebody plays here in the Game linked to a Kith table, and its
    * Mediator's Discord id: Kith's check before it seats them there for joining here.
    */
-  seated(input: { discordId: string; kithCampaignId: string }): Promise<{
+  seated(input: { discordId: string; aliases?: string[]; kithCampaignId: string }): Promise<{
     seated: boolean
     gm: string | null
   }> {
     if (this.ctx.props?.caller !== 'kith') throw new Error('not_kith')
-    return seated(this.env.SHARED, input)
+    return seated(this.env.SHARED, d1Sql(this.env.SHARED), input)
   }
 }
 

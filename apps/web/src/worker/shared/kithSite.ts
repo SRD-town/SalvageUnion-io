@@ -18,16 +18,22 @@
  * is answered as it is. A Mediator can still make a Game here alone: nothing here runs
  * unless Kith asks.
  */
-import { accountIdOf, saveAccount } from 'kithtown/worker/auth'
+import {
+  accountById,
+  accountForPerson,
+  accountIdOfPerson,
+  personOfAccount,
+} from 'kithtown/worker/auth'
 import type { Sql } from 'kithtown/worker/d1'
 import type { AdoptInput, ProvisionInput } from 'kithtown/worker/kith'
 import {
   adoptInput,
-  DISCORD_ID,
   KITH_CAMPAIGN_ID,
+  kithNames,
   ProvisionRefusal,
   provisionInput,
 } from 'kithtown/worker/kith'
+import { HAND_OFF } from '../auth'
 import type { SharedDb } from './db'
 import type { CallDeps } from './gameCalls'
 import { gameCall } from './gameCalls'
@@ -72,33 +78,57 @@ function inOurWords<T>(check: () => T): T {
   }
 }
 
-/** Who somebody is on Discord, as Kith last saw them. */
-type Someone = Pick<ProvisionInput, 'discordId' | 'name' | 'avatarUrl'>
+/** Who somebody is, as Kith last saw them: by every name Kith gives them. */
+type Someone = Pick<ProvisionInput, 'discordId' | 'aliases' | 'name' | 'avatarUrl'>
 
-/** Their account: the one their Discord id signs in to, made now as sign-in makes it if need be. */
-async function accountOf(sql: Sql, input: Someone, now: number): Promise<string> {
-  const known = await accountIdOf(sql, input.discordId)
-  if (known !== null) return known
-  const accountId = crypto.randomUUID()
-  try {
-    await saveAccount(
-      sql,
-      {
-        accountId,
-        discordId: input.discordId,
-        name: input.name.trim() || null,
-        avatarUrl: input.avatarUrl,
-        email: null,
-      },
-      now
-    )
-    return accountId
-  } catch (error) {
-    // Made at the same moment by a sign-in or another call: theirs stands.
-    const made = await accountIdOf(sql, input.discordId)
-    if (made === null) throw error
-    return made
+/**
+ * Their account and the rooms' name for it: the one any of Kith's names for
+ * them signs in to (by Discord id, or tied to their Kith account), made now as
+ * their first sign-in makes it if need be (`accountForPerson`).
+ */
+async function accountOf(
+  sql: Sql,
+  input: Someone,
+  now: number
+): Promise<{ accountId: string; person: string }> {
+  const names = await fromKith(sql, [input.discordId, ...input.aliases])
+  if (names.length === 0) throw new ProvisionRefusal('Not a Kith.town account')
+  return accountForPerson(
+    sql,
+    names,
+    { name: input.name.trim() || null, avatarUrl: input.avatarUrl },
+    now,
+    HAND_OFF
+  )
+}
+
+/**
+ * Kith's names for somebody, less any `account:<id>` that is this site's own
+ * account `<id>` (one with neither Discord nor a tie to Kith): an `account:`
+ * name from Kith is Kith's account id, never one of this site's.
+ */
+async function fromKith(sql: Sql, names: readonly string[]): Promise<string[]> {
+  const kept: string[] = []
+  for (const name of names) {
+    if (name.startsWith('account:')) {
+      const own = await sql.first<{ own: number }>(
+        'select 1 as own from accounts where account_id = ? and discord_id is null and central_id is null',
+        name.slice('account:'.length)
+      )
+      if (own !== null) continue
+    }
+    kept.push(name)
   }
+  return kept
+}
+
+/** The rooms' name here for somebody Kith names by `names`, or null when nobody here signs in as them. */
+export async function personHere(sql: Sql, names: readonly string[]): Promise<string | null> {
+  const kith = await fromKith(sql, names)
+  if (kith.length === 0) return null
+  const accountId = await accountIdOfPerson(sql, kith, HAND_OFF)
+  const account = accountId === null ? null : await accountById(sql, accountId)
+  return account === null ? null : personOfAccount(account, HAND_OFF.trusts)
 }
 
 /** A Game they mediate that they linked to the Kith table themselves, first linked. */
@@ -151,8 +181,10 @@ export async function provision(
   deps: KithSiteDeps,
   now: number = Date.now()
 ): Promise<Provisioned> {
-  const input = inOurWords(() => provisionInput(raw, { game: 'Game' }))
-  const accountId = await accountOf(deps.sql, input, now)
+  const asked = inOurWords(() => provisionInput(raw, { game: 'Game', withoutDiscord: true }))
+  const { accountId, person } = await accountOf(deps.sql, asked, now)
+  // Named from here on as the rooms here name them.
+  const input = { ...asked, discordId: person }
   /** Whether the chosen Game is made and theirs already: then it is not made again. */
   let theirs = false
   let chosen = await deps.db
@@ -290,7 +322,8 @@ export async function adopt(
   deps: KithSiteDeps,
   now: number = Date.now()
 ): Promise<Provisioned> {
-  const { discordId, gameId, kithCampaignId } = inOurWords(() => adoptInput(raw, { game: 'Game' }))
+  const asked = inOurWords(() => adoptInput(raw, { game: 'Game', withoutDiscord: true }))
+  const { gameId, kithCampaignId } = asked
   const adoption = () =>
     deps.db
       .prepare(
@@ -313,6 +346,11 @@ export async function adopt(
     .bind(gameId)
     .first<{ off: number }>()
   if (off !== null) throw new ProvisionRefusal(TAKEN_OFF)
+  // Who runs the Game, as the rooms here name them (Kith's name for them may differ:
+  // a Discord attached on Kith since). Nobody here signs in as them: they run nothing.
+  const kith = await fromKith(deps.sql, [asked.discordId, ...asked.aliases])
+  if (kith.length === 0) throw new ProvisionRefusal('Not a Kith.town account')
+  const discordId = (await personHere(deps.sql, kith)) ?? (kith[0] as string)
   const before = await adoption()
   const done = () =>
     deps.db.prepare('update kith_adoptions set bound = 1 where game_id = ?1').bind(gameId).run()
@@ -370,8 +408,10 @@ export async function adopt(
   return { gameId, url: gameUrl(gameId) }
 }
 
-/** A player who took a seat at a Kith table (kith-town `apps/kith/src/sites.ts`, `SeatInput`). */
-export type SeatInput = Omit<ProvisionInput, 'campaignName'> & {
+/** A player who took a seat at a Kith table (kith-town `apps/kith/src/sites.ts`, `SeatInput`): by every name Kith gives them. */
+export type SeatInput = Omit<ProvisionInput, 'campaignName' | 'aliases'> & {
+  /** Their other names here, after Kith's own (`kithNames`): none from a Kith that sends none. */
+  aliases?: string[]
   /** The Game's Mediator, as `seated` named them and Kith checked they run the Kith table. */
   gm: string
 }
@@ -395,9 +435,9 @@ export async function seat(
   deps: KithSiteDeps,
   now: number = Date.now()
 ): Promise<Provisioned> {
-  const { discordId, kithCampaignId } = raw ?? {}
-  if (typeof discordId !== 'string' || !DISCORD_ID.test(discordId))
-    throw new ProvisionRefusal('Not a Discord account')
+  const names = await fromKith(deps.sql, kithNames(raw))
+  const { kithCampaignId } = raw ?? {}
+  if (names.length === 0) throw new ProvisionRefusal('Not a Kith.town account')
   if (typeof kithCampaignId !== 'string' || !KITH_CAMPAIGN_ID.test(kithCampaignId))
     throw new ProvisionRefusal('Not a Kith table')
   const game = await gameFor(deps.db, kithCampaignId)
@@ -408,6 +448,9 @@ export async function seat(
   if (typeof raw.gm !== 'string' || game.mediator !== raw.gm)
     throw new ProvisionRefusal('That Game’s Mediator is not the one Kith checked')
   const answer = { gameId: game.gameId, url: gameUrl(game.gameId) }
+  // As the rooms here name them: their account's name, or, before they have one, the
+  // name it is made under (Kith's first: `accountForPerson`).
+  const discordId = (await personHere(deps.sql, names)) ?? (names[0] as string)
   const member = await deps.db
     .prepare('select 1 from memberships where game_id = ?1 and discord_id = ?2')
     .bind(game.gameId, discordId)
@@ -429,16 +472,22 @@ export async function seat(
     .first()
   if (removed !== null) throw new ProvisionRefusal('The Mediator removed them from that Game here')
   const input = inOurWords(() =>
-    provisionInput({ ...raw, discordId, kithCampaignId, campaignName: '-' }, { game: 'Game' })
+    provisionInput(
+      { ...raw, discordId, aliases: names, kithCampaignId, campaignName: '-' },
+      { game: 'Game', withoutDiscord: true }
+    )
   )
-  const accountId = await accountOf(deps.sql, input, now)
+  const { accountId, person } = await accountOf(deps.sql, input, now)
+  // Their account came to be under another name since the checks above (a first
+  // sign-in just now): seated under it unchecked would split them, so not now.
+  if (person !== discordId) throw new ProvisionRefusal('They signed in here just now: ask again')
   /** The Game's invite as its Mediator would get it now, minted if it has none. */
   const minted = async (): Promise<string> => {
     if (game.mediator === null) throw new ProvisionRefusal('That Game has no Mediator')
     const mediator = {
       discordId: game.mediator,
       // Minting reads only who they are on Discord; the account, when there is one.
-      accountId: (await accountIdOf(deps.sql, game.mediator)) ?? '',
+      accountId: (await accountIdOfPerson(deps.sql, game.mediator, HAND_OFF)) ?? '',
     }
     const link = await gameCall('invites.link', { gameId: game.gameId }, mediator, deps)
     if (link === null || !link.ok)
@@ -469,18 +518,22 @@ export async function seat(
  */
 export async function seated(
   db: SharedDb,
-  raw: { discordId: string; kithCampaignId: string }
+  sql: Sql,
+  raw: { discordId: string; aliases?: string[]; kithCampaignId: string }
 ): Promise<{ seated: boolean; gm: string | null }> {
-  const { discordId, kithCampaignId } = raw ?? {}
+  const names = kithNames(raw)
+  const { kithCampaignId } = raw ?? {}
   if (
-    typeof discordId !== 'string' ||
-    !DISCORD_ID.test(discordId) ||
+    names.length === 0 ||
     typeof kithCampaignId !== 'string' ||
     !KITH_CAMPAIGN_ID.test(kithCampaignId)
   )
     return { seated: false, gm: null }
   const game = await gameFor(db, kithCampaignId)
   if (game === null || game === 'ambiguous') return { seated: false, gm: null }
+  // As the rooms here name them; nobody here signs in as them, and they sit nowhere.
+  const discordId = await personHere(sql, names)
+  if (discordId === null) return { seated: false, gm: game.mediator }
   const row = await db
     .prepare('select 1 from memberships where game_id = ?1 and discord_id = ?2 and mediator = 0')
     .bind(game.gameId, discordId)

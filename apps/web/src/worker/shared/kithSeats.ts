@@ -6,8 +6,7 @@
 
 import type { KithBinding } from 'kithtown/client'
 import { KithError } from 'kithtown/client'
-import { isDiscordId } from 'kithtown/worker/auth'
-import { siteGateway } from 'kithtown/worker/kith'
+import { isKithPerson, siteGateway } from 'kithtown/worker/kith'
 import type { SharedDb } from './db'
 
 /**
@@ -98,7 +97,7 @@ export async function seatOnKith(
   discordId: string
 ): Promise<void> {
   const { db, kith, waitUntil } = deps
-  if (kith === undefined || !isDiscordId(discordId)) return
+  if (kith === undefined || !isKithPerson(discordId)) return
   // Kith calls back here (`KithSite.seated`) to check: after the answer, where the request allows.
   const seating = seatAt(db, kith, gameId, discordId)
   if (waitUntil) waitUntil(seating)
@@ -124,6 +123,19 @@ export function keepSeatAnswer(
 }
 
 /**
+ * Whether Kith names this person so: a Discord id, or `account:<id>` of an
+ * account here tied to Kith's account `<id>`. Never this site's own account ids.
+ */
+async function kithKnows(db: SharedDb, person: string): Promise<boolean> {
+  if (!person.startsWith('account:')) return true
+  const tied = await db
+    .prepare('select 1 as tied from accounts where central_id = ?1')
+    .bind(`kith:${person.slice('account:'.length)}`)
+    .first<{ tied: number }>()
+  return tied !== null
+}
+
+/**
  * Seat `discordId` at the Game's Kith table; whether Kith seated them. Never
  * throws. Kith's answer, yes or a refusal, is kept (`kith_seat_asks`); with
  * `unasked`, only where none is kept for that table, so opening the Game never
@@ -137,8 +149,9 @@ export async function seatAt(
   discordId: string,
   { unasked = false }: { unasked?: boolean } = {}
 ): Promise<boolean> {
-  if (!isDiscordId(discordId)) return false
+  if (!isKithPerson(discordId)) return false
   try {
+    if (!(await kithKnows(db, discordId))) return false
     const link = await db
       .prepare('select kith_campaign_id from kith_links where game_id = ?1')
       .bind(gameId)

@@ -522,7 +522,8 @@ const CALLS = {
       return { kind: 'failed', channelId, message: 'Posting to Discord is not set up.' }
     }
     const roller = await rollerName(who, gameId, a.pilotId, deps)
-    const isDiscord = !who.discordId.startsWith('test:')
+    // A test account or one without Discord (`account:`) owns no Discord message.
+    const isDiscord = !who.discordId.startsWith('test:') && !who.discordId.startsWith('account:')
     const request: PostRollRelayRequest = {
       channelId,
       tableName,
