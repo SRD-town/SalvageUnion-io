@@ -72,8 +72,8 @@ function page(): PageResult {
             <Slab as="h2" label={pagesCopy('contact')} />
             <p>
               {pagesCopy('questionsAboutTheseTerms')}{' '}
-              <InlineRef href="mailto:privacy@salvageunion.io" style={BOLD}>
-                {pagesCopy('privacySalvageunionIo')}
+              <InlineRef href="mailto:admin@salvageunion.io" style={BOLD}>
+                {pagesCopy('contactSalvageunionIo')}
               </InlineRef>
               .
             </p>

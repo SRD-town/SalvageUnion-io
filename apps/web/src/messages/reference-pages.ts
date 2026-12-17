@@ -124,7 +124,7 @@ export const pagesCopy = messages({
   hostsThePublicIssues: '— hosts the public issues your feedback becomes.',
   yourData: 'Your data',
   settings: 'Settings',
-  privacySalvageunionIo: 'privacy@salvageunion.io',
+  contactSalvageunionIo: 'admin@salvageunion.io',
   termsOfService: 'Terms of Service',
   termsOfServiceForThe:
     'Terms of Service for the Salvage Union Discord bot — an unofficial, community reference tool for the Salvage Union TTRPG.',

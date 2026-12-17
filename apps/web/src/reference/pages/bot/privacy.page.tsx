@@ -97,8 +97,8 @@ function page(): PageResult {
               </InlineRef>{' '}
               {pagesCopy('letsYouExportEverything')} <code>{pagesCopy('suUnbind')}</code>
               {pagesCopy('forAnythingElseContact')}{' '}
-              <InlineRef href="mailto:privacy@salvageunion.io" style={BOLD}>
-                {pagesCopy('privacySalvageunionIo')}
+              <InlineRef href="mailto:admin@salvageunion.io" style={BOLD}>
+                {pagesCopy('contactSalvageunionIo')}
               </InlineRef>
               .
             </p>
