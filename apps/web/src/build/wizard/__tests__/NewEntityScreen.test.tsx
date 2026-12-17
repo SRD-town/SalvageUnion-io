@@ -155,7 +155,7 @@ describe('NewEntityScreen — signed out, deep-linked', () => {
       />
     )
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Sign in with Discord' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     })
     expect(serverMocks.signIns).toEqual([['/mechs/new?mode=blank&chassis=mule']])
   })

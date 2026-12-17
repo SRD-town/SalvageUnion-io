@@ -18,7 +18,7 @@ export const referenceCopy = messages({
   addToAnEncounter: 'Add to an encounter',
   designFromThis: 'Design an NPC from this',
   level: 'Level',
-  signInWithDiscord: 'Sign in with Discord',
+  signInWithDiscord: 'Sign in',
   shareThisPage: 'Share this page',
   share: 'Share',
   reportACorrection: 'Report a correction',

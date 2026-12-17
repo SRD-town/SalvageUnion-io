@@ -12,7 +12,7 @@ describe('SheetFallback: a sheet that is not there', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'pilot not found' })).toBeTruthy()
     expect(screen.getByText(/may have been deleted/)).toBeTruthy()
     expect(screen.getByRole('link', { name: /Training Bay/ })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Sign in with Discord' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull()
   })
 
   test('signed out, it asks for the sign-in that would open it, never "deleted"', () => {
@@ -21,7 +21,7 @@ describe('SheetFallback: a sheet that is not there', () => {
       screen.getByRole('heading', { level: 1, name: 'Sign in to open this pilot' })
     ).toBeTruthy()
     expect(screen.queryByText(/deleted/)).toBeNull()
-    expect(screen.getByRole('button', { name: 'Sign in with Discord' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy()
     // The exit stays, second to the act.
     expect(screen.getByRole('link', { name: /Training Bay/ })).toBeTruthy()
   })

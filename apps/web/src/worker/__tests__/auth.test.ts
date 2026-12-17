@@ -203,7 +203,7 @@ describe('the session', () => {
 })
 
 describe('Sign in with Kith', () => {
-  it('sends the visitor to Kith, asking it to sign them in and hand them back', async () => {
+  it('asks Kith only whether the visitor is signed in there: signed out, they sign in on this site’s own page', async () => {
     const res = await answer(
       new Request(`${ORIGIN}${AUTH_PATHS.handOff}?from=kith&sign-in=1&to=%2Fbuild%2F`),
       deps()
@@ -211,7 +211,7 @@ describe('Sign in with Kith', () => {
     const kith = new URL(res.headers.get('location') ?? '')
     expect(kith.origin + kith.pathname).toBe(KITH.handOff)
     expect(kith.searchParams.get('for')).toBe('salvageunion')
-    expect(kith.searchParams.get('sign-in')).toBe('1')
+    expect(kith.searchParams.get('sign-in')).toBe('here')
   })
 
   it('gives no passes: Kith is the only site that does', async () => {

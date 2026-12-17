@@ -13,7 +13,7 @@ import type { ReactNode } from 'react'
  *   Sign out, then About, Changelog and Suggest or report. The slot itself
  *   carries no Games button: Play is a tab of the bar (ADR-066).
  * - **Signed in, offline** — the identity stays and Sign out still works.
- * - **Signed out** — "Sign in with Discord" takes the slot, on desktop and in
+ * - **Signed out** — "Sign in" and "Create account" take the slot, on desktop and in
  *   the mobile drawer; the mobile header row stays empty.
  */
 
@@ -214,14 +214,14 @@ describe('signed in but offline', () => {
 })
 
 describe('signed out', () => {
-  test('the slot is "Sign in with Discord", and it signs in with Discord', () => {
+  test('the slot is "Sign in" beside "Create account", and Sign in signs in', () => {
     authed = false
     setQueryAnswers({})
     wrap(<HeaderActions />)
 
     expect(screen.queryByRole('button', { name: /account menu/i })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Games' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Sign in with Discord' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     expect(signIn).toHaveBeenCalledTimes(1)
   })
 
@@ -232,7 +232,7 @@ describe('signed out', () => {
     window.location.href = 'http://localhost/build/p/mech/tow-rig-abc123?from=link'
     try {
       wrap(<HeaderActions />)
-      fireEvent.click(screen.getByRole('button', { name: 'Sign in with Discord' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
       expect(signIn.mock.calls.at(-1)).toEqual(['/p/mech/tow-rig-abc123?from=link'])
     } finally {
       window.location.href = before
@@ -247,6 +247,6 @@ describe('signed out', () => {
     row.unmount()
 
     wrap(<HeaderDrawerAccount />)
-    expect(screen.getByRole('button', { name: 'Sign in with Discord' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy()
   })
 })

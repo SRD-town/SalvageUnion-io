@@ -76,7 +76,7 @@ export const buildWizardCopy = messages({
   tryItNow: 'Saving needs a free sign-in.',
   tryItNowTab: 'Saving needs a free sign-in; until then the draft is kept in this tab only.',
   signInToBuildThis:
-    'Building from a pattern saves the Mech at once, which needs an account. Sign in with Discord and your choice is here when you come back.',
+    'Building from a pattern saves the Mech at once, which needs an account. Sign in and your choice is here when you come back.',
   notNow: 'Not now',
   download: 'Download',
   print: 'Print',
@@ -123,9 +123,9 @@ export const buildWizardCopy = messages({
   signInToSave: 'Sign in to save',
   signedInPressSave: 'Signed in. Press {label} to save it.',
   yourBuildIsKeptAsADraft:
-    'Saving needs an account. Your build is kept as a draft in this tab: sign in with Discord, and it is here when you come back, ready to save.',
+    'Saving needs an account. Your build is kept as a draft in this tab: sign in, and it is here when you come back, ready to save.',
   yourBuildIsKeptInThisBrowser:
-    'Saving needs an account. Your build is kept as a draft in this browser, in any tab, until you save or discard it: sign in with Discord, and it is here when you come back, ready to save.',
+    'Saving needs an account. Your build is kept as a draft in this browser, in any tab, until you save or discard it: sign in, and it is here when you come back, ready to save.',
   signInToBuildAn: 'Sign in to build an NPC',
   signInToBuildA: 'Sign in to build a {kind}',
   theRule: 'The rule',

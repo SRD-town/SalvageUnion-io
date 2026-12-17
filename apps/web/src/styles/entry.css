@@ -14,13 +14,17 @@
  *
  * `su-kit` holds the kithtown/ui stylesheets the site wears (`prose.css`, for
  * `st-prose`): below the reset, so the site's own rules always win and the
- * kit's fill only what the site leaves unset.
+ * kit's fill only what the site leaves unset. `su-kit-forms` holds the kit's
+ * sign-in form (`sign-in.css`, for `st-sign-in`): above the reset and
+ * `su-base`, whose element rules would otherwise strip its buttons, inputs and
+ * heading; the app's unlayered stylesheets still win over it.
  *
  * `theme.css` is the token set (`:root` custom properties) plus a few
  * deliberately unlayered rules; see its header.
  */
-@layer su-kit, su-reset, su-base;
+@layer su-kit, su-reset, su-base, su-kit-forms;
 @import './theme.css';
 @import 'kithtown/ui/prose.css' layer(su-kit);
 @import './reset.css' layer(su-reset);
 @import './index.css' layer(su-base);
+@import 'kithtown/ui/sign-in.css' layer(su-kit-forms);

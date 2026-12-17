@@ -53,7 +53,7 @@ describe('/sign-in', () => {
         <SignInHandoff />
       </SyncContext.Provider>
     )
-    expect(screen.getByText('Signing in with Discord…')).toBeTruthy()
+    expect(screen.getByText('Signing in…')).toBeTruthy()
     expect(serverMocks.signIns).toEqual([])
 
     await act(async () => {

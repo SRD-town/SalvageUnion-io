@@ -78,6 +78,7 @@ async function auth(request: Request, env: Env): Promise<Response> {
       }),
     exportAccount: (who) => accountExportOf(env, who).catch(exportFailed),
     testAuth: env.TEST_AUTH === 'true',
+    kith: env.KITH,
   })
   if (res?.status === 503 && request.method === 'GET' && isPage(request)) {
     return unavailablePage(request, env, res)

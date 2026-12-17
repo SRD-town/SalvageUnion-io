@@ -22,7 +22,7 @@ const BODY = proseColumn(space[16])
 const LIST = bulletList(space[4], 'padding')
 const AFTER_LIST = { marginTop: space[8] }
 
-const LAST_UPDATED = '16 December 2026'
+const LAST_UPDATED = '17 December 2026'
 
 /** What every Kith.town family site says the same way: who runs it, email, rights and the rest. */
 const BASICS = privacyBasics({

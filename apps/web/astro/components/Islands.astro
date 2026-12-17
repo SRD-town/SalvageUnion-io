@@ -22,6 +22,7 @@ import { SchemaViewerIslandClient } from '../../src/components/islands/SchemaVie
 import { SearchIslandClient } from '../../src/components/islands/SearchIsland'
 import { SearchResultsIslandClient } from '../../src/components/islands/SearchResultsIsland'
 import { SessionBarIslandClient } from '../../src/components/islands/SessionBarIsland'
+import { SignInIsland } from '../../src/components/islands/SignInIsland'
 import type { InteractionOptions } from '../../src/runtime/directives/interaction'
 import type { IslandPart } from '../lib/islandParts'
 import { nowProps } from '../lib/islandParts'
@@ -51,3 +52,4 @@ const idle = { timeout: 2000 }
 {name === 'RollTableIsland' && <RollTableIsland client:idle={idle} {...p} />}
 {name === 'ColumnsTableIsland' && <ColumnsTableIsland client:idle={idle} {...p} />}
 {name === 'OgCardIsland' && <OgCardIsland client:only="react" {...p} />}
+{name === 'SignInIsland' && <SignInIsland client:only="react" {...p} />}

@@ -88,7 +88,7 @@ describe('the Activity home', () => {
     answerReads({})
     await renderHome('syncing')
     expect(screen.queryByRole('heading', { name: 'Your Games' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Sign in with Discord' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull()
   })
 
   test('your Games with their doors, your pilots, nothing that makes one, management on the web', async () => {

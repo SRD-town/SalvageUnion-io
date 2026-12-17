@@ -11,6 +11,7 @@ import type { NavDrawerCategory, NavDrawerItem } from '../index'
 import { Button, NavDrawer } from '../index'
 import type { AreaNav } from './areaNav.model'
 import { AREA_NAV } from './areaNav.model'
+import { CreateAccountLink } from './CreateAccountLink'
 
 /**
  * UnionDrawer — the Union bar's one phone drawer, the same in both render
@@ -43,9 +44,12 @@ function signInFromHint(): ((close: () => void) => ReactNode) | undefined {
   if (readAccountHint(browserStorage()) !== null) return undefined
   return () => (
     // A site path, loaded as a document: the drawer is the shell's, not the router's.
-    <Button href={SIGN_IN_HREF} linkAs="a" variant="primary" size="compact">
-      {unionBarCopy('signInWithDiscord')}
-    </Button>
+    <>
+      <Button href={SIGN_IN_HREF} linkAs="a" variant="primary" size="compact">
+        {unionBarCopy('signInWithDiscord')}
+      </Button>
+      <CreateAccountLink variant="default" />
+    </>
   )
 }
 

@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { SyncBadge } from '../../components/shared/SyncBadge'
+import { CreateAccountLink } from '../../components/unionBar/CreateAccountLink'
 import { useSync } from '../../replica/syncContext'
 import { AppAccountMenu } from './AppAccountMenu'
 import { SignInControl } from './SignInControl'
@@ -12,9 +13,9 @@ import { SignInControl } from './SignInControl'
  *
  * | Where                      | Signed in                | Signed out           |
  * | -------------------------- | ------------------------ | -------------------- |
- * | desktop, at the bar's end  | name + avatar ▾          | Sign in with Discord |
+ * | desktop, at the bar's end  | name + avatar ▾          | Sign in, Create account |
  * | mobile header row          | avatar                   | —                    |
- * | mobile drawer, top         | —                        | Sign in with Discord |
+ * | mobile drawer, top         | —                        | Sign in, Create account |
  *
  * Mobile is split because the row beside the hamburger has room for one
  * avatar-sized control and no more. The avatar stays in the row so who is
@@ -36,7 +37,12 @@ export function HeaderActions() {
       </>
     )
   }
-  return <SignInControl inBar returnHere />
+  return (
+    <>
+      <SignInControl inBar returnHere />
+      <CreateAccountLink className="su-union-bar__action" />
+    </>
+  )
 }
 
 /** Mobile header row: the avatar-only account menu, the sync badge a dot on it. Nothing when signed out. */
@@ -55,5 +61,10 @@ export function HeaderMobileActions() {
 export function HeaderDrawerAccount() {
   const { status } = useSync()
   if (status === 'live' || status === 'offline') return null
-  return <SignInControl returnHere />
+  return (
+    <>
+      <SignInControl returnHere />
+      <CreateAccountLink variant="default" />
+    </>
+  )
 }

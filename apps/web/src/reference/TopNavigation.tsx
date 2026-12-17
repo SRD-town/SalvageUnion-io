@@ -23,6 +23,7 @@ import { MobileNavIsland } from '../components/islands/MobileNavIsland'
 import { MobileSearchIsland } from '../components/islands/MobileSearchIsland'
 import { SearchIsland } from '../components/islands/SearchIsland'
 import { AREA_NAV } from '../components/unionBar/areaNav.model'
+import { CreateAccountLink } from '../components/unionBar/CreateAccountLink'
 import { UnionBar } from '../components/unionBar/UnionBar'
 import { SIGN_IN_HREF } from '../lib/accountBar'
 import { sectionHrefFor } from '../lib/chapters'
@@ -36,15 +37,18 @@ import { Island } from '../runtime/Island'
  */
 function SignInLink() {
   return (
-    <Button
-      href={SIGN_IN_HREF}
-      linkAs="a"
-      variant="ghost"
-      size="compact"
-      className="su-union-bar__action su-sign-in"
-    >
-      {referenceCopy('signInWithDiscord')}
-    </Button>
+    <>
+      <Button
+        href={SIGN_IN_HREF}
+        linkAs="a"
+        variant="ghost"
+        size="compact"
+        className="su-union-bar__action su-sign-in"
+      >
+        {referenceCopy('signInWithDiscord')}
+      </Button>
+      <CreateAccountLink className="su-union-bar__action su-sign-in" />
+    </>
   )
 }
 

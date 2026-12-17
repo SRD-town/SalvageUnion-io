@@ -3,6 +3,10 @@
 import { messages } from './define'
 
 export const pagesCopy = messages({
+  signInTitle: 'Sign in',
+  signUpTitle: 'Create account',
+  resetPasswordTitle: 'Choose a new password',
+  signInDescription: 'Your Kith.town account, for SalvageUnion.io and every Kith.town site.',
   loadout: 'Loadout',
   loadoutOf: '{name} loadout',
   sys: 'Sys',
@@ -252,7 +256,7 @@ export const pagesCopy = messages({
     'Its app is the character builder and game manager: build Pilots, Mechs, and crawlers in the',
   thenRunThemAtThe: ', then run them at the table in your',
   withLiveSheetsYouCan:
-    ', with live sheets you can share. Reading needs no account: the Starter Set and any sheet shared by link open signed out. Sign in with Discord to build, and everything you make saves to your account.',
+    ', with live sheets you can share. Reading needs no account: the Starter Set and any sheet shared by link open signed out. Sign in to build, and everything you make saves to your account.',
   iAmNotTheOwner:
     'I am not the owner or publisher of this content. Salvage Union and all associated names, marks, characters, and artwork are the property of Leyline Press. Game text and mechanics are used under the',
   artworkIsNotCoveredBy:
@@ -326,7 +330,7 @@ export const pagesCopy = messages({
   pairTheBotWithThe: 'Pair the bot with the app: the',
   theCharacterBuilderAnd: ', the character builder, and',
   theGameTableReadThe:
-    ', the Game table: read the Starter Set with no account, and sign in with Discord to build. Sheets can be shared into Discord as live public links.',
+    ', the Game table: read the Starter Set with no account, and sign in to build. Sheets can be shared into Discord as live public links.',
   rollsBy: 'Rolls by',
   entityMetaWithStats:
     '{itemName} — {schemaName} for the Salvage Union TTRPG. {statLine}.{traitLine}',
@@ -357,7 +361,7 @@ export const pagesCopy = messages({
     'Short version: reading the reference needs no account. If you sign in to SalvageUnion.io, we store your account and what you make with it: sheets, Games and photos. We store only what those features need, and you can export or delete it from Settings.',
   yourAccount: 'Your account',
   sitePrivacyAccountIs:
-    'You sign in here with your Kith.town account (Sign in with Kith), or with Discord inside the Discord Activity. There is no password and no separate registration on this site. Your account here keeps your sheets and Games; Kith.town only tells us who you are.',
+    'You sign in here with your Kith.town account (by email and password, Google or Discord), or with Discord inside the Discord Activity. This site’s sign-in page passes your email and password straight to Kith.town, which checks them; this site never stores a password. Your account here keeps your sheets and Games; Kith.town only tells us who you are.',
   sitePrivacyAccountKeeps:
     'Your account keeps your Discord user ID, name, avatar and the email address Discord gives us, when you have them. When you sign in with Kith, it also keeps your Kith.town account ID, so the two stay tied, and takes your name and avatar from Kith.town. The name and avatar are refreshed each time you sign in.',
   sitePrivacySession:

@@ -34,11 +34,12 @@
  */
 
 import { APP_BASE } from 'game-domain/appAddress'
+import type { KithBinding } from 'kithtown/client'
 import type { Auth, Identity as KitIdentity } from 'kithtown/worker/auth'
 import { createAuth } from 'kithtown/worker/auth'
 import type { Sql } from 'kithtown/worker/d1'
 import { d1Sql } from 'kithtown/worker/d1'
-import { AUTH_PATHS, KITH } from '../../lib/auth/paths'
+import { AUTH_PATHS, KITH, SIGN_IN_PAGES } from '../../lib/auth/paths'
 import { SIGN_IN_FAILED } from '../../lib/auth/signInMark'
 import type { SharedDb } from '../shared/db'
 
@@ -64,6 +65,11 @@ export type AuthDeps = {
   adminIds?: string | undefined
   /** `TEST_AUTH === 'true'`. */
   testAuth: boolean
+  /**
+   * The `KITH` binding: with it, this site's own sign-in page relays email
+   * sign-in to Kith.town's accounts (`handOff.relay`).
+   */
+  kith?: KithBinding | undefined
   now?: () => number
 }
 
@@ -115,7 +121,12 @@ function authFor(deps: AuthDeps): Auth {
     callbackOrigin: deps.callbackOrigin,
     previewSuffix: PREVIEW_SUFFIX,
     testSignIn: deps.testAuth,
-    handOff: HAND_OFF,
+    handOff: {
+      ...HAND_OFF,
+      // Signed out of Kith.town, Sign in lands on this site's own page.
+      ownSignIn: SIGN_IN_PAGES.signIn,
+      ...(deps.kith ? { relay: deps.kith } : {}),
+    },
     ...(deps.now ? { now: deps.now } : {}),
   })
 }
