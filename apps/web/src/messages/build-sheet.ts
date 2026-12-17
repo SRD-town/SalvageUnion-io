@@ -5,6 +5,8 @@ import { messages } from './define'
 export const buildSheetCopy = messages({
   chooseOne: 'Choose 1',
   relatedUnits: 'Related units',
+  party: 'Party',
+  nobodyElseInThisGame: 'Nobody else in this Game has a Pilot yet.',
   game: 'Game',
   noMech: 'No Mech',
   noWorkingMech: 'No working Mech',
