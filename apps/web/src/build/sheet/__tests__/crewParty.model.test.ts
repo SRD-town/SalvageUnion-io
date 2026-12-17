@@ -88,3 +88,25 @@ describe('crewParty', () => {
     expect(two.find((m) => m.pilot.id === 'p-ada-2')?.mechs).toEqual([])
   })
 })
+
+describe('crewParty with links that do not match the Game', () => {
+  test('a link to a pilot the Game no longer lists leaves the Mech its player’s', () => {
+    const [ada] = crewParty({
+      pilotId: 'p-self',
+      listing: {
+        pilots,
+        mechs,
+        softLinks: [
+          ...softLinks,
+          {
+            type: 'mech-to-pilot',
+            from: { type: 'mech', id: 'm-ada-2' },
+            to: { type: 'pilot', id: 'gone' },
+          },
+        ] as never,
+      },
+      hrefFor: () => undefined,
+    })
+    expect(ada?.mechs.map((m) => m.name)).toEqual(['Scrapper', 'Spare Atlas'])
+  })
+})

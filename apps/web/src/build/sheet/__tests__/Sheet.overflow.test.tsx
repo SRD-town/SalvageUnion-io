@@ -6,7 +6,7 @@
 
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { installServerMocks, setQueryAnswers } from '../../../components/__tests__/serverMock'
+import { installServerMocks } from '../../../components/__tests__/serverMock'
 
 const serverMocks = await installServerMocks()
 
@@ -86,8 +86,6 @@ describe('the sheet’s ⋯ writes', () => {
 
   test('Delete asks first for a pilot in a Game, gone for the whole table, and not before', async () => {
     const pilot = await useUnits.getState().create('pilot', { ...PILOT, gameId: 'g1' })
-    // In a Game the sheet's Party reads the Game's listing: not yet served here.
-    setQueryAnswers({ 'games.listing': undefined })
     render(<Sheet kind="pilot" id={pilot.id} />)
 
     await pick(/^Delete/)

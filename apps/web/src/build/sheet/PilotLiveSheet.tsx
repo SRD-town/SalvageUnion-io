@@ -82,8 +82,10 @@ export function PilotLiveSheet({
 
   // In a Game, the Party: everyone else at the table, their pilot and Mechs, after
   // Related units. The only thing the sheet adds in a Game; the layout is the same.
+  // Only where the Game's members are known (`ownerOf`, the sheet's own page): Play's
+  // panes have their Crew beside them, and a public copy names no table.
   const party =
-    typeof pilot.gameId === 'string' ? (
+    typeof pilot.gameId === 'string' && ownerOf !== undefined ? (
       <CrewParty gameId={pilot.gameId} pilotId={pilot.id} hrefFor={hrefFor} ownerOf={ownerOf} />
     ) : null
   const side = party ? (

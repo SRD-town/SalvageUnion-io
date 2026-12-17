@@ -8,8 +8,9 @@
  * sheet's own, each with the mech assigned to carry it (`mech-to-pilot`)
  * first, then the other mechs its player holds in the Game that carry no
  * other pilot. A player with more than one pilot gets only each pilot's
- * assigned mech, since which pilot the rest belong to is not said. Units
- * nobody holds (UNASSIGNED) are not anyone's, so they are not the party's.
+ * assigned mech, since which pilot the rest belong to is not said. A pilot
+ * nobody holds (UNASSIGNED) is not anyone's, so not the party's; a Mech
+ * nobody holds shows only where it is assigned to carry a crewmate's pilot.
  */
 
 import type { SoftLink } from 'game-domain/schemas/softLink'
@@ -66,8 +67,11 @@ export function crewParty(args: {
   })
   // Which pilot each mech carries (`mech-to-pilot`, one each way).
   const carries = new Map<string, string>()
+  // Only a link to a pilot the Game lists: a stale one must not hide a player's spare Mech.
+  const listed = new Set(pilots.map((p) => p.id))
   for (const link of listing.softLinks) {
-    if (link.type === 'mech-to-pilot') carries.set(link.from.id, link.to.id)
+    if (link.type === 'mech-to-pilot' && listed.has(link.to.id))
+      carries.set(link.from.id, link.to.id)
   }
   const pilotsOf = new Map<string, number>()
   for (const p of pilots) pilotsOf.set(p.owner, (pilotsOf.get(p.owner) ?? 0) + 1)
