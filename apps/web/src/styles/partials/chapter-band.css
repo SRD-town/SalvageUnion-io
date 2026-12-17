@@ -35,8 +35,8 @@
 }
 
 /* A measured band (`measure`) keeps its head on its measure; from 64rem it
-   stands on the page column's edges, so the title plate and the column share
-   one left edge. */
+   stands on the page measure, the header's edges, so the title plate and its
+   buttons never sit wider than the header (Jrvs). */
 .su-chapter-band[data-measured]
 :is(.su-chapter-band__row, .su-chapter-band__eyebrow, .su-chapter-band__corner) {
   max-width: var(--su-band-measure);
@@ -45,7 +45,7 @@
 @media (width >= 64rem) {
   .su-chapter-band[data-measured]
     :is(.su-chapter-band__row, .su-chapter-band__eyebrow, .su-chapter-band__corner) {
-    max-width: calc(var(--page-measure) + 2 * var(--su-column-pad));
+    max-width: var(--page-measure);
   }
 }
 

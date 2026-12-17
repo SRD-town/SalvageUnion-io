@@ -10,7 +10,7 @@
  */
 
 :root .su-sheet-gutter {
-  padding-inline: calc(var(--su-page-gutter-inline) - var(--su-column-pad));
+  padding-inline: var(--su-page-gutter-inline);
 }
 
 .su-sheet-gutter [data-sheet-strip] {
