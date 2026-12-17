@@ -196,7 +196,7 @@ describe('entityCard', () => {
         {
           kind: 'text',
           content:
-            '-# [salvageunion.io](https://salvageunion.io) \\|\\| Rolls by [Randsum](https://randsum.dev)',
+            '-# [salvageunion.io](https://salvageunion.io) \\|\\| Rolls by [RANDSUM](https://randsum.dev)',
         },
       ],
     })

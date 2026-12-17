@@ -85,7 +85,7 @@ export type DiscordCardParts = {
   headLinks: EntityRef[]
   /** The rules source as its own field: `**Source** Workshop Manual · p.100`. */
   cite: string
-  /** The card's last line, under a rule: `-# salvageunion.io || Rolls by Randsum`. */
+  /** The card's last line, under a rule: `-# salvageunion.io || Rolls by RANDSUM`. */
   footer: string
 }
 
