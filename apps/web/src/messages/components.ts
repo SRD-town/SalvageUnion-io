@@ -54,12 +54,12 @@ export const componentsCopy = messages({
   signInUnavailableBody:
     'This copy of the site cannot sign anyone in with Discord. Every page of the Reference still opens with no account.',
   signInUnavailableReference: 'Open the Reference',
-  randsumDev: 'Randsum.dev',
+  randsum: 'RANDSUM',
   takeAbilitiesFromAnyOfThese: ': take Abilities from any of these.',
   upTo: 'Up to {count}',
   stayThenOne: 'Stay {article} {className}: {tree}, then one {name} Ability.',
   rollTheDice: 'Roll the Dice:',
   thisPageWasBrokenDown:
     'This page was broken down, relocated, or never existed. Search the Reference for it, or open a chapter.',
-  diceRollingPoweredBy: 'Dice rolling powered by',
+  rollsBy: 'Rolls by',
 })

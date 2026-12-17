@@ -31,9 +31,9 @@ export function RollPageFrame({ density, description, children }: RollPageFrameP
       {children}
       {/* The dice's credit is the screen's: paper rolls nothing (RR6-08). */}
       <p className="su-roll-page__credit" data-print="hide">
-        {componentsCopy('diceRollingPoweredBy')}{' '}
+        {componentsCopy('rollsBy')}{' '}
         <InlineRef href="https://randsum.dev" target="_blank" rel="noopener noreferrer">
-          {componentsCopy('randsumDev')}
+          {componentsCopy('randsum')}
         </InlineRef>
       </p>
     </div>
