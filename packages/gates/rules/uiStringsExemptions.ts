@@ -29,18 +29,6 @@ export const EXEMPTIONS: readonly StringExemption[] = [
     reason: 'The `--shadow-lift` token: a CSS box-shadow value.',
   },
   {
-    file: 'apps/web/src/lib/browserObservability.ts',
-    strings: [
-      'Transition was skipped',
-      'Skipping view transition',
-      'Transition was aborted because of invalid state',
-      'ResizeObserver loop',
-      'NonError: Script error.',
-    ],
-    reason:
-      "Substrings of the browsers' own error messages, matched to drop noise from error reports; the app never says them.",
-  },
-  {
     file: 'apps/web/src/lib/npcs/npcModel.ts',
     strings: ['Salvage Union Workshop Manual'],
     reason:
