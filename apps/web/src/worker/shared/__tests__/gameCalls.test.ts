@@ -1033,7 +1033,6 @@ describe('a Game run on Kith (ADR-070)', () => {
 describe('a Kith table made here too (ADR-070 §6)', () => {
   const INPUT: ProvisionInput = {
     discordId: '111111111111111111',
-    aliases: [],
     name: 'Morgan',
     avatarUrl: null,
     aliases: [],
@@ -1436,7 +1435,6 @@ describe('a Game made here alone, linked to the Kith table back-ported for it (A
 describe('a player seated here because they joined the Kith table (ADR-070 §6)', () => {
   const GM: ProvisionInput = {
     discordId: '111111111111111111',
-    aliases: [],
     name: 'Morgan',
     avatarUrl: null,
     aliases: [],
