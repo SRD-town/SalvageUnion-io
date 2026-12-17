@@ -171,7 +171,7 @@ describe('every roll renders the same furniture', () => {
     expect(small).toHaveLength(3)
     expect(small[1]).toBe('-# Lands on 11–19')
     expect(small.at(-1)).toBe(
-      '-# [salvageunion.io](https://salvageunion.io) \\|\\| Rolls by [Randsum](https://randsum.dev)'
+      '-# [salvageunion.io](https://salvageunion.io) \\|\\| Rolls by [RANDSUM](https://randsum.dev)'
     )
     expect(lines).toContainEqual(expect.stringMatching(/^\*\*Source\*\* Workshop Manual · p\./))
   })

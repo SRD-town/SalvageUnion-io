@@ -49,7 +49,7 @@ export const DISCORD_SAMPLES: { roll: SampleReply; lookup: SampleReply } = {
         },
         {
           "kind": "text",
-          "content": "-# [salvageunion.io](https://salvageunion.io) \\|\\| Rolls by [Randsum](https://randsum.dev)"
+          "content": "-# [salvageunion.io](https://salvageunion.io) \\|\\| Rolls by [RANDSUM](https://randsum.dev)"
         },
         {
           "kind": "buttons",
@@ -93,7 +93,7 @@ export const DISCORD_SAMPLES: { roll: SampleReply; lookup: SampleReply } = {
         },
         {
           "kind": "text",
-          "content": "-# [salvageunion.io](https://salvageunion.io) \\|\\| Rolls by [Randsum](https://randsum.dev)"
+          "content": "-# [salvageunion.io](https://salvageunion.io) \\|\\| Rolls by [RANDSUM](https://randsum.dev)"
         }
       ]
     }
