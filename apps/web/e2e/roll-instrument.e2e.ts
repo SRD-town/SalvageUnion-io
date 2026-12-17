@@ -85,7 +85,9 @@ test('two outcomes mark their rows with identical computed styles (§3.4)', { ta
   await seedDice(page, 14)
   await roll.click()
   await expect(page.locator('main .su-roll__tag')).toHaveText('Rolled 14')
-  await expect(page.getByRole('link', { name: 'RANDSUM' })).toBeVisible()
+  await expect(
+    page.locator('main').getByRole('link', { name: 'RANDSUM', exact: true })
+  ).toBeVisible()
   const success = await markStyle(page)
 
   await seedDice(page, 1)
