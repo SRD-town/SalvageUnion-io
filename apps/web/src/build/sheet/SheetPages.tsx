@@ -13,15 +13,19 @@ const TAB_LABEL: Record<SheetTab, string> = {
  * The sheet's pages, right of the name on the band (the shared sheet layout):
  * each a link that names its tab, the page you are on an ink plate (a
  * here-state is ink), as the phone's Pilot/Mech/Crawler switch draws it.
+ * Inside another page (Play's crewmate sheet and sheet pane) the host owns the
+ * address, so `pick` swaps the page in place: buttons, the shown one pressed.
  */
 export function SheetPages({
   tabs,
   here,
   path,
+  pick,
 }: {
   tabs: readonly SheetTab[]
   here: SheetTab
   path: string
+  pick?: (tab: SheetTab) => void
 }) {
   return (
     <nav
@@ -33,8 +37,11 @@ export function SheetPages({
       {tabs.map((tab) => (
         <Button
           key={tab}
-          href={sheetTabHref(path, tab)}
-          aria-current={tab === here ? 'page' : undefined}
+          {...(pick
+            ? { type: 'button', onClick: () => pick(tab) }
+            : { href: sheetTabHref(path, tab) })}
+          // A link's here-state is its page; a button's, the shown one of the set.
+          aria-current={tab === here ? (pick ? true : 'page') : undefined}
           variant={tab === here ? 'ink' : undefined}
           size="compact"
           className="su-page-action"
