@@ -16,6 +16,7 @@ import { Stat, Text } from '../../components/index'
 import { buildSheetCopy } from '../../messages/build-sheet'
 import { assignedRail } from './assignedRail'
 import { pilotStamp } from './bandStamps.model'
+import { CrewParty } from './CrewParty'
 import type { LiveSheetStripItem } from './LiveSheet'
 import { LiveSheet } from './LiveSheet'
 import { PilotSheet } from './PilotSheet'
@@ -79,6 +80,21 @@ export function PilotLiveSheet({
     }
   )
 
+  // In a Game, the Party: everyone else at the table, their pilot and Mechs, after
+  // Related units. The only thing the sheet adds in a Game; the layout is the same.
+  const party =
+    typeof pilot.gameId === 'string' ? (
+      <CrewParty gameId={pilot.gameId} pilotId={pilot.id} hrefFor={hrefFor} ownerOf={ownerOf} />
+    ) : null
+  const side = party ? (
+    <>
+      {rail}
+      {party}
+    </>
+  ) : (
+    rail
+  )
+
   // The band's title is the callsign; a real name that differs follows it as
   // plain words.
   const callsign = pilotCallsign(pilot)
@@ -114,7 +130,7 @@ export function PilotLiveSheet({
           // Read keeps HP, AP and TP live for whoever may write the sheet (R11).
           live={liveInRead}
           crawlerReadOnly={crawlerReadOnly}
-          linkedUnits={rail}
+          linkedUnits={side}
         />
       )}
     />
