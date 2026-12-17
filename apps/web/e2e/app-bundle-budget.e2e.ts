@@ -70,6 +70,9 @@ test.use({ account: 'anonymous' })
  * The largest chunk measures 511,029 B against the 530 KB tripwire. The
  * ceilings were set on the older build and were not raised with it, so the
  * margins are now 8% to 16%: re-take them from a CI run before loosening one.
+ * Re-taken at 4.44.0: the Mediator's Play measured 2,920,241 B against its
+ * 2,920,000 B (Play's sheets gained their Sheet · Story pages), so its ceiling
+ * is 3,000,000 B, about 3% over.
  *
  * A route file that exports its page body pins ~200 KB back into the entry,
  * which the route margins may not catch; `routeExports.test.ts` and the
@@ -173,7 +176,7 @@ test.describe('bundle-size budget', { tag: '@pr' }, () => {
 
   test('the Mediator’s Play stays under budget', async ({ page }) => {
     // The same probe through `PlayMediatorGate`'s "Sign in to run your Game".
-    const CEILING = 2_920_000
+    const CEILING = 3_000_000
     const totals = await captureRouteJs(page, '/campaigns/budget-probe/mediate')
     report('/campaigns/:gameId/mediate', totals, CEILING)
     expect(totals.bytes).toBeLessThan(CEILING)

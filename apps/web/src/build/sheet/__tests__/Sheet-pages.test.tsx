@@ -2,11 +2,11 @@
  * A unit's sheet pages (the shared sheet layout): Sheet · Story · Log right of
  * the name, each a `?tab=` address on the unit's own page. Story is the unit's
  * words in full, Log the Change Log for a sheet the viewer may write, and a
- * sheet opened inside another page shows no pages.
+ * sheet opened inside another page (Play's) swaps its pages in place.
  */
 
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { crawlerFixture, mechFixture, pilotFixture } from '../../../components/__tests__/fixtures'
 import { hydrateStores } from '../../../components/__tests__/hydrateStores'
 import {
@@ -123,7 +123,7 @@ describe('the sheet pages', () => {
     expect(within(story as HTMLElement).getByText('Line 12 of what was written.')).toBeTruthy()
   })
 
-  test('a sheet inside another page shows no pages and is the Sheet page alone', () => {
+  test('a sheet inside another page swaps its pages in place, the address untouched', () => {
     at('?tab=story')
     const { container } = render(
       <SheetOwnsPage.Provider value={false}>
@@ -136,7 +136,13 @@ describe('the sheet pages', () => {
         />
       </SheetOwnsPage.Provider>
     )
-    expect(screen.queryByRole('navigation', { name: 'Sheet pages' })).toBeNull()
+    // The host's `?tab=` is not the sheet's: it opens on the Sheet page.
+    expect(pages().queryByRole('link')).toBeNull()
+    expect(pages().getByRole('button', { name: 'Sheet' }).getAttribute('aria-current')).toBe('true')
     expect(container.querySelector('.su-dash-story')).toBeNull()
+    fireEvent.click(pages().getByRole('button', { name: 'Story' }))
+    expect(pages().getByRole('button', { name: 'Story' }).getAttribute('aria-current')).toBe('true')
+    expect(container.querySelector('.su-dash-story')).toBeTruthy()
+    expect(location.search).toBe('?tab=story')
   })
 })

@@ -84,9 +84,10 @@
   }
 }
 
-/* PublicSheet's read-only banner, under the band (r7 G1): the page's own
-   gutter, so its line starts at the band's cut-out. */
-.su-sheet-public-banner {
+/* PublicSheet's read-only banner, under the band (r7 G1), and Play's note on a
+   crewmate's sheet: the page's own gutter, so its line starts at the band's cut-out. */
+.su-sheet-public-banner,
+.su-sheet-note {
   padding-inline: var(--su-page-gutter-inline);
 }
 
