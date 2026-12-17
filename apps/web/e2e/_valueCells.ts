@@ -53,9 +53,44 @@ function scan(tolerance: number): { faults: string[]; cells: number; seams: numb
   probe.remove()
 
   const transparent = (c: string) => c === 'transparent' || /rgba\(.*,\s*0\)$/.test(c)
-  /** The colour actually under an element: its nearest ancestor with an opaque fill. */
+  /**
+   * A page's chapter band is a cut-out (`cutout.css`): it paints nothing itself
+   * and hands its paint to its cut-out as `--su-strip`, which paints it above
+   * the cut-out's foot and to each side, never below. A link preview's band
+   * (no `--su-strip`) still paints its own ground.
+   */
+  const stripOf = (band: HTMLElement): string | undefined => {
+    if (!band.style.getPropertyValue('--su-strip')) return undefined
+    const strip = document.createElement('span')
+    strip.style.color = 'var(--su-strip)'
+    band.append(strip)
+    const paint = getComputedStyle(strip).color
+    strip.remove()
+    return paint
+  }
+  /** Where a cut-out band's paint stops: its cut-out's foot. */
+  const footOf = (band: Element): number => {
+    const cut =
+      band.querySelector('.su-chapter-band__plate') ??
+      band.querySelector('.su-chapter-band__title') ??
+      band
+    return cut.getBoundingClientRect().bottom
+  }
+  const bandEl = document.querySelector<HTMLElement>('.su-chapter-band')
+  const bandPaint = bandEl
+    ? (stripOf(bandEl) ?? getComputedStyle(bandEl).backgroundColor)
+    : getComputedStyle(document.body).backgroundColor
+  /**
+   * The colour actually under an element: its nearest ancestor with an opaque
+   * fill, or a cut-out band's paint where it stands above the cut-out's foot.
+   */
   const groundOf = (el: Element): string => {
+    const r = el.getBoundingClientRect()
     for (let at = el.parentElement; at; at = at.parentElement) {
+      if (at.matches('.su-chapter-band')) {
+        const paint = stripOf(at as HTMLElement)
+        if (paint && r.top + r.height / 2 < footOf(at)) return paint
+      }
       const bg = getComputedStyle(at).backgroundColor
       if (!transparent(bg)) return bg
     }
@@ -90,10 +125,7 @@ function scan(tolerance: number): { faults: string[]; cells: number; seams: numb
     const want = state ? states[state] : onInk ? paper : ink
     // A Page's stat tile may wear its band's paint as its frame (§7.1): the
     // masthead's tiles are cards framed in the page's colour.
-    const band = cell.matches('.su-entity-page .su-stat-column__stat')
-      ? getComputedStyle(document.querySelector('.su-chapter-band') ?? document.body)
-          .backgroundColor
-      : undefined
+    const band = cell.matches('.su-entity-page .su-stat-column__stat') ? bandPaint : undefined
     const sides = ['Top', 'Right', 'Bottom', 'Left'] as const
     const off = sides.filter((side) => {
       const width = Number.parseFloat(s.getPropertyValue(`border-${side.toLowerCase()}-width`))
