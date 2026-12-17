@@ -8,10 +8,12 @@
  * read-only store, so the sheet shows their mech and crawler too and stays
  * live as they play. Nothing is adopted into the entity store (ADR-037).
  *
- * The overlay is level 0 (play.md §12); the note is an unlabelled Callout.
+ * The overlay is level 0 (play.md §12); the note is an unlabelled Callout,
+ * under the sheet's band (the shared sheet layout's read-only note).
  */
 
 import { useMemo } from 'react'
+import { SheetBannerContext } from '../build/sheet/readOnlyBanner.model'
 import {
   makeReadOnlySheetStore,
   sheetDataFromListing,
@@ -55,15 +57,17 @@ function CrewSheetBody({ gameId, pilotId }: { gameId: string; pilotId: string })
   )
   if (store === null) return <Pending label={playCopy('theirSheet')} />
   return (
-    <>
-      <Callout>{playCopy('youAreReadingACrewmates')}</Callout>
-      {/* Laid out for the dialog, not the window (`styles/play/sheet.css`). */}
-      <div className="su-play-sheet">
-        {/* Inside Play's page: the Sheet page alone, Play's address untouched. */}
-        <SheetOwnsPage.Provider value={false}>
+    // Laid out for the dialog, not the window (`styles/play/sheet.css`).
+    <div className="su-play-sheet">
+      {/* Inside Play's page: its pages swap in place, Play's address untouched;
+          the note sits under the band, where a read-only sheet says so. */}
+      <SheetOwnsPage.Provider value={false}>
+        <SheetBannerContext.Provider
+          value={<Callout>{playCopy('youAreReadingACrewmates')}</Callout>}
+        >
           <Sheet kind="pilot" id={pilotId} store={store} readOnly />
-        </SheetOwnsPage.Provider>
-      </div>
-    </>
+        </SheetBannerContext.Provider>
+      </SheetOwnsPage.Provider>
+    </div>
   )
 }

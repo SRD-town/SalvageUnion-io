@@ -280,9 +280,13 @@ export function LiveSheet({
   const tabs = SHEET_TABS.filter((tab) => tab !== 'log' || log !== null)
   const embed = useSheetEmbed()
   const ownsPage = useContext(SheetOwnsPage)
-  // Its pages, where it is a unit's own page (not inside Play's).
+  // Its pages: on a unit's own page each is an address; inside Play's (the
+  // crewmate sheet, the sheet pane) Play owns the address, so they swap in place.
   const paged = pages && ownsPage && !embed
-  const tab: SheetTab = paged && tabs.includes(asked) ? asked : 'sheet'
+  const inPlace = pages && !paged
+  const [picked, setPicked] = useState<SheetTab>('sheet')
+  const want = paged ? asked : picked
+  const tab: SheetTab = pages && tabs.includes(want) ? want : 'sheet'
   // Paper is always the Sheet page, whichever page Print was pressed on.
   const shown: SheetTab = usePrinting() ? 'sheet' : tab
 
@@ -478,8 +482,15 @@ export function LiveSheet({
                   }}
                   state={out && <Stat label={out.stamp} state="critical" wrap />}
                 />
-                {/* Inside Play's pane the cockpit owns the address: no pages there. */}
-                {paged && <SheetPages tabs={tabs} here={tab} path={path} />}
+                {/* Inside Play the cockpit owns the address: its pages swap in place. */}
+                {(paged || inPlace) && (
+                  <SheetPages
+                    tabs={tabs}
+                    here={tab}
+                    path={path}
+                    {...(inPlace ? { pick: setPicked } : {})}
+                  />
+                )}
                 {band?.doorNote && <Text variant="note">{band.doorNote}</Text>}
                 {/* The phone's segmented Pilot/Mech/Crawler switch, full width
                 under the name so it stays thumb-reachable. The active segment
