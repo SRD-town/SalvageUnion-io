@@ -68,6 +68,19 @@ function scan(tolerance: number): { faults: string[]; cells: number; seams: numb
   }
   const text = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)
 
+  // The band is a cut-out now: it paints nothing itself and hands its paint to
+  // its cut-outs as `--su-strip`, so read that (a link preview's band still
+  // paints its own ground).
+  const bandEl = document.querySelector<HTMLElement>('.su-chapter-band')
+  let bandPaint = getComputedStyle(bandEl ?? document.body).backgroundColor
+  if (bandEl && bandEl.style.getPropertyValue('--su-strip')) {
+    const strip = document.createElement('span')
+    strip.style.color = 'var(--su-strip)'
+    bandEl.append(strip)
+    bandPaint = getComputedStyle(strip).color
+    strip.remove()
+  }
+
   const out: string[] = []
   let cells = 0
   let seams = 0
@@ -90,10 +103,7 @@ function scan(tolerance: number): { faults: string[]; cells: number; seams: numb
     const want = state ? states[state] : onInk ? paper : ink
     // A Page's stat tile may wear its band's paint as its frame (§7.1): the
     // masthead's tiles are cards framed in the page's colour.
-    const band = cell.matches('.su-entity-page .su-stat-column__stat')
-      ? getComputedStyle(document.querySelector('.su-chapter-band') ?? document.body)
-          .backgroundColor
-      : undefined
+    const band = cell.matches('.su-entity-page .su-stat-column__stat') ? bandPaint : undefined
     const sides = ['Top', 'Right', 'Bottom', 'Left'] as const
     const off = sides.filter((side) => {
       const width = Number.parseFloat(s.getPropertyValue(`border-${side.toLowerCase()}-width`))
