@@ -35,6 +35,9 @@
   /* The one page measure (`lib/pageMeasure.ts`): the reference pages' band
      row, body and foot, and the app pages that share their column. */
   --page-measure: 80rem;
+  /* The kit's frame (kithtown's st-sheet, st-campaign) is the same measure:
+     no page content wider than the header's. */
+  --st-frame: var(--page-measure);
 
   /* The type ladder (ruleset §4.8): every font size is one of these rungs
      (`fontSize` in design/tokens.ts says what each is for), in rem, so a

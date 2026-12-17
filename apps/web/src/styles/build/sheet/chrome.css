@@ -209,13 +209,13 @@
   scroll-margin-top: 6rem;
 }
 
-/* A sheet's band sits in its page's gutters: it steps out by the same. */
+/* A sheet's band sits in its page's gutters, on the header's edges. */
 @media (width >= 64rem) {
   :root
     .su-page-gutters
     > .su-chapter-band
     > :is(.su-chapter-band__row, .su-chapter-band__eyebrow, .su-chapter-band__corner) {
-    padding-inline: calc(var(--su-page-gutter-inline) - var(--su-column-pad));
+    padding-inline: var(--su-page-gutter-inline);
   }
 }
 
@@ -247,6 +247,9 @@
    condensed bar hangs from the kit's sticky holder, and the body is as it was. */
 .su-kit-sheet {
   display: block;
+  /* Its band and strip bleed to the screen's edges and keep their own content
+     on the measure, so the element is not capped at the kit's frame. */
+  max-inline-size: none;
   color: inherit;
   font: inherit;
 }
