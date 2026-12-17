@@ -173,7 +173,9 @@ test.describe('bundle-size budget', { tag: '@pr' }, () => {
 
   test('the Mediator’s Play stays under budget', async ({ page }) => {
     // The same probe through `PlayMediatorGate`'s "Sign in to run your Game".
-    const CEILING = 2_920_000
+    // 2_920_000 -> 2_930_000 (4.44.0): Create account beside every Sign in, and
+    // kithtown 2.26.0's sign-in relay, ~1 KB over in the chunk every route shares.
+    const CEILING = 2_930_000
     const totals = await captureRouteJs(page, '/campaigns/budget-probe/mediate')
     report('/campaigns/:gameId/mediate', totals, CEILING)
     expect(totals.bytes).toBeLessThan(CEILING)
