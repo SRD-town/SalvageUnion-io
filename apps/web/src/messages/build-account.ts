@@ -39,7 +39,7 @@ export const buildAccountCopy = messages({
   thereIsNothingHereFor: 'There is nothing here for you.',
   totals: 'Totals',
   eachWeek: 'Each week',
-  signingInWithDiscord: 'Signing in with Discord…',
+  signingInWithDiscord: 'Signing in…',
   signingOut: 'Signing out…',
   yourAccount: 'your account',
   noAccountIsHeldFor: 'No account is held for this sign-in.',
@@ -78,5 +78,5 @@ export const buildAccountCopy = messages({
   signInToDownload: 'Sign in again to download your data.',
   dataNotGathered:
     'Your data couldn’t be gathered just now. Try Download my data again in a minute.',
-  signInWithDiscord: 'Sign in with Discord',
+  signInWithDiscord: 'Sign in',
 })

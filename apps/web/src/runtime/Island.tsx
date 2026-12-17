@@ -35,6 +35,7 @@ export type IslandName =
   | 'PeekIsland'
   | 'HomebrewIsland'
   | 'SearchResultsIsland'
+  | 'SignInIsland'
 
 /**
  * When the client mounts an island: Astro's directive of the same name, or

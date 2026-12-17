@@ -129,7 +129,7 @@ describe('refusals', () => {
     await renderGate('play-rook', 'signedOut')
     // The trial's module loads first, to tell a book pilot from any other (r6 F1).
     expect(await screen.findByRole('heading', { name: 'Sign in to play' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Sign in with Discord' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy()
     expect(queryCalls()).toHaveLength(0)
     expect(opened()).toBeNull()
   })

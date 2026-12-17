@@ -29,6 +29,9 @@ const NOT_IN_SITEMAP: readonly string[] = [
   '/build',
   '/search',
   '/sign-in-unavailable',
+  '/sign-in',
+  '/sign-up',
+  '/reset-password',
 ]
 
 /**

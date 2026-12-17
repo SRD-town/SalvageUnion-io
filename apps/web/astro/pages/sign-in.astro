@@ -1,0 +1,6 @@
+---
+import { signInPage as module } from '../../src/reference/pages/sign-in.page'
+import Page from '../layouts/Page.astro'
+import { renderReference } from '../lib/reference'
+---
+<Page doc={renderReference(module, {}, undefined)} />

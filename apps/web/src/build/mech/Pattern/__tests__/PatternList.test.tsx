@@ -83,7 +83,7 @@ describe('PatternList', () => {
       </SyncContext.Provider>
     )
     expect(screen.getByText(/^Sign in to keep patterns\./)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Sign in with Discord' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy()
     expect(screen.queryByText(/Use “Save as pattern”/)).toBeNull()
   })
 })

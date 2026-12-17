@@ -625,7 +625,7 @@ describe('/bot documents the bot it installs', () => {
 
   it('says what needs an account, and opens the app in the same tab', () => {
     expect(html).not.toContain('no-account character builder')
-    expect(html).toContain('sign in with Discord to build')
+    expect(html).toContain('sign in to build')
     expect(html).not.toMatch(/href="https:\/\/salvageunion\.io\/build\/"[^>]*target="_blank"/)
   })
 })

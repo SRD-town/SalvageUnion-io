@@ -155,7 +155,7 @@ describe('CompanionSheet', () => {
       </SyncContext.Provider>
     )
     expect(screen.getByRole('heading', { level: 1, name: 'pilot not found' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Sign in with Discord' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull()
   })
 
   test('signed out, that host asks for the sign-in that would open it, never "deleted"', async () => {
@@ -168,7 +168,7 @@ describe('CompanionSheet', () => {
       screen.getByRole('heading', { level: 1, name: 'Sign in to open this pilot' })
     ).toBeTruthy()
     expect(screen.queryByText(/deleted/)).toBeNull()
-    expect(screen.getByRole('button', { name: 'Sign in with Discord' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy()
   })
 
   test('your host’s companion steps while the session may write, and is a read-out else', async () => {

@@ -203,7 +203,7 @@ describe('a visitor who is not signed in', () => {
     )
     // r8 C7 (LG8-21): Games leads; sign-in, which cannot fix the link, is second and outlined.
     const games = screen.getByRole('link', { name: 'Back to Games' })
-    const signIn = screen.getByRole('button', { name: 'Sign in with Discord' })
+    const signIn = screen.getByRole('button', { name: 'Sign in' })
     expect(games.className).toContain('su-btn--primary')
     expect(signIn.className).not.toContain('su-btn--primary')
     expect(games.compareDocumentPosition(signIn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

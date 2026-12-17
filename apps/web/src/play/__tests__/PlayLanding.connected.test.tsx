@@ -134,7 +134,7 @@ describe('the Play landing', () => {
     answerReads({})
     await renderAs('signedOut')
     expect(screen.getByText('Run your crew at the table, on every screen at once.')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Sign in with Discord' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy()
     // What happens at the table, then the crew: one framed list, a line a build.
     expect(screen.getByRole('heading', { name: 'At the table' })).toBeTruthy()
     const crew = within(screen.getByRole('table', { name: 'Pilots & their Mechs' }))
@@ -218,7 +218,7 @@ describe('the Play landing', () => {
       const panel = within(screen.getByRole('dialog', { name: 'Join with a link' }))
       expect(panel.getByText(/opened from the message it came in/)).toBeTruthy()
       expect(panel.getByText(/needs a sign-in/)).toBeTruthy()
-      fireEvent.click(panel.getByRole('button', { name: 'Sign in with Discord' }))
+      fireEvent.click(panel.getByRole('button', { name: 'Sign in' }))
       expect(serverMocks.signIns).toEqual([['/campaigns/#join']])
     } finally {
       nav.remove()
