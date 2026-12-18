@@ -142,7 +142,7 @@ function GameSections({ game, tab }: { game: Game; tab: GameTab }) {
 
   return (
     <>
-      {/* The layout every campaign page in the Kith.town family shares
+      {/* The layout every campaign page in the Kith Framework family shares
           (`st-campaign`): the open tab's sections, and the rail beside them. */}
       {createElement(
         'st-campaign',

@@ -9,7 +9,14 @@ import { WorkerEntrypoint } from 'cloudflare:workers'
 import type { BotRelay } from 'game-domain/botWire'
 import type { KithBinding } from 'kithtown/client'
 import { d1Sql } from 'kithtown/worker/d1'
-import type { KithSiteAnswer as Answer } from 'kithtown/worker/kith'
+import type {
+  KithSiteAnswer as Answer,
+  KithPersonInput,
+  KithSite as KithSiteContract,
+  Seated,
+  SeatedInput,
+  SiteAccount,
+} from 'kithtown/worker/kith'
 import { kithNames, kithSiteAnswer } from 'kithtown/worker/kith'
 import type { GameRoomStub } from './roomStubs'
 import { rooms } from './roomStubs'
@@ -27,14 +34,14 @@ type KithSiteEnv = { SHARED: SharedDb; BOT?: BotRelay; KITH?: KithBinding }
 /** What Kith gets back: the Game, or why not in words for the Mediator. */
 export type KithSiteAnswer = Answer<Provisioned>
 
-/** What `account` answers Kith: whether this Discord id has an account here, and where its owner manages it. */
-type KithSiteAccount = { held: boolean; url: string }
-
 /** Where a player downloads or deletes their account here (`/build/settings`). */
 const ACCOUNT_PAGE = 'https://salvageunion.io/build/settings'
 
 /** @public Loaded by workerd: Kith's binding names it as its `entrypoint`. */
-export class KithSite extends WorkerEntrypoint<KithSiteEnv, { caller?: string }> {
+export class KithSite
+  extends WorkerEntrypoint<KithSiteEnv, { caller?: string }>
+  implements KithSiteContract<Provisioned>
+{
   /**
    * Make the Mediator's account, Game and its Kith link here for a Kith table,
    * or find them. A refusal comes back as words for the Mediator; anything else
@@ -57,7 +64,7 @@ export class KithSite extends WorkerEntrypoint<KithSiteEnv, { caller?: string }>
    * lists the person's site accounts and links each to its own page. Reads
    * only: nothing is made, and nothing of the account crosses but `held`.
    */
-  async account(input: { discordId: string; aliases?: string[] }): Promise<KithSiteAccount> {
+  async account(input: KithPersonInput): Promise<SiteAccount> {
     if (this.ctx.props?.caller !== 'kith') throw new Error('not_kith')
     // By any name Kith gives them: their Discord id, or their Kith account without Discord.
     const found = await personHere(d1Sql(this.env.SHARED), kithNames(input))
@@ -76,10 +83,7 @@ export class KithSite extends WorkerEntrypoint<KithSiteEnv, { caller?: string }>
    * Whether somebody plays here in the Game linked to a Kith table, and its
    * Mediator's Discord id: Kith's check before it seats them there for joining here.
    */
-  seated(input: { discordId: string; aliases?: string[]; kithCampaignId: string }): Promise<{
-    seated: boolean
-    gm: string | null
-  }> {
+  seated(input: SeatedInput): Promise<Seated> {
     if (this.ctx.props?.caller !== 'kith') throw new Error('not_kith')
     return seated(this.env.SHARED, d1Sql(this.env.SHARED), input)
   }

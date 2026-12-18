@@ -1,6 +1,6 @@
 /**
  * serviceWorker — `/sw.js`, written over the finished site by `./site.ts`: the
- * Kith.town kit's worker (`kithtown/astro/sw`) with this site's settings
+ * Kith Framework's worker (`kithtown/astro/sw`) with this site's settings
  * (`src/pwa.ts`), then `./sw-lifecycle.js`.
  *
  * The shell and precache lists are read from the built files, so they cannot

@@ -29,7 +29,7 @@ and who is coming, the reader's answer, the Discord channel, what is coming up
 and the last recap. A member with a seat at the Kith table answers from it
 (`kith.answer`), which Kith keeps as their own answer. Every Game's home says
 "Powered by kith.town", linked or not: the Kith section leads the home of every
-campaign page in the Kith.town family (Jrvs, Dec 17).
+campaign page in the Kith Framework family (Jrvs, Dec 17).
 
 3. **The channel.** When the Mediator links a Kith table they run and Kith
 names its Discord channel, that channel becomes the Game's, once

@@ -1,6 +1,6 @@
 /**
  * Error reporting for the Cloudflare Workers, and the endpoint that brings the
- * browser's errors into them: the Kith.town kit's `kithtown/worker/errors`.
+ * browser's errors into them: the Kith Framework's `kithtown/worker/errors`.
  *
  * Workers Issues is the error tracker. Every Worker turns on
  * `observability.issues` (`wrangler.jsonc`), which records an uncaught

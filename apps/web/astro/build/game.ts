@@ -1,5 +1,5 @@
 /**
- * SalvageUnion.io's game, as the Kith.town kit reads it (`kithtown`'s `defineGame`).
+ * SalvageUnion.io's game, as the Kith Framework reads it (`kithtown`'s `defineGame`).
  * `kithtown/astro` builds `/api/info.json` from it.
  *
  * Books are keyed by `source`, as the data names them, with the edition of each the data cites and
