@@ -34,8 +34,7 @@ concurrency:
 
 jobs:
   e2e:
-    # The whole Playwright suite but the performance budget (ci.yml's `perf`
-    # measures it on a quiet runner), the app's specs SIGNED IN, on a
+    # The whole Playwright suite, the app's specs SIGNED IN, on a
     # production bundle served by its own Worker under `wrangler dev`, rooms
     # and shared database local to the runner. The PR tier (ci.yml's `build-web`) runs the specs that need
     # no account; here they run again beside the ones that do.
@@ -93,7 +92,7 @@ jobs:
         working-directory: apps/web
         env:
           E2E_EXPECT_AUTH_SEAM: '1'
-        run: bunx playwright test --grep-invert perf-budget
+        run: bunx playwright test
 
       - name: Upload Playwright report on failure
         if: failure()

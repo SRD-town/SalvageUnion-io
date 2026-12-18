@@ -17,7 +17,7 @@ export const ROUTER_PLUGIN_OPTIONS = {
   // pays only for the route they land on. Without this every route
   // (roster, the three wizards, both sheets, dashboard, encounter,
   // public sheet) is linked into one ~1.2 MB entry chunk, and the
-  // per-route JS budget in e2e/app-bundle-budget.e2e.ts is what keeps it
+  // route-chunk check in e2e/app-bundle-budget.e2e.ts is what keeps it
   // that way. Route *definitions* (path, loader, params) stay eager so
   // matching still happens synchronously; only the component/pending/
   // error boundaries move behind a dynamic import.

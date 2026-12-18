@@ -2,7 +2,7 @@ name: Test build
 description: Build the site for a CI job that serves it locally, its shared database migrated, the test sign-in optional
 
 # The build a CI job serves with `wrangler dev` when it must not touch
-# production: ci.yml's `build-web` (the PR browser gate) and `perf`,
+# production: ci.yml's `build-web` (the PR browser gate),
 # e2e-nightly.yml's `e2e` (the signed-in suite) and gallery.yml's `shoot`.
 # The build is the one `bun run build` (the reference pages, then the app
 # into `dist/build/`). The Worker's rooms and shared database are local to

@@ -61,7 +61,7 @@ function chipsOf(strip: HTMLElement): HTMLElement[] {
   for (const lane of strip.children) {
     for (const child of lane.children) {
       // Every chip is an HTML element; the cast, not an `instanceof` check,
-      // keeps the page script inside its budget (reference-bundle-budget).
+      // keeps the page script small.
       const chip = (child.matches('st-button') ? child.firstElementChild : child) as HTMLElement
       if (!chip || isNotChip(chip)) continue
       chips.push(chip)
