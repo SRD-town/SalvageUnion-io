@@ -1,5 +1,5 @@
 /**
- * The one gate registry, run by the Kith.town kit's runner (`kithtown/gates`):
+ * The one gate registry, run by the Kith Framework's runner (`kithtown/gates`):
  * `bun run check` (profile `full`), `bun run check:fast`, lefthook's
  * pre-push (`--profile=pre-push`), CI's static-checks job (`--profile=ci
  * --areas=…`) and the nightly run (`--profile=nightly`) all read this list,

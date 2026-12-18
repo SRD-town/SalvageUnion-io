@@ -1383,7 +1383,7 @@ describe('Kith (ADR-070)', () => {
   })
 })
 
-describe('the tabs on the band (the Kith.town family’s campaign layout)', () => {
+describe('the tabs on the band (the Kith Framework family’s campaign layout)', () => {
   test('Overview, Crew and Table sit on the band, the open one marked, each its own address', async () => {
     await renderHub({}, 'crew')
     const row = within(screen.getByRole('navigation', { name: 'This Game' }))

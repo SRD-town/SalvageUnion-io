@@ -4,7 +4,7 @@
  * salvageunion.io installs as one app, from one manifest
  * (`public/site.webmanifest`: id, scope and start URL `/`), and one worker at
  * `/sw.js` serves all of it: the reference's pages and the app under
- * `/build/` and `/campaigns/`. The worker is the Kith.town kit's
+ * `/build/` and `/campaigns/`. The worker is the Kith Framework's
  * (`kithtown/astro/sw`), written over the finished site by
  * `astro/build/serviceWorker.ts` with the settings here, so
  * `__tests__/pwa.test.ts` can assert the real values.

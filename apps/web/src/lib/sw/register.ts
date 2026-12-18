@@ -1,6 +1,6 @@
 /**
  * The app's registration of the site's one worker (`SITE_WORKER` in
- * `src/pwa.ts`, the Kith.town kit's worker; the reference pages register it
+ * `src/pwa.ts`, the Kith Framework's worker; the reference pages register it
  * through `siteWorker.ts`), and how a tab moves onto a new build.
  *
  * ---------------------------------------------------------------------------

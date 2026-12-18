@@ -4,7 +4,7 @@
  * (`bun run check activity-mappings`, and nightly `activity-mappings-live`).
  *
  * The portal is the only place Discord keeps them, so the repo keeps its copy
- * (apps/web/src/activity/mappings.ts) and the Kith.town kit's checks hold the
+ * (apps/web/src/activity/mappings.ts) and the Kith Framework's checks hold the
  * two together (`kithtown/worker/activity/mappings`):
  *
  *   - by default, offline: the list is well formed, has a root, and maps only
