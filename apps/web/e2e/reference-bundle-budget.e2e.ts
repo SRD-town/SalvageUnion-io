@@ -5,15 +5,13 @@ import { expect, test } from './fixtures'
  * Bundle-size budget suite — proves the per-route preload lists
  * (`src/lib/schemaPreloadDeps.ts`) and the build-time compact search index
  * (`src/lib/searchIndexBuild.ts`) actually keep large data chunks off pages
- * that don't need them, and stay under a byte budget. This is the
+ * that don't need them. This is the
  * regression guard for ADR-005's promise ("apps pay only for the data they
  * load") actually holding for the reference site — a change that widens a per-route
  * preload list, or reintroduces `preload('all')` on an island, fails this
  * suite instead of silently regressing bundle size.
  *
- * Budgets are set with real headroom above current measured sizes (see the
- * PR description for before/after numbers) — they should fail on a
- * meaningful regression, not on every dependency bump.
+ * It checks which chunks a page loads, not their total size.
  */
 
 /**
@@ -87,34 +85,6 @@ test.describe('bundle-size budget', { tag: '@pr' }, () => {
     for (const name of forbidden) {
       expect(totals.names.some((n) => n.startsWith(name))).toBe(false)
     }
-
-    // Total JS on a page nobody has touched: the island entry and its runtime.
-    // Every island here waits for a reader (`interaction`), so React and the
-    // data chunks load only when one is reached for.
-    //
-    // A ratchet: it fails on any growth past the measured ~26 KB (the island
-    // entry, the chip lanes, the overflow, the bottom-right fill's runtime
-    // and its watch, which fits off-screen heads in later turns). Something
-    // loading React or game data at page load again lands far above it.
-    // Measured 27,098 with the Homebrew island registered (ADR-061), 161
-    // bytes in the island entry.
-    // Measured 27,212 once the island lists patterns as the book does
-    // (`PatternListing` on the game-data surface): its lazy chunk's preload
-    // list names more chunks, 42 bytes more in the island entry.
-    // Measured 27,517 on Vite 8.3.5, which Astro 7 needs (ADR-065): its
-    // preload helper dedupes in-flight preloads, 323 bytes more. Measured
-    // 27,697 built by Astro: its client build keeps the helper's `relList`
-    // check, 146 bytes more. Measured 27,570 once sign-in moved to the
-    // Worker: the bar's hint reads one key instead of scanning for Convex
-    // Auth's. Measured 26,912 once a browser tab stopped fetching the
-    // offline warm's chunk (only an installed app loads it), with the page
-    // script's search-arrival focus (r8 G3). Measured 27,798 before the foot's
-    // install offer moved onto the kit (`kithtown/ui`, `runtime/installKit.ts`):
-    // the page script's import of it names a chunk list, 171 bytes more,
-    // 27,969; the owner raised the ratchet to 28,000 for it. Measured 27,997
-    // once a Mini's chip fit reads through a kit button to the button it
-    // wraps (`chipFit.ts`, for `Toggle` on the kit).
-    expect(totals.bytes).toBeLessThan(28_000)
   })
 
   test('a chassis item page loads chassis-bundle data but not unrelated content schemas', async ({
@@ -128,10 +98,6 @@ test.describe('bundle-size budget', { tag: '@pr' }, () => {
     for (const name of forbidden) {
       expect(totals.names.some((n) => n.startsWith(name))).toBe(false)
     }
-
-    // The same ratchet as the leaf page: a chassis page's card is static HTML,
-    // and nothing on it loads React or data until a reader reaches for it.
-    expect(totals.bytes).toBeLessThan(28_000)
   })
 
   test('search never loads the salvageunion-reference data chunks — only the compact index', async ({

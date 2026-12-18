@@ -5,8 +5,8 @@
  * Issues (`handleErrorReport`, `src/worker/errorReports.ts`). Same origin, so
  * the CSP's `connect-src 'self'` covers it. Production builds only: the dev
  * server has no Worker to post to. Everything after that gate (the window
- * handlers, the capture verb, chunk recovery) is `createBrowserObservability`
- * in `browserObservability.ts`. Both entries start it: the islands'
+ * handlers, the capture verb, chunk recovery) is the kit's `createBrowserObservability`
+ * (`kithtown/worker/errors/browser`). Both entries start it: the islands'
  * (`islands.client.ts`) and the app's (`main.tsx`).
  *
  * `tools/workers-builds.ts` sets `VITE_COMMIT_REF` to the deployed SHA, which
@@ -17,7 +17,7 @@ import {
   ABANDONED_VIEW_TRANSITIONS,
   createBrowserObservability,
   ERROR_REPORT_PATH,
-} from './browserObservability'
+} from 'kithtown/worker/errors/browser'
 
 /**
  * Browser noise that is not this site's to fix, dropped before it is sent. The

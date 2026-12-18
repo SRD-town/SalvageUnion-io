@@ -71,7 +71,7 @@ void mapActivityUrls(window.location.hostname)
 
 // Installed BEFORE render, because the failure it recovers from — a lazy chunk
 // whose build no longer exists on the server — can be thrown by the very first
-// route the router resolves. See `installChunkRecovery` in lib/browserObservability.ts.
+// route the router resolves. See `installChunkRecovery` in lib/observability.ts.
 installChunkRecovery()
 
 // Until `SyncProvider` reports, nobody knows yet whether there is a session,

@@ -35,7 +35,7 @@ trackScrollbarWidth()
 initBrowserObservability()
 
 // An island's chunk is the first import to fail on a page older than the
-// deploy. See `installChunkRecovery` in lib/browserObservability.ts.
+// deploy. See `installChunkRecovery` in lib/observability.ts.
 installChunkRecovery()
 
 // The Trusted Types default policy, before anything registers the service worker.

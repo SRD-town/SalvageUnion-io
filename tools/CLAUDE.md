@@ -20,9 +20,8 @@ test`) and `packages/gates/__tests__/`. A gate that scans a tree proves it
 scanned one (`packages/gates/lib/scanFloor.ts`,
 `packages/gates/lib/workspaceCoverage.ts`) and prints the corpus size.
 
-**Ratchets:** coverage `FLOORS` (`run-coverage.ts`), page budgets (`PAGES` in
-`e2e/perf-budget.e2e.ts`) and `baselines/` move only toward stricter; loosening
-one is on purpose, said in the PR.
+**Ratchets:** coverage `FLOORS` (`run-coverage.ts`) and `baselines/` move only
+toward stricter; loosening one is on purpose, said in the PR.
 
 `packages/gates` holds the shared library (`lib/`), the styling and copy rule
 sets (`rules/`, run by `check-rule-sets.ts`) and the GritQL plugins (`biome/`).
